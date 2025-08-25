@@ -240,16 +240,6 @@ addRoute("/completed", () => {
     filter.set("completed");
 });
 
-addRoute("/aabdeen", () => {
-    document.body.innerHTML = `
-        <div class="container-404">
-            <h1>HELLO AABDEEN</h1>
-            <textarea id="aabdeen"></textarea>
-            <h1>${document.getElementById("aabdeen")?.value}</h1>
-        </div>
-    `;
-});
-
 setNotFound((path) => {
     document.body.innerHTML = `
         <div class="container-404">
