@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ESNext", "DOM"],
+    "strict": true,
+
+    "jsx": "react-jsx",
+    "jsxImportSource": "mini",
+
+    "baseUrl": ".",
+    "paths": {
+      "mini": ["src/core/index.ts"],
+      "mini/jsx-runtime": ["src/core/jsx-runtime.ts"],
+      "mini/jsx-dev-runtime": ["src/core/jsx-dev-runtime.ts"]
+    },
+
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": [
+    "src/**/*",
+    "src/jsx.d.ts"
+  ],
+  "exclude": ["node_modules", "dist"]
+}
