@@ -38,3 +38,50 @@ export function createSignal<T>(initialValue: T): Signal<T> {
 
   return { get, set, subscribe };
 }
+
+
+let currentEffect: (() => void) | null = null;
+
+export function effect(fn: () => void | (() => void), deps?: unknown[]) {
+  let cleanup: (() => void) | void;
+  let previousDeps: unknown[] | undefined;
+  let isInitialRun = true;
+
+  function runEffect() {
+    // Check if we should run the effect based on dependencies
+    const shouldRun = isInitialRun || 
+      !deps || 
+      !previousDeps || 
+      deps.length !== previousDeps.length ||
+      deps.some((dep, index) => dep !== previousDeps![index]);
+
+    if (!shouldRun) {
+      return;
+    }
+
+    // Run cleanup from previous effect if it exists
+    if (cleanup && typeof cleanup === 'function') {
+      cleanup();
+    }
+
+    const prevEffect = currentEffect;
+    currentEffect = runEffect;
+    try {
+      cleanup = fn();
+    } finally {
+      currentEffect = prevEffect;
+      previousDeps = deps ? [...deps] : undefined;
+      isInitialRun = false;
+    }
+  }
+  
+  runEffect();
+  
+  return () => {
+    // Run final cleanup
+    if (cleanup && typeof cleanup === 'function') {
+      cleanup();
+    }
+    currentEffect = null;
+  };
+}
