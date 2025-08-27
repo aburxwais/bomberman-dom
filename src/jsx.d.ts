@@ -1,9 +1,8 @@
 declare global {
   namespace JSX {
-    interface Element extends HTMLElement {}
 
     interface ElementChildrenAttribute {
-      children: {};
+      children: unknown;
     }
 
     /* -------------------------- Events (camelCase) -------------------------- */
@@ -120,10 +119,11 @@ declare global {
     interface HTMLAttributes<T extends HTMLElement = HTMLElement> extends DOMEvents<T> {
       // Common
       id?: string;
-      class?: string;
+      // class?: string;
       className?: string;
       title?: string;
       style?: Partial<CSSStyleDeclaration> | Record<string, string | number> | string;
+      key?: string | number;
 
       // Global attributes
       accessKey?: string;
@@ -147,7 +147,7 @@ declare global {
       [ariaAttr: `aria-${string}`]: string | number | boolean | undefined;
 
       // Children
-      children?: any;
+      children?: JSX.Element | string | number | boolean | null | undefined | (JSX.Element | string | number | boolean | null | undefined)[];
     }
 
     /* ----------------------- Element-specific HTML attrs -------------------- */
@@ -156,7 +156,6 @@ declare global {
       extends HTMLAttributes<T> {
       href?: string;
       target?: "_self" | "_blank" | "_parent" | "_top" | string;
-      download?: any;
       rel?: string;
       hrefLang?: string;
       type?: string;
@@ -404,6 +403,7 @@ declare global {
       class?: string;
       className?: string;
       style?: Partial<CSSStyleDeclaration> | Record<string, string | number> | string;
+      key?: string | number;
 
       // common SVG presentation attrs (add more as needed)
       fill?: string;
@@ -452,8 +452,8 @@ declare global {
       [K in keyof SVGElementTagNameMap]: SVGAttributes<SVGElementTagNameMap[K]>;
     };
 
-    interface IntrinsicElements extends IntrinsicHTMLElements, IntrinsicSVGElements {}
+    interface IntrinsicElements extends IntrinsicHTMLElements, IntrinsicSVGElements { }
   }
 }
 
-export {};
+export { };

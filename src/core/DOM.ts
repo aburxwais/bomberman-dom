@@ -5,8 +5,8 @@ interface StyleObject {
   [key: string]: string | number;
 }
 
-interface ElementAttributes {
-  [key: string]: string | number | boolean | EventHandler<any> | StyleObject | null | undefined;
+export interface ElementAttributes {
+  [key: string]: string | number | boolean | EventHandler<Event> | StyleObject | null | undefined;
   style?: StyleObject;
   value?: string;
   class?: string;
