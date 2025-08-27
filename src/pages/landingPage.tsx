@@ -1,36 +1,8 @@
-import { createSignal, effect, navigate } from "mini";
-
-interface User {
-  username: string;
-  lives: number;
-}
+import { createSignal, navigate } from "mini";
 
 const LandingPage = () => {
 
   const Username = createSignal("");
-  const WaitingList = createSignal<Array<User>>([]);
-
-  // Only fetch once on mount
-  effect(() => {
-    const fetchNickname = async () => {
-      try {
-        // WaitingList.set([{username: "test", lives: 3},{username: "test1", lives: 3}])
-        const res = await fetch("http://localhost:8080/waitinglist", { method: "GET" });
-        const data = await res.json();
-        // ensure shape is an array:
-        const waitingListUsers = data;
-        WaitingList.set(waitingListUsers);
-
-        
-      } catch (err) {
-        console.error(err);
-        WaitingList.set([]); // optional fallback
-      }
-    };
-    fetchNickname();
-  }, []); 
-
-
 
   const handleSubmit = async (e: SubmitEvent) => {
     e.preventDefault();
@@ -70,12 +42,10 @@ const LandingPage = () => {
       </form>
       <div className="w-[30%] p-6 m-6 bg-white border border-gray-300 rounded flex flex-col items-center justify-center">
         <h1>Waiting List</h1>
-        <ul>
-          {
-            WaitingList.get().map((player: { username: string }, index: number) => (
-              <li key={index} className="border-b border-gray-300 py-2">{player.username}</li>
-            ))
-          }
+        <ul className="w-full">
+          <li className="border-b border-gray-500 py-2">Player 1</li>
+          <li className="border-b border-gray-500 py-2">Player 1</li>
+          <li className="border-b border-gray-500 py-2">Player 1</li>
         </ul>
       </div>
     </div>
