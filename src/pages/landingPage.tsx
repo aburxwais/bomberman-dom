@@ -36,7 +36,7 @@ const LandingPage = () => {
   return (
     <div className="bg-gray-500 h-[100vh] flex items-center justify-center relative">
       <form className="flex flex-col items-center justify-center gap-17 w-[70%]" onSubmit={handleSubmit}>
-        <h1 className="text-6xl text-white">AMONGOS-DOM</h1>
+        <h1 className="text-6xl text-white">AMONGUS-DOM</h1>
         <input type="text" id="username" className="border border-gray-300 p-2 rounded w-100" maxLength={15} onChange={(e) => Username.set((e.target as HTMLInputElement).value)} />
         <button type="submit" className="bg-gray-300 text-black p-2 rounded w-40">Join</button>
       </form>
