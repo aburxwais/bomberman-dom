@@ -6,7 +6,7 @@ const GamePage = () => {
   const container = (
     <div
       id="game-container"
-      className="flex flex-col w-screen min-h-screen bg-gray-800 px-6 py-6"
+      className="flex flex-col w-screen min-h-screen h-[100vh] bg-gray-800 px-6 py-6"
     >
       <h1 className="mb-4 text-4xl text-white text-center w-full">AMONGUS-DOM</h1>
     </div>
@@ -14,8 +14,7 @@ const GamePage = () => {
 
 
   const contentRow = (
-    <div className="flex flex-row items-start gap-6"
-    />
+    <div className="flex flex-row items-center justify-center gap-6 h-full" />
   ) as HTMLElement;
 
 
