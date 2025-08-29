@@ -6,6 +6,7 @@ import type {
 } from "./types";
 import { lobbyService } from "../services/lobbyService";
 import { chatService } from "../services/chatService";
+import { playersStore } from "../api/userApi";
 
 
 export function registerLobby(io: TypedSocketServer) {
@@ -38,7 +39,7 @@ export function registerLobby(io: TypedSocketServer) {
 
         // Chat from this socket
         socket.on("lobby:chat", (text) => {
-            let msg : ChatMsg;
+            let msg: ChatMsg;
             if (text === `${socket.data.username} has joined the lobby`) {
                 msg = chatService.makeChat('System', text);
             } else {
@@ -46,13 +47,15 @@ export function registerLobby(io: TypedSocketServer) {
             }
             io.to(LOBBY_ROOM).emit("lobby:chat", msg);
             chatService.push(msg);
-            const msgsHistory = chatService.getHistory();
-            console.log(msgsHistory);
         });
 
         // Cleanup
         socket.on("disconnect", () => {
             lobbyService.remove(socket.id);
+            console.log(playersStore);
+
+            playersStore.delete(socket.data.username);
+            console.log("[io] disconnected:", socket.id, "user:", socket.data.username);
             broadcastCounter();
         });
     });
