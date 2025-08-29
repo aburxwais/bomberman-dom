@@ -87,6 +87,14 @@ const LandingPage = () => {
           {isConnecting.get() ? "Connecting..." : "Join"}
         </button>
       </form>
+      <div className="w-[30%] p-6 m-6 bg-white border border-gray-300 rounded flex flex-col items-center justify-center">
+        <h1>Waiting List</h1>
+        <ul className="w-full">
+          <li className="border-b border-gray-500 py-2">Player 1</li>
+          <li className="border-b border-gray-500 py-2">Player 1</li>
+          <li className="border-b border-gray-500 py-2">Player 1</li>
+        </ul>
+      </div>
     </div>
   ) as HTMLElement;
 
