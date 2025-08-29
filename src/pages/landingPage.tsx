@@ -11,12 +11,11 @@ const LandingPage = () => {
     const username = Username.get().trim();
     if (!username) return;
 
-    // Clear any previous error
+    // reset UI
     errorMessage.set("");
     isConnecting.set(true);
 
-
-
+    // reserve nickname via REST
     try {
       const res = await fetch("http://localhost:8080/nickname", {
         method: "POST",
@@ -26,19 +25,16 @@ const LandingPage = () => {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to join");
     } catch (err) {
-      console.error("Error:", err);
       errorMessage.set(err instanceof Error ? err.message : "Failed to join");
       isConnecting.set(false);
       return;
     }
 
-    // persist nick for the lobby handshake
+    // persist nick and connect socket with auth
     localStorage.setItem("nick", username);
-
     const socket = getSocket();
     socket.auth = { username };
 
-    // Listen for auth success
     socket.once("auth:ok", () => {
       isConnecting.set(false);
       Username.set("");
@@ -47,14 +43,12 @@ const LandingPage = () => {
       navigate("/lobby");
     });
 
-    // Listen for auth error (lobby full)
     socket.once("auth:error", (message: string) => {
       isConnecting.set(false);
-      renderError(message);
+      errorMessage.set(message || "Unable to join");
       socket.disconnect();
     });
 
-    // Listen for connection errors
     socket.once("connect_error", () => {
       isConnecting.set(false);
       errorMessage.set("Connection failed. Please try again.");
@@ -66,14 +60,13 @@ const LandingPage = () => {
 
   const view = (
     <div className="bg-gray-500 h-[100vh] flex items-center justify-center relative">
-      <form className="flex flex-col items-center justify-center gap-17 w-[70%]" onSubmit={handleSubmit}>
+      <form className="flex flex-col items-center justify-center gap-6 w-[70%]" onSubmit={handleSubmit}>
         <h1 className="text-5xl text-white">AMONGOS-DOM</h1>
 
-        {errorMessage.get() && (
-          <div id="error-container" className="bg-red-500 text-white p-3 rounded w-100 text-center">
-            {errorMessage.get()}
-          </div>
-        )}
+        <div
+          id="error-container"
+          className="hidden bg-red-500 text-white p-3 rounded w-100 text-center"
+        />
 
         <input
           type="text"
@@ -85,6 +78,7 @@ const LandingPage = () => {
         />
 
         <button
+          id="join-btn"
           type="submit"
           className="bg-gray-300 text-black p-2 rounded w-40 disabled:opacity-50"
           disabled={isConnecting.get()}
@@ -93,19 +87,29 @@ const LandingPage = () => {
         </button>
       </form>
     </div>
-  );
+  ) as HTMLElement;
 
-  const renderError = (message: string) => {
+  const updateError = () => {
     const host = view.querySelector("#error-container") as HTMLElement | null;
     if (!host) return;
-    const next = (
-      <div className="bg-red-500 text-white p-3 rounded w-100 text-center">
-        {message}
-      </div>
-    ) as HTMLElement;
-    host.replaceChildren(...Array.from(next.childNodes));
-    host.scrollTop = host.scrollHeight;
-  }
+    const msg = errorMessage.get();
+    host.textContent = msg;
+    if (msg) host.classList.remove("hidden");
+    else host.classList.add("hidden");
+  };
+  errorMessage.subscribe(updateError);
+
+  const updateConnecting = () => {
+    const inputEl = view.querySelector("#username") as HTMLInputElement | null;
+    const btnEl = view.querySelector("#join-btn") as HTMLButtonElement | null;
+    const connecting = isConnecting.get();
+    if (inputEl) inputEl.disabled = connecting;
+    if (btnEl) {
+      btnEl.disabled = connecting;
+      btnEl.textContent = connecting ? "Connecting..." : "Join";
+    }
+  };
+  isConnecting.subscribe(updateConnecting);
 
   return view;
 };

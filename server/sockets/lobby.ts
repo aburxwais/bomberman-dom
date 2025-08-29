@@ -17,7 +17,7 @@ export function registerLobby(io: Server<ClientToServerEvents, ServerToClientEve
 
     function broadcastCounter() {
         io.to(LOBBY_ROOM).emit("lobby:counter", { count: lobbyService.count() });
-        // console.log("[io] lobby count:", lobbyService.count());
+        console.log("[io] lobby count:", lobbyService.count());
     }
 
     io.on("connection", (socket: TypedSocket) => {
@@ -31,6 +31,12 @@ export function registerLobby(io: Server<ClientToServerEvents, ServerToClientEve
 
         // Join lobby
         socket.join(LOBBY_ROOM);
+        io.to("lobby").emit("lobby:chat", {
+            id: socket.id,
+            from: socket.data.username,
+            text: "has joined the lobby",
+            at: Date.now(),
+        });
         lobbyService.add(socket.id);
 
         // Acknowledge auth
