@@ -4,6 +4,7 @@ import cors from "cors";
 import http from "http";
 import { setupSockets } from "./sockets";
 import { addUsernameHandler, listPlayersHandler, playersStore } from "./api/userApi";
+import { getChatHistory } from "./api/chatApi";
 
 const app = express();
 const server = http.createServer(app);
@@ -20,6 +21,7 @@ app.use(cors({
 // REST endpoints
 app.post("/nickname", addUsernameHandler);
 app.get("/waitinglist", listPlayersHandler);
+app.get("/chat/history", getChatHistory);
 
 // Socket.IO attach
 const io = setupSockets(server);

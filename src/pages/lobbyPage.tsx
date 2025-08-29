@@ -1,14 +1,31 @@
 import { createSignal } from "mini";
 import { getSocket } from "../lib/socket";
-
-type ChatMsg = { id: string; from: string; text: string; at: number };
+import { ChatMsg } from "server/sockets/types";
 
 const LobbyPage = () => {
   const Count = createSignal(1);
   const Chat = createSignal<ChatMsg[]>([]);
   const Input = createSignal("");
+  const isLoadingHistory = createSignal(true);
 
-  // --- static view (built with TSX only)
+  const loadChatHistory = async () => {
+    try {
+      isLoadingHistory.set(true);
+      const response = await fetch("http://localhost:8080/chat/history");
+      const result = await response.json();
+      
+      if (result.success && Array.isArray(result.data)) {
+        Chat.set(result.data);
+      } else {
+        console.warn("[Lobby] Failed to load chat history:", result.error);
+      }
+    } catch (error) {
+      console.error("[Lobby] Error loading chat history:", error);
+    } finally {      
+      isLoadingHistory.set(false);
+    }
+  };
+
   const view = (
     <div className="p-4 max-w-2xl mx-auto">
       <h1 className="text-2xl font-bold mb-2">Lobby</h1>
@@ -18,12 +35,7 @@ const LobbyPage = () => {
       </div>
 
       <div id="chat-list" className="border rounded p-3 mb-3 h-64 overflow-auto">
-        {Chat.get().map((m) => (
-          <div className="text-sm py-0.5">
-            <b>{m.from}</b>: {m.text}{" "}
-            <span className="opacity-60">({new Date(m.at).toLocaleTimeString()})</span>
-          </div>
-        ))}
+        <div className="text-center text-gray-500 py-4">Loading chat history...</div>
       </div>
 
       <form
@@ -46,14 +58,17 @@ const LobbyPage = () => {
           value={Input.get()}
           onInput={(e) => Input.set((e.target as HTMLInputElement).value)}
         />
-        <button className="border rounded px-3 py-1" type="submit">
+        <button 
+          id="send-button"
+          className="border rounded px-3 py-1 disabled:opacity-50" 
+          type="submit"
+        >
           Send
         </button>
       </form>
     </div>
   ) as HTMLElement;
 
-  // --- reactive rerenders (no createElement; replaceChildren with fresh TSX)
   const rerenderCount = () => {
     const strong = view.querySelector("#player-count") as HTMLElement | null;
     if (strong) strong.textContent = String(Count.get());
@@ -63,20 +78,50 @@ const LobbyPage = () => {
   const rerenderChat = () => {
     const host = view.querySelector("#chat-list") as HTMLElement | null;
     if (!host) return;
+    
     const next = (
       <div>
-        {Chat.get().map((m) => (
-          <div className="text-sm py-0.5">
-            <b>{m.from}</b>: {m.text}{" "}
-            <span className="opacity-60">({new Date(m.at).toLocaleTimeString()})</span>
-          </div>
-        ))}
+        {isLoadingHistory.get() ? (
+          <div className="text-center text-gray-500 py-4">Loading chat history...</div>
+        ) : Chat.get().length === 0 ? (
+          <div className="text-center text-gray-500 py-4">No messages yet. Be the first to say hi!</div>
+        ) : (
+          Chat.get().map((m) => (
+            <div key={m.id} className="text-sm py-0.5">
+              {
+                m.from === "System" ? (
+                  <span className="font-bold text-gray-500">{m.text}</span>
+                ) : (
+                  <>
+                    <b>{m.from}</b>: {m.text}{" "}
+                    <span className="opacity-60">({new Date(m.at).toLocaleTimeString()})</span>
+                  </>
+                )
+              }
+            </div>
+          ))
+        )}
       </div>
     ) as HTMLElement;
+    
     host.replaceChildren(...Array.from(next.childNodes));
     host.scrollTop = host.scrollHeight;
   };
   Chat.subscribe(rerenderChat);
+  isLoadingHistory.subscribe(rerenderChat);
+
+  const updateInputState = () => {
+    const inputEl = view.querySelector("#chat-input") as HTMLInputElement | null;
+    const buttonEl = view.querySelector("#send-button") as HTMLButtonElement | null;
+    const loading = isLoadingHistory.get();
+    
+    if (inputEl) inputEl.disabled = loading;
+    if (buttonEl) {
+      buttonEl.disabled = loading;
+      buttonEl.textContent = loading ? "Loading..." : "Send";
+    }
+  };
+  isLoadingHistory.subscribe(updateInputState);
 
   // --- socket wiring
   const socket = getSocket();
@@ -94,7 +139,7 @@ const LobbyPage = () => {
     Chat.set([...Chat.get(), m]);
   });
 
-  // initial paint sync
+  loadChatHistory();
   rerenderCount();
   rerenderChat();
 

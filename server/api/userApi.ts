@@ -6,7 +6,7 @@ export const playersStore = new Map<string, Player>(); // <--- exported
 export const addUsernameHandler = (req: Request, res: Response) => {
     const { username } = req.body;
 
-    if (!username || typeof username !== "string") {
+    if (!username || typeof username !== "string" || username.trim() === "" || username.trim().length > 15) {
         return res.status(400).json({ error: "Invalid username" });
     }
     if (playersStore.has(username)) {

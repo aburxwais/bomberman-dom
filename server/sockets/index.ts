@@ -1,15 +1,12 @@
 import { Server } from "socket.io";
 import type {
-  ClientToServerEvents,
-  InterServerEvents,
-  ServerToClientEvents,
-  SocketData,
+  TypedSocket,
 } from "./types";
 import { attachAuthMiddleware } from "./middleware/auth";
 import { registerLobby } from "./lobby";
 
 export function setupSockets(httpServer: import("http").Server) {
-  const io = new Server<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>(httpServer, {
+  const io = new Server<TypedSocket>(httpServer, {
     cors: { origin: ["http://localhost:5173"], credentials: true },
   });
 

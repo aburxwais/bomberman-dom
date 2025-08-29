@@ -1,17 +1,14 @@
 // src/sockets/lobby.ts
-import type { Server } from "socket.io";
 import type {
-    ClientToServerEvents,
-    InterServerEvents,
-    ServerToClientEvents,
-    SocketData,
+    ChatMsg,
     TypedSocket,
+    TypedSocketServer,
 } from "./types";
-import { LobbyService } from "../services/lobbyService";
+import { lobbyService } from "../services/lobbyService";
+import { chatService } from "../services/chatService";
 
 
-export function registerLobby(io: Server<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>) {
-    const lobbyService = new LobbyService();
+export function registerLobby(io: TypedSocketServer) {
     const LOBBY_ROOM = "lobby";
     const MAXIMUM_LOBBY_USERS = 4;
 
@@ -31,12 +28,6 @@ export function registerLobby(io: Server<ClientToServerEvents, ServerToClientEve
 
         // Join lobby
         socket.join(LOBBY_ROOM);
-        io.to("lobby").emit("lobby:chat", {
-            id: socket.id,
-            from: socket.data.username,
-            text: "has joined the lobby",
-            at: Date.now(),
-        });
         lobbyService.add(socket.id);
 
         // Acknowledge auth
@@ -47,8 +38,16 @@ export function registerLobby(io: Server<ClientToServerEvents, ServerToClientEve
 
         // Chat from this socket
         socket.on("lobby:chat", (text) => {
-            const msg = lobbyService.makeChat(socket.data.username, text);
+            let msg : ChatMsg;
+            if (text === `${socket.data.username} has joined the lobby`) {
+                msg = chatService.makeChat('System', text);
+            } else {
+                msg = chatService.makeChat(socket.data.username, text);
+            }
             io.to(LOBBY_ROOM).emit("lobby:chat", msg);
+            chatService.push(msg);
+            const msgsHistory = chatService.getHistory();
+            console.log(msgsHistory);
         });
 
         // Cleanup

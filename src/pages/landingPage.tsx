@@ -41,6 +41,7 @@ const LandingPage = () => {
       const usernameInput = document.getElementById("username") as HTMLInputElement | null;
       if (usernameInput) usernameInput.value = "";
       navigate("/lobby");
+      socket.emit('lobby:chat', `${username} has joined the lobby`);
     });
 
     socket.once("auth:error", (message: string) => {
