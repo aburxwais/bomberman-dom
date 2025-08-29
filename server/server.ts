@@ -1,28 +1,40 @@
+// src/server.ts
 import express from "express";
 import cors from "cors";
-import { addUsernameHandler, listPlayersHandler } from './api/userApi';
+import http from "http";
+import { setupSockets } from "./sockets";
+import { addUsernameHandler, listPlayersHandler, playersStore } from "./api/userApi";
+import { getChatHistory } from "./api/chatApi";
 
 const app = express();
-const port: number = 8080;
+const server = http.createServer(app);
 
+// HTTP middleware
 app.use(express.json());
+app.use(cors({
+  origin: "http://localhost:5173",
+  methods: ["GET", "POST"],
+  allowedHeaders: ["Content-Type"],
+  credentials: false,
+}));
 
-app.use(
-    cors(
-        {
-            origin: 'http://localhost:5173',
-            methods: ['GET', 'POST'],
-            allowedHeaders: ['Content-Type'],
-            credentials: false,
-        }
-    )
-)
+// REST endpoints
+app.post("/nickname", addUsernameHandler);
+app.get("/waitinglist", listPlayersHandler);
+app.get("/chat/history", getChatHistory);
 
-app.post('/nickname', addUsernameHandler);
+// Socket.IO attach
+const io = setupSockets(server);
 
-app.get('/waitinglist', listPlayersHandler);
+// Optional: observe connections globally
+io.on("connection", (socket) => {
+  // auto-register if missing
+  if (!playersStore.has(socket.data.username)) {
+    playersStore.set(socket.data.username, { username: socket.data.username, lives: 3 });
+  }
+  console.log("[io] connected:", socket.id, "user:", socket.data.username);
+});
 
-app.listen(port, () => {
-    console.log(`Server running on http://localhost:${port}`)
-})
-
+server.listen(8080, () => {
+  console.log("HTTP+WS on http://localhost:8080");
+});

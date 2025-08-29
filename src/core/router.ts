@@ -7,7 +7,7 @@ interface RouteRegistry {
 }
 
 // Module state
-let routes: RouteRegistry = {};
+const routes: RouteRegistry = {};
 let notFoundHandler: NotFoundHandler | null = null;
 
 /**

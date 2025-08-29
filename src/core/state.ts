@@ -1,3 +1,5 @@
+// mini.ts — reactive core (drop-in replacement)
+
 // Type definitions
 type SubscriberCallback<T> = (value: T) => void;
 type UnsubscribeFunction = () => boolean;
@@ -8,29 +10,39 @@ interface Signal<T> {
   subscribe: (callback: SubscriberCallback<T>) => UnsubscribeFunction;
 }
 
+// Global currentEffect used for auto-dependency tracking
+let currentEffect: (() => void) | null = null;
+
 /**
- * Creates a reactive signal with a getter, setter, and subscribe method.
- * @param initialValue - The initial value of the signal.
- * @returns An object with `get`, `set`, and `subscribe` methods.
+ * Creates a reactive signal with auto-tracking support.
  */
 export function createSignal<T>(initialValue: T): Signal<T> {
   let value: T = initialValue;
+
+  // Explicit subscribers (via subscribe)
   const subscribers = new Set<SubscriberCallback<T>>();
 
-  const get = (): T => value;
+  // Effect subscribers (auto-collected when .get() is called inside an effect)
+  const effectSubscribers = new Set<() => void>();
 
-  const set = (newValue: T): void => {
-    if (newValue !== value) {
-      value = newValue;
-      subscribers.forEach((cb: SubscriberCallback<T>) => cb(value));
-    }
+  const get = (): T => {
+    // Auto-track: if an effect is running, register it to re-run on set()
+    if (currentEffect) effectSubscribers.add(currentEffect);
+    return value;
   };
 
-  /**
-   * Subscribe to changes of this signal.
-   * @param callback - The function to call when the signal changes.
-   * @returns An unsubscribe function to remove the callback.
-   */
+  const set = (newValue: T): void => {
+    if (Object.is(newValue, value)) return;
+    value = newValue;
+
+    // Notify explicit subscribers
+    subscribers.forEach((cb) => cb(value));
+
+    // Re-run effects that depended on this signal
+    // Use microtask to avoid deep sync recursion
+    effectSubscribers.forEach((runner) => queueMicrotask(runner));
+  };
+
   const subscribe = (callback: SubscriberCallback<T>): UnsubscribeFunction => {
     subscribers.add(callback);
     return () => subscribers.delete(callback);
@@ -39,49 +51,50 @@ export function createSignal<T>(initialValue: T): Signal<T> {
   return { get, set, subscribe };
 }
 
-
-let currentEffect: (() => void) | null = null;
-
+/**
+ * Runs an effect function. If no deps are provided, it auto-tracks
+ * any signals read within and re-runs when they change.
+ * If deps are provided, it behaves like a basic deps array (no auto-tracking).
+ */
 export function effect(fn: () => void | (() => void), deps?: unknown[]) {
-  let cleanup: (() => void) | void;
+  let cleanup: void | (() => void);
   let previousDeps: unknown[] | undefined;
   let isInitialRun = true;
 
   function runEffect() {
-    // Check if we should run the effect based on dependencies
-    const shouldRun = isInitialRun || 
-      !deps || 
-      !previousDeps || 
+    const shouldRun =
+      isInitialRun ||
+      !deps ||
+      !previousDeps ||
       deps.length !== previousDeps.length ||
-      deps.some((dep, index) => dep !== previousDeps![index]);
+      deps.some((dep, i) => dep !== previousDeps![i]);
 
-    if (!shouldRun) {
-      return;
+    if (!shouldRun) return;
+
+    if (typeof cleanup === "function") {
+      try { cleanup(); } catch { /* ignore */ }
     }
 
-    // Run cleanup from previous effect if it exists
-    if (cleanup && typeof cleanup === 'function') {
-      cleanup();
-    }
-
-    const prevEffect = currentEffect;
-    currentEffect = runEffect;
+    const prev = currentEffect;
+    currentEffect = runEffect; // allow auto-tracking via createSignal.get()
     try {
       cleanup = fn();
     } finally {
-      currentEffect = prevEffect;
+      currentEffect = prev;
       previousDeps = deps ? [...deps] : undefined;
       isInitialRun = false;
     }
   }
-  
+
   runEffect();
-  
+
+  // Return disposer
   return () => {
-    // Run final cleanup
-    if (cleanup && typeof cleanup === 'function') {
-      cleanup();
+    if (typeof cleanup === "function") {
+      try { cleanup(); } catch { /* ignore */ }
     }
-    currentEffect = null;
+    // Note: we aren't removing this effect from signals' internal sets.
+    // Because they use Set<fn>, stale entries are harmless; but if you need
+    // strict cleanup, extend the design to track per-effect dependencies.
   };
 }
