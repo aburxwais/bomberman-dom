@@ -1,7 +1,6 @@
 // src/sockets/lobby.ts
 import type {
     ChatMsg,
-    TypedSocket,
     TypedSocketServer,
 } from "./types";
 import { lobbyService } from "../services/lobbyService";
@@ -18,7 +17,7 @@ export function registerLobby(io: TypedSocketServer) {
         console.log("[io] lobby count:", lobbyService.count());
     }
 
-    io.on("connection", (socket: TypedSocket) => {
+    io.on("connection", (socket) => {
 
         if (lobbyService.count() >= MAXIMUM_LOBBY_USERS) {
             console.log(`[io] lobby full, rejecting connection: ${socket.id}`);

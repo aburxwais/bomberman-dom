@@ -1,8 +1,7 @@
 // src/sockets/middleware/auth.ts
-import type { Server } from "socket.io";
-import type { ClientToServerEvents, InterServerEvents, ServerToClientEvents, SocketData } from "../types";
+import type { TypedSocketServer } from "../types";
 
-export function attachAuthMiddleware(io: Server<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>) {
+export function attachAuthMiddleware(io: TypedSocketServer) {
     io.use((socket, next) => {
         const username = String(socket.handshake.auth?.username || "").trim();
         if (!username) {
