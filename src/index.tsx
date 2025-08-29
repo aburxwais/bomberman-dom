@@ -1,6 +1,6 @@
 import { addRoute, createRoot, startRouter } from "mini";
 import LandingPage from "./pages/landingPage";
-import { LobbyPage } from "./pages/lobbyPage";
+import LobbyPage from "./pages/lobbyPage";
 
 const root = createRoot('#root');
 
