@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" shape-rendering="crispEdges">
+  <!-- lighter base panel -->
+  <rect width="32" height="32" fill="#586884"/>
+  <rect x="1" y="1" width="30" height="30" rx="3" ry="3" fill="#647596"/>
+
+  <!-- subtle inset bevels (kept inside so seams don't double) -->
+  <path d="M3 3H29" stroke="#ffffff" stroke-opacity=".12"/>
+  <path d="M3 29H29" stroke="#000000" stroke-opacity=".18"/>
+  <path d="M3 3V29" stroke="#ffffff" stroke-opacity=".10"/>
+  <path d="M29 3V29" stroke="#000000" stroke-opacity=".18"/>
+
+  <!-- faint panel crosslines for texture -->
+  <path d="M3 16H29" stroke="#ffffff" stroke-opacity=".05"/>
+  <path d="M16 3V29" stroke="#ffffff" stroke-opacity=".04"/>
+
+  <!-- light scuff marks -->
+  <path d="M7 21 L13 27" stroke="#ffffff" stroke-opacity=".07"/>
+  <path d="M11 8 L15 12" stroke="#ffffff" stroke-opacity=".06"/>
+  <path d="M18 11 L24 17" stroke="#ffffff" stroke-opacity=".06"/>
+
+  <!-- corner rivets (darker for contrast) -->
+  <g>
+    <circle cx="6" cy="6" r="1.3" fill="#2b3240"/>
+    <circle cx="26" cy="6" r="1.3" fill="#2b3240"/>
+    <circle cx="6" cy="26" r="1.3" fill="#2b3240"/>
+    <circle cx="26" cy="26" r="1.3" fill="#2b3240"/>
+    <circle cx="5.6" cy="5.6" r=".35" fill="#ffffff" fill-opacity=".35"/>
+    <circle cx="25.6" cy="5.6" r=".35" fill="#ffffff" fill-opacity=".35"/>
+    <circle cx="5.6" cy="25.6" r=".35" fill="#ffffff" fill-opacity=".35"/>
+    <circle cx="25.6" cy="25.6" r=".35" fill="#ffffff" fill-opacity=".35"/>
+  </g>
+</svg>
