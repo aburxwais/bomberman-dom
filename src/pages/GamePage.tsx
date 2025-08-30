@@ -35,6 +35,8 @@ const GamePage = () => {
   const floorLayer = (<div className="absolute inset-0" />) as HTMLElement; // always draw floor below everything else
   const solidLayer = (<div className="absolute inset-0" />) as HTMLElement; // blocks & walls only
 
+  // below we have 2 for loops to draw the map so that when a solid block is broken the floor is still visible below it
+
   // draw floor in EVERY cell 
   for (let y = 0; y < ROWS; y++) {
     for (let x = 0; x < COLS; x++) {

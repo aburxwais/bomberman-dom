@@ -62,7 +62,7 @@ const LandingPage = () => {
   const view = (
     <div className="bg-gray-500 h-[100vh] flex items-center justify-center relative">
       <form className="flex flex-col items-center justify-center gap-6 w-[70%]" onSubmit={handleSubmit}>
-        <h1 className="text-5xl text-white">AMONGOS-DOM</h1>
+        <h1 className="text-5xl text-white">AMONGUS-DOM</h1>
 
         <div
           id="error-container"
