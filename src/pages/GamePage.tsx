@@ -6,9 +6,11 @@ import { createPlayer } from "../game/player";
 import { Game, insertPlayer } from "../game/state";
 import { startLoop } from "../game/loop";
 import type { Player } from "../game/player";
-import { PLAYER_SPRITES } from "../game/sprites";
+import { getSprite, type Skin } from "../game/sprites";
 import { initInput, isDown } from "../game/input";
 import { Direction } from "../game/types";
+
+const skin = "bat"
 
 // const walking =
 //   (isDown("ArrowUp") || isDown("w") || isDown("ArrowDown") || isDown("s")) &&
@@ -139,6 +141,7 @@ const GamePage = () => {
   const playerElements = new Map<string, HTMLElement>(); // map of player id to their HTML element
 
   function createPlayerElement(p: Player): HTMLElement {
+    
     // outer holder controls position
     const holder = (
       <div
@@ -154,10 +157,9 @@ const GamePage = () => {
     // inner sprite gets background + bob animation
     const sprite = document.createElement("div");
     sprite.className = "w-full h-full";
-    sprite.style.backgroundImage = `url("${PLAYER_SPRITES[p.facing]}")`;
+    sprite.style.backgroundImage = `url("${getSprite(p.skin as Skin, p.facing)}")`;
     sprite.style.backgroundSize = "contain";
     sprite.style.backgroundRepeat = "no-repeat";
-
     holder.appendChild(sprite);
     playerLayer.appendChild(holder);
     playerElements.set(p.id, holder);
@@ -230,7 +232,7 @@ const GamePage = () => {
       sprite.style.setProperty("--bob-amp", "-3px"); // how far it moves (negative = up)
       sprite.style.setProperty("--bob-duration", "120ms"); // how fast the bob is
 
-      const url = PLAYER_SPRITES[p.facing];
+      const url = getSprite(p.skin as Skin, p.facing);
       if (sprite.style.backgroundImage !== `url("${url}")`) {
         sprite.style.backgroundImage = `url("${url}")`;
       }
@@ -258,7 +260,7 @@ const GamePage = () => {
     const tx = 1,
       ty = 1; // temp spawn point
     const startPos = { x: tx * TILE_SIZE, y: ty * TILE_SIZE }; // top left
-    insertPlayer(createPlayer("p1", "default", startPos));
+    insertPlayer(createPlayer("p1", skin, startPos));
     Game.set({ ...Game.get(), meId: "p1" }); // set local player id
   }
 

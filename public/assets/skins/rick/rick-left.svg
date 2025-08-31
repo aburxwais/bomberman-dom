@@ -1,0 +1,45 @@
+<svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+  <defs>
+    <path id="crew-body-left"
+      d="M16 12
+         Q16 8 20 8
+         H28
+         Q32 8 32 12
+         V35
+         L32 40
+         H26
+         L24 35
+         L22 40
+         H16
+         L16 35
+         Z"/>
+    <clipPath id="clip-crew-left">
+      <use href="#crew-body-left"/>
+    </clipPath>
+  </defs>
+
+  <!-- Hair -->
+  <path d="M30 9 L28 4 L26 9 L24 4 L22 9 L20 5 L18 9"
+        fill="#9ED0D0" stroke="#0E0E0E" stroke-width="2" />
+
+  <!-- Coat -->
+  <use href="#crew-body-left" fill="#F5F5F5"/>
+  <rect x="16" y="26" width="16" height="14" fill="#E0E0E0" clip-path="url(#clip-crew-left)"/>
+
+  <!-- Backpack -->
+  <rect x="31" y="16.5" width="6" height="12" rx="2" fill="#CFD8DC" stroke="#0E0E0E" stroke-width="2"/>
+
+  <!-- Face -->
+  <rect x="14" y="15.5" width="12" height="8" rx="3" fill="#F7D7C4" stroke="#0E0E0E" stroke-width="2"/>
+  <rect x="16" y="16.5" width="8" height="1.4" fill="#2E2E2E"/>
+  <rect x="18.5" y="19.2" width="1.6" height="1.6" fill="#0E0E0E"/>
+  <rect x="17.8" y="21" width="3.2" height="1.2" fill="#3A3A3A"/>
+  <rect x="16.6" y="21" width="1.2" height="3.0" fill="#8BC34A"/>
+
+  <!-- Feet -->
+  <rect x="18.2" y="37" width="4.2" height="2" fill="#9E9E9E"/>
+  <rect x="25.6" y="37" width="4.2" height="2" fill="#9E9E9E"/>
+
+  <!-- Outline -->
+  <use href="#crew-body-left" fill="none" stroke="#0E0E0E" stroke-width="3"/>
+</svg>
