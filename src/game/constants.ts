@@ -11,9 +11,9 @@ export const MAP_HEIGHT = ROWS * TILE_SIZE;
 
 
 // player constants
-export const PLAYER_SIZE = 48; 
-export const PLAYER_SPEED = 200;
-// export const PLAYER_SIZE_OFFSET = (TILE_SIZE - PLAYER_SIZE) / 2; // to center player in tile
+export const PLAYER_SIZE = 72; 
+export const PLAYER_SPEED = 120; // pixels per second
+export const PLAYER_SIZE_OFFSET = (TILE_SIZE - PLAYER_SIZE) / 2; // to center player in tile
 
 
 export const STEP = 1 / 60; // fixed time step of 1/60th of a second for game loop

@@ -2,7 +2,7 @@ import type { Vec2} from "./types";
 import { Direction } from "./types";
 import { PLAYER_SIZE } from "./constants";
 
-export interface Player {  // anything we know we wanna track/ change about the player
+export interface Player {  // anything we know we wanna track / change about the player
     id: string;
     skin: string; // we have this here so we can change it based on movement
 

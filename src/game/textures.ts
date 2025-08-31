@@ -5,3 +5,5 @@ export const textures: Record<Tile, string> = {
     1: "/assets/block.svg",
     2: "/assets/wall.svg",
   };
+
+  
