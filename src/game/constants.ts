@@ -3,8 +3,17 @@
 
 export const TILE_SIZE = 64; 
 
-export const COLS = 15; // number of columns in the map
-export const ROWS = 10; // number of rows in the map
+export const COLS = 15; 
+export const ROWS = 10; 
 
 export const MAP_WIDTH = COLS * TILE_SIZE; 
 export const MAP_HEIGHT = ROWS * TILE_SIZE;
+
+
+// player constants
+export const PLAYER_SIZE = 72; 
+export const PLAYER_SPEED = 120; // pixels per second
+export const PLAYER_SIZE_OFFSET = (TILE_SIZE - PLAYER_SIZE) / 2; // to center player in tile
+
+
+export const STEP = 1 / 60; // fixed time step of 1/60th of a second for game loop

@@ -1,0 +1,43 @@
+<svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+  <defs>
+    <!-- Body+legs silhouette for clipping the inner shading -->
+    <path id="crew-body"
+      d="M32 12
+         Q32 8 28 8
+         H20
+         Q16 8 16 12
+         V35
+         L16 40
+         H22
+         L24 35
+         L26 40
+         H32
+         L32 35
+         Z"/>
+    <clipPath id="clip-crew">
+      <use href="#crew-body"/>
+    </clipPath>
+  </defs>
+
+  <!-- BODY FILL -->
+  <use href="#crew-body" fill="#D32F2F"/>
+  <!-- Lower shading (legs/belly), clipped to silhouette -->
+  <rect x="16" y="26" width="16" height="14" fill="#A61E1E" clip-path="url(#clip-crew)"/>
+
+  <!-- BACKPACK (smaller, centered vertically on the back) -->
+  <rect x="11" y="16.5" width="6" height="12" rx="2" fill="#B71C1C" stroke="#0E0E0E" stroke-width="2"/>
+
+  <!-- VISOR (right-facing) -->
+  <rect x="22" y="15.5" width="12" height="8" rx="3" fill="#BFE9FF" stroke="#0E0E0E" stroke-width="2"/>
+  <rect x="25" y="16.5" width="5" height="2.2" fill="#E8F8FF" opacity="0.9"/>
+
+  <!-- FOOT SHADING (subtle) -->
+  <rect x="18.2" y="37" width="4.2" height="2" fill="#851919" clip-path="url(#clip-crew)"/>
+  <rect x="25.6" y="37" width="4.2" height="2" fill="#851919" clip-path="url(#clip-crew)"/>
+
+  <!-- OUTLINE (single continuous stroke around body+legs) -->
+  <use href="#crew-body" fill="none" stroke="#0E0E0E" stroke-width="3" stroke-linejoin="round"/>
+
+  <!-- (optional) tiny shadow where backpack meets body -->
+  <rect x="17" y="18" width="2" height="10" fill="#9A1A1A" opacity="0.35" clip-path="url(#clip-crew)"/>
+</svg>
