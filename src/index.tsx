@@ -16,11 +16,11 @@ const canAccessLobby = (): boolean => {
   return socket.connected && !isUserWaiting();
 };
 
-const canAccessGame = (): boolean => {
-  const socket = getSocket();
-  // TODO: will be adding the timer functionality instead for lobby -> game
-  return socket.connected && !isUserWaiting();
-};
+// const canAccessGame = (): boolean => {
+//   const socket = getSocket();
+//   // TODO: will be adding the timer functionality instead for lobby -> game
+//   return socket.connected && !isUserWaiting();
+// };
 
 addRoute("/", () => {
   root.render(<LandingPage />);
@@ -36,11 +36,11 @@ addRoute("/lobby", () => {
 });
 
 addRoute("/game", () => {
-  if (!canAccessGame()) {
-    navigate("/");
-    root.render(<LandingPage />);
-    return;
-  }
+  // if (!canAccessGame()) {
+  //   navigate("/");
+  //   root.render(<LandingPage />);
+  //   return;
+  // }
   root.render(<GamePage />);
 });
 
