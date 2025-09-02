@@ -8,7 +8,7 @@ export function getSocket() {
   if (!s) {
     s = io("http://localhost:8080", {
       autoConnect: false,
-      transports: ["websocket", "polling"],
+      transports: ["websocket"],
     });
     s.on("connect", () => console.log("[ws] connected:", s!.id));
     s.on("disconnect", (reason) => console.log("[ws] disconnected:", reason));

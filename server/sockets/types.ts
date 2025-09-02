@@ -1,13 +1,16 @@
 import type { Server, Socket } from "socket.io";
 
-export type LobbyCounter = { count: number };
+export type LobbyCounter = { count: number; waitingCount: number };
 export type ChatMsg = { id: string; from: string; text: string; at: number };
+export type WaitingListUpdate = { waitingPlayers: string[]; position?: number };
 
 export interface ServerToClientEvents {
-    "auth:ok": (p: { youId: string; nick: string }) => void;
+    "auth:ok": (p: { youId: string; nick: string; status: 'active' | 'waiting'; position?: number }) => void;
     "auth:error": (message: string) => void;
     "lobby:counter": (p: LobbyCounter) => void;
     "lobby:chat": (p: ChatMsg) => void;
+    "lobby:waiting-list": (p: WaitingListUpdate) => void;
+    "lobby:promoted": () => void;
 }
 
 export interface ClientToServerEvents {
