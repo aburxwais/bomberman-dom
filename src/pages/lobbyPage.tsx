@@ -7,6 +7,7 @@ const LobbyPage = () => {
   const Chat = createSignal<ChatMsg[]>([]);
   const Input = createSignal("");
   const isLoadingHistory = createSignal(true);
+  
 
   const loadChatHistory = async () => {
     try {
@@ -125,19 +126,22 @@ const LobbyPage = () => {
 
   // --- socket wiring
   const socket = getSocket();
-  if (!socket.connected) {
-    const nick = localStorage.getItem("nick") || "";
-    if (nick) socket.auth = { username: nick };
-    socket.connect();
-  }
 
-  socket.on("lobby:counter", (p: { count: number }) => {
+  socket.on("lobby:counter", (p: { count: number; waitingCount: number }) => {
     Count.set(p.count);
   });
 
   socket.on("lobby:chat", (m: ChatMsg) => {
     Chat.set([...Chat.get(), m]);
   });
+
+  // Handle page refresh/close - disconnect socket and redirect
+  window.addEventListener('beforeunload', () => {
+    if (socket.connected) {
+      socket.disconnect();
+    }
+  });
+  
 
   loadChatHistory();
   rerenderCount();
