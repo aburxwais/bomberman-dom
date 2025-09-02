@@ -105,3 +105,17 @@ export function off(eventName?: string, selector?: string): void {
 
   initializedEvents.delete(eventName);
 }
+
+/**
+ * Registers a window event listener using the framework's event system
+ * @param eventName - The window event type (e.g., 'popstate', 'beforeunload')
+ * @param callback - The event handler function
+ */
+export function onWindow(eventName: string, callback: (event: Event) => void): void {
+  if (!eventName || typeof callback !== "function") {
+    console.warn("Invalid window event listener parameters:", { eventName, callback });
+    return;
+  }
+
+  window.addEventListener(eventName, callback);
+}
