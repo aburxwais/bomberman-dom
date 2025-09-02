@@ -349,6 +349,8 @@ declare global {
       accept?: string;
       capture?: boolean | string;
       inputMode?: string;
+      autocomplete?: string;
+      
     }
 
     interface TextareaHTMLAttributes<T extends HTMLTextAreaElement = HTMLTextAreaElement>

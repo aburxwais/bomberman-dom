@@ -20,7 +20,7 @@ const LandingPage = () => {
       console.log("No username provided");
       return;
     }
-    
+
     Username.set(username);
     errorMessage.set("");
     isConnecting.set(true);
@@ -40,12 +40,12 @@ const LandingPage = () => {
     }
 
     const socket = getSocket();
-    
+
     // Disconnect first if already connected (from initial page load)
     if (socket.connected) {
       socket.disconnect();
     }
-    
+
     socket.auth = { username };
 
     socket.once("auth:ok", (authData: { youId: string; nick: string; status: 'active' | 'waiting'; position?: number }) => {
@@ -86,50 +86,54 @@ const LandingPage = () => {
   };
 
   const view = (
-    <div className="bg-gray-500 h-[100vh] flex items-center justify-center relative">
-      <form className="flex flex-col items-center justify-center gap-6 w-[70%]" onSubmit={handleSubmit}>
-        <h1 className="text-5xl text-white">AMONGUS-DOM</h1>
+    <div className="bg-gray-800 h-[100vh] flex flex-col gap-5 items-center justify-evenly relative">
+      <div>
+        <h1 className="text-7xl text-white">AMONGUS-DOM</h1>
+      </div>
+      <div className="flex justify-evenly items-center w-full">
+        <form className="flex flex-col items-center justify-center gap-6 w-[60%]" onSubmit={handleSubmit}>
+          <div
+            id="error-container"
+            className="hidden bg-red-500 text-white p-3 rounded w-100 text-center"
+          />
 
-        <div
-          id="error-container"
-          className="hidden bg-red-500 text-white p-3 rounded w-100 text-center"
-        />
+          <input
+            type="text"
+            id="username"
+            className="border text-white border-gray-300 p-2 rounded w-100"
+            maxLength={15}
+            disabled={isConnecting.get()}
+            onInput={(e) => Username.set((e.target as HTMLInputElement).value)}
+          />
 
-        <input
-          type="text"
-          id="username"
-          className="border border-gray-300 p-2 rounded w-100"
-          maxLength={15}
-          disabled={isConnecting.get()}
-          onInput={(e) => Username.set((e.target as HTMLInputElement).value)}
-        />
+          <button className="button">
+            <h1 className="text-[0.85em]">{isConnecting.get() ? "Connecting..." : isWaiting.get() ? "Waiting..." : "Join"}</h1>
+          </button>
 
-        <button
-          id="join-btn"
-          type="submit"
-          className="bg-gray-300 text-black p-2 rounded w-40 disabled:opacity-50"
-          disabled={isConnecting.get() || isWaiting.get()}
-        >
-          {isConnecting.get() ? "Connecting..." : isWaiting.get() ? "Waiting..." : "Join"}
-        </button>
-      </form>
-      <div className="w-[30%] p-6 m-6 bg-white border border-gray-300 rounded flex flex-col">
-        <h2 className="text-xl font-bold mb-4 text-center">Game Status</h2>
-        
-        <div className="mb-4">
-          <div className="text-center mb-2">
-            Active Players: <span id="active-count" className="font-bold">0</span> / 4
+        </form>
+        <div className="w-[40%] h-100 text-white flex justify-center">
+          <div className="w-[60%] p-6 m-6 bg-gray-900/60 border border-gray-300 rounded flex flex-col">
+            <h1 className="text-xl font-bold mb-4 text-center">Game Status</h1>
+
+            <div className="mb-4">
+              <div className="font-semibold mb-2">
+                <h1>Active Players (<span id="active-count" className="font-bold">0</span> / 4)</h1>
+                <div id="no-waiting" className="text-gray-500 text-sm text-center py-2">No active players</div>
+              </div>
+            </div>
+
+            <div id="waiting-section">
+              <h1 className="font-semibold mb-2">Waiting List (<span id="waiting-count">0</span>)</h1>
+              <div id="waiting-list" className="space-y-1 max-h-40 overflow-y-auto">
+                <div id="no-waiting" className="text-gray-500 text-sm text-center py-2">No players waiting</div>
+              </div>
+            </div>
           </div>
-        </div>
-        
-        <div id="waiting-section">
-          <h3 className="font-semibold mb-2">Waiting List (<span id="waiting-count">0</span>)</h3>
-          <div id="waiting-list" className="space-y-1 max-h-40 overflow-y-auto">
-            <div id="no-waiting" className="text-gray-500 text-sm text-center py-2">No players waiting</div>
-          </div>
+
         </div>
       </div>
     </div>
+
   ) as HTMLElement;
 
   const updateError = () => {
@@ -155,25 +159,25 @@ const LandingPage = () => {
   };
   isConnecting.subscribe(updateConnecting);
   isWaiting.subscribe(updateConnecting);
-  
+
   const updateGameStatus = () => {
     const activeCountEl = view.querySelector("#active-count") as HTMLElement | null;
     const waitingCountEl = view.querySelector("#waiting-count") as HTMLElement | null;
-    
+
     if (activeCountEl) activeCountEl.textContent = String(ActivePlayerCount.get());
     if (waitingCountEl) waitingCountEl.textContent = String(WaitingPlayerCount.get());
   };
   ActivePlayerCount.subscribe(updateGameStatus);
   WaitingPlayerCount.subscribe(updateGameStatus);
-  
+
   const updateWaitingList = () => {
     const listEl = view.querySelector("#waiting-list") as HTMLElement | null;
     const noWaitingEl = view.querySelector("#no-waiting") as HTMLElement | null;
-    
+
     if (!listEl) return;
-    
+
     const waitingPlayers = WaitingPlayers.get();
-    
+
     if (waitingPlayers.length === 0) {
       if (noWaitingEl) noWaitingEl.style.display = 'block';
       Array.from(listEl.children).forEach(child => {
@@ -181,11 +185,11 @@ const LandingPage = () => {
       });
     } else {
       if (noWaitingEl) noWaitingEl.style.display = 'none';
-      
+
       Array.from(listEl.children).forEach(child => {
         if (child.id !== 'no-waiting') child.remove();
       });
-      
+
       waitingPlayers.forEach((player, index) => {
         const playerDiv = document.createElement('div');
         playerDiv.className = 'text-sm border-b border-gray-200 py-1';
@@ -195,40 +199,40 @@ const LandingPage = () => {
     }
   };
   WaitingPlayers.subscribe(updateWaitingList);
-  
+
   // WebSocket listeners for real-time updates
   const socket = getSocket();
-  
-socket.on("lobby:counter", (data: { count: number; waitingCount: number }) => {
-  ActivePlayerCount.set(data.count);
-  WaitingPlayerCount.set(data.waitingCount);
-});
 
-socket.on("lobby:waiting-list", (data: { waitingPlayers: string[]; position?: number }) => {
-  WaitingPlayers.set(data.waitingPlayers);
-  WaitingPlayerCount.set(data.waitingPlayers.length);
-});
+  socket.on("lobby:counter", (data: { count: number; waitingCount: number }) => {
+    ActivePlayerCount.set(data.count);
+    WaitingPlayerCount.set(data.waitingCount);
+  });
 
-// Connect immediately to receive real-time updates (without auth for just viewing)
-if (!socket.connected) {
-  socket.connect();
-}
-  
-  
+  socket.on("lobby:waiting-list", (data: { waitingPlayers: string[]; position?: number }) => {
+    WaitingPlayers.set(data.waitingPlayers);
+    WaitingPlayerCount.set(data.waitingPlayers.length);
+  });
+
+  // Connect immediately to receive real-time updates (without auth for just viewing)
+  if (!socket.connected) {
+    socket.connect();
+  }
+
+
   onWindow('popstate', (e) => {
     if (isUserWaiting() && window.location.pathname !== '/') {
       e.preventDefault();
       navigate("/");
     }
   });
-  
+
   onWindow('beforeunload', () => {
     const socket = getSocket();
     if (socket.connected) {
       socket.disconnect();
     }
   });
-  
+
   updateGameStatus();
   updateWaitingList();
 
