@@ -66,7 +66,6 @@ export const WaitingList = () => {
     };
     WaitingPlayers.subscribe(updateWaitingList);
     
-    // Connect to socket for real-time updates
     const socket = getSocket();
     
     socket.on("lobby:counter", (p: { count: number; waitingCount: number }) => {

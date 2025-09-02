@@ -1,4 +1,4 @@
-import { createSignal, navigate } from "mini";
+import { createSignal, navigate, onWindow } from "mini";
 import { getSocket } from "../lib/socket";
 import { setUserWaiting, isUserWaiting } from "../index";
 
@@ -215,14 +215,14 @@ if (!socket.connected) {
 }
   
   
-  window.addEventListener('popstate', (e) => {
+  onWindow('popstate', (e) => {
     if (isUserWaiting() && window.location.pathname !== '/') {
       e.preventDefault();
-      window.history.pushState({}, "", "/");
+      navigate("/");
     }
   });
   
-  window.addEventListener('beforeunload', () => {
+  onWindow('beforeunload', () => {
     const socket = getSocket();
     if (socket.connected) {
       socket.disconnect();

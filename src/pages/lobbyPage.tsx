@@ -1,4 +1,4 @@
-import { createSignal } from "mini";
+import { createSignal, onWindow } from "mini";
 import { getSocket } from "../lib/socket";
 import { ChatMsg } from "server/sockets/types";
 
@@ -124,7 +124,6 @@ const LobbyPage = () => {
   };
   isLoadingHistory.subscribe(updateInputState);
 
-  // --- socket wiring
   const socket = getSocket();
 
   socket.on("lobby:counter", (p: { count: number; waitingCount: number }) => {
@@ -136,13 +135,12 @@ const LobbyPage = () => {
   });
 
   // Handle page refresh/close - disconnect socket and redirect
-  window.addEventListener('beforeunload', () => {
+  onWindow('beforeunload', () => {
     if (socket.connected) {
       socket.disconnect();
     }
   });
   
-
   loadChatHistory();
   rerenderCount();
   rerenderChat();
