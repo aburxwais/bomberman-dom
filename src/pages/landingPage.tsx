@@ -86,33 +86,33 @@ const LandingPage = () => {
   };
 
   const view = (
-    <div className="bg-gray-800 h-[100vh] flex flex-col gap-5 items-center justify-evenly relative">
-      <div>
-        <h1 className="text-7xl text-white">AMONGUS-DOM</h1>
-      </div>
-      <div className="flex justify-evenly items-center w-full">
-        <form className="flex flex-col items-center justify-center gap-6 w-[60%]" onSubmit={handleSubmit}>
-          <div
-            id="error-container"
-            className="hidden bg-red-500 text-white p-3 rounded w-100 text-center"
-          />
+    <div className="bg-gray-800 h-[100vh] flex items-center justify-center relative">
+        <div className="h-full flex flex-col items-center justify-evenly w-[70%]">
+          <h1 className="text-7xl text-white">AMONGUS-DOM</h1>
+          <form className="flex flex-col items-center justify-center gap-6 w-[70%]" onSubmit={handleSubmit}>
+            <div
+              id="error-container"
+              className="hidden bg-red-500 text-white p-3 rounded w-100 text-center"
+            />
 
-          <input
-            type="text"
-            id="username"
-            className="border text-white border-gray-300 p-2 rounded w-100"
-            maxLength={15}
-            disabled={isConnecting.get()}
-            onInput={(e) => Username.set((e.target as HTMLInputElement).value)}
-          />
+            <input
+              type="text"
+              id="username"
+              className="border text-white border-gray-300 p-2 rounded w-100"
+              maxLength={15}
+              disabled={isConnecting.get()}
+              onInput={(e) => Username.set((e.target as HTMLInputElement).value)}
+            />
 
-          <button className="button">
-            <h1 className="text-[0.85em]">{isConnecting.get() ? "Connecting..." : isWaiting.get() ? "Waiting..." : "Join"}</h1>
-          </button>
+            <button className="button">
+              <h1 className="text-[0.85em]">{isConnecting.get() ? "Connecting..." : isWaiting.get() ? "Waiting..." : "Join"}</h1>
+            </button>
 
-        </form>
-        <div className="w-[40%] h-100 text-white flex justify-center">
-          <div className="w-[60%] p-6 m-6 bg-gray-900/60 border border-gray-300 rounded flex flex-col">
+          </form>
+        </div>
+
+        <div className="w-[30%] p-13 h-full text-white flex justify-center items-center">
+          <div className="w-full h-full p-6 m-6 bg-gray-900/60 border border-gray-300 rounded flex flex-col">
             <h1 className="text-xl font-bold mb-4 text-center">Game Status</h1>
 
             <div className="mb-4">
@@ -131,7 +131,6 @@ const LandingPage = () => {
           </div>
 
         </div>
-      </div>
     </div>
 
   ) as HTMLElement;
