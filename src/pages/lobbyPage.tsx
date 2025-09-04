@@ -1,4 +1,4 @@
-import { createSignal, onWindow } from "mini";
+import { createSignal, onWindow, navigate } from "mini";
 import { getSocket } from "../lib/socket";
 import { ChatMsg } from "server/sockets/types";
 
@@ -7,6 +7,9 @@ const LobbyPage = () => {
   const Chat = createSignal<ChatMsg[]>([]);
   const Input = createSignal("");
   const isLoadingHistory = createSignal(true);
+  const timerActive = createSignal(false);
+  const timeLeft = createSignal(0);
+  const gameOngoing = createSignal(false);
   
 
   const loadChatHistory = async () => {
@@ -33,6 +36,20 @@ const LobbyPage = () => {
 
       <div className="mb-4">
         Players waiting: <b id="player-count">1</b> / 4
+      </div>
+
+      <div className="timer-container mb-4 text-center" style={{ display: (timerActive.get() || gameOngoing.get()) ? 'block' : 'none' }}>
+        {gameOngoing.get() ? (
+          <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-2 rounded">
+            <div className="text-lg font-semibold">Game in Progress</div>
+            <div className="text-base text-green-600">Players are currently in game</div>
+          </div>
+        ) : (
+          <div className="bg-orange-100 border border-orange-400 text-orange-700 px-4 py-2 rounded">
+            <div className="text-lg font-semibold">Game starting in:</div>
+            <div className="text-3xl font-bold text-orange-600 timer-display">{timeLeft.get()}s</div>
+          </div>
+        )}
       </div>
 
       <div id="chat-list" className="border rounded p-3 mb-3 h-64 overflow-auto">
@@ -111,6 +128,35 @@ const LobbyPage = () => {
   Chat.subscribe(rerenderChat);
   isLoadingHistory.subscribe(rerenderChat);
 
+  const rerenderTimer = () => {
+    const timerContainer = view.querySelector(".timer-container") as HTMLElement | null;
+    if (timerContainer) {
+      const shouldShow = timerActive.get() || gameOngoing.get();
+      timerContainer.style.display = shouldShow ? "block" : "none";
+      
+      if (shouldShow) {
+        if (gameOngoing.get()) {
+          timerContainer.innerHTML = `
+            <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-2 rounded">
+              <div class="text-lg font-semibold">Game in Progress</div>
+              <div class="text-base text-green-600">Players are currently in game</div>
+            </div>
+          `;
+        } else {
+          timerContainer.innerHTML = `
+            <div class="bg-orange-100 border border-orange-400 text-orange-700 px-4 py-2 rounded">
+              <div class="text-lg font-semibold">Game starting in:</div>
+              <div class="text-3xl font-bold text-orange-600 timer-display">${timeLeft.get()}s</div>
+            </div>
+          `;
+        }
+      }
+    }
+  };
+  timerActive.subscribe(rerenderTimer);
+  timeLeft.subscribe(rerenderTimer);
+  gameOngoing.subscribe(rerenderTimer);
+
   const updateInputState = () => {
     const inputEl = view.querySelector("#chat-input") as HTMLInputElement | null;
     const buttonEl = view.querySelector("#send-button") as HTMLButtonElement | null;
@@ -134,7 +180,28 @@ const LobbyPage = () => {
     Chat.set([...Chat.get(), m]);
   });
 
-  // Handle page refresh/close - disconnect socket and redirect
+  socket.on("lobby:timer", (p: { timeLeft: number; isActive: boolean }) => {
+    timeLeft.set(p.timeLeft);
+    timerActive.set(p.isActive);
+    
+    if (!p.isActive && p.timeLeft !== 0) {
+      gameOngoing.set(false);
+    }
+  });
+
+  socket.on("game:start", () => {
+    gameOngoing.set(true);
+    navigate("/game");
+  });
+
+  socket.on("lobby:promoted", () => {
+    gameOngoing.set(false);
+  });
+
+  socket.on("game:end", () => {
+    gameOngoing.set(false);
+  });
+
   onWindow('beforeunload', () => {
     if (socket.connected) {
       socket.disconnect();
@@ -144,6 +211,7 @@ const LobbyPage = () => {
   loadChatHistory();
   rerenderCount();
   rerenderChat();
+  rerenderTimer();
 
   return view;
 };

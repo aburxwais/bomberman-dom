@@ -1,7 +1,7 @@
 import { COLS, PLAYER_SIZE, ROWS, TILE_SIZE } from "../game/constants";
 import { getTile } from "../game/map";
 import { textures } from "../game/textures";
-import { effect, on } from "mini";
+import { effect, on, onWindow } from "mini";
 import { createPlayer } from "../game/player";
 import { Game, insertPlayer } from "../game/state";
 import { startLoop } from "../game/loop";
@@ -9,6 +9,7 @@ import type { Player } from "../game/player";
 import { getSprite, type Skin } from "../game/sprites";
 import { initInput, isDown } from "../game/input";
 import { Direction } from "../game/types";
+import { getSocket } from "../lib/socket";
 
 const skin = "bat"
 
@@ -266,6 +267,14 @@ const GamePage = () => {
 
   initInput(container);
   startLoop();
+
+  const socket = getSocket();
+  // Handle page refresh/close - disconnect socket and log out
+  onWindow('beforeunload', () => {
+    if (socket.connected) {
+      socket.disconnect();
+    }
+  });
 
   return container; // <-- everything lives inside this
 };
