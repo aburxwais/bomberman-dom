@@ -11,20 +11,16 @@ export class LobbyService {
             // If username is already connected, remove the old connection
             const existingSocket = this.usernameToSocket.get(username);
             if (existingSocket) {
-                console.log(`[LobbyService] Username ${username} already connected, removing old socket ${existingSocket}`);
                 this.remove(existingSocket);
             }
             this.socketToUsername.set(socketId, username);
             this.usernameToSocket.set(username, socketId);
         }
-        console.log(`[LobbyService] Adding ${socketId} (${username}). Current active: ${this.members.size}, waiting: ${this.waitingList.size}`);
-        if (this.members.size < this.MAX_ACTIVE_PLAYERS) {
+        if (this.members.size < this.MAX_ACTIVE_PLAYERS && !this.gameActive) {
             this.members.add(socketId);
-            console.log(`[LobbyService] Added ${socketId} as active player`);
             return { status: 'active', position: null };
         } else {
             this.waitingList.add(socketId);
-            console.log(`[LobbyService] Added ${socketId} to waiting list at position ${this.waitingList.size}`);
             return { status: 'waiting', position: this.waitingList.size };
         }
     }
@@ -38,7 +34,7 @@ export class LobbyService {
         }
         this.socketToUsername.delete(socketId);
         
-        if (wasActive && this.waitingList.size > 0) {
+        if (wasActive && this.waitingList.size > 0 && !this.gameActive) {
             const nextPlayer = this.waitingList.values().next().value;
             this.waitingList.delete(nextPlayer);
             this.members.add(nextPlayer);
@@ -85,6 +81,18 @@ export class LobbyService {
     endGame() {
         console.log("[LobbyService] Ending game - marking as inactive");
         this.gameActive = false;
+        
+        // Promote waiting players to fill the lobby when game ends
+        const promotedPlayers: string[] = [];
+        while (this.members.size < this.MAX_ACTIVE_PLAYERS && this.waitingList.size > 0) {
+            const nextPlayer = this.waitingList.values().next().value;
+            this.waitingList.delete(nextPlayer);
+            this.members.add(nextPlayer);
+            promotedPlayers.push(nextPlayer);
+            console.log(`[LobbyService] Promoted ${nextPlayer} from waiting to active`);
+        }
+        
+        return { promotedPlayers };
     }
 
     isGameActive(): boolean {

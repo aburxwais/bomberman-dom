@@ -234,7 +234,6 @@ const LandingPage = () => {
   });
 
   socket.on("lobby:timer", (data: { timeLeft: number; isActive: boolean }) => {
-    console.log("[LANDING TIMER DEBUG] Received timer event:", data);
     timeLeft.set(data.timeLeft);
     timerActive.set(data.isActive);
   });
