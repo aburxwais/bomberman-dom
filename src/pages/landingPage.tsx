@@ -85,7 +85,7 @@ const LandingPage = () => {
   };
 
   const view = (
-    <div className="bg-gray-800 h-[100vh] flex items-end justify-end gap-20 relative">
+    <div className=" h-[100vh] flex items-end justify-end gap-20 relative">
       <div className="h-full flex flex-col items-center justify-center gap-18">
         <h1 className="text-7xl text-white">AMONGUS-DOM</h1>
         <form className="flex flex-col items-center justify-center gap-12" onSubmit={handleSubmit}>
@@ -115,7 +115,7 @@ const LandingPage = () => {
       </div>
 
       <div className="p-13 h-full text-white flex justify-center items-center">
-        <div className="w-full h-full p-6 m-6 bg-gray-900/60 border border-gray-300 rounded-lg flex flex-col">
+        <div className="w-full h-full p-6 m-6 bg-[rgba(11, 21, 30, 1) 45%] border border-gray-500 rounded-lg flex flex-col">
           <h1 className="text-xl mb-4 text-center">Game Status</h1>
 
           <div className="mb-4">

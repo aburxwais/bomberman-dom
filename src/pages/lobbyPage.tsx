@@ -28,7 +28,7 @@ const LobbyPage = () => {
   };
 
   const view = (
-    <div className="p-4 max-w-2xl mx-auto">
+    <div className="p-4 h-[100vh] text-white max-w-2xl mx-auto">
       <h1 className="text-2xl font-bold mb-2">Lobby</h1>
 
       <div className="mb-4">
