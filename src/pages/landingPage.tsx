@@ -10,6 +10,9 @@ const LandingPage = () => {
   const ActivePlayerCount = createSignal(0);
   const WaitingPlayerCount = createSignal(0);
   const WaitingPlayers = createSignal<string[]>([]);
+  const timerActive = createSignal(false);
+  const timeLeft = createSignal(0);
+  const gameOngoing = createSignal(false);
 
   const handleSubmit = async (e: SubmitEvent) => {
     e.preventDefault();
@@ -41,7 +44,6 @@ const LandingPage = () => {
 
     const socket = getSocket();
     
-    // Disconnect first if already connected (from initial page load)
     if (socket.connected) {
       socket.disconnect();
     }
@@ -94,6 +96,20 @@ const LandingPage = () => {
           id="error-container"
           className="hidden bg-red-500 text-white p-3 rounded w-100 text-center"
         />
+
+        <div id="timer-container" className="timer-container text-center" style={{ display: (timerActive.get() || gameOngoing.get()) ? 'block' : 'none' }}>
+          {gameOngoing.get() ? (
+            <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-2 rounded">
+              <div className="text-lg font-semibold">Game in Progress</div>
+              <div className="text-base text-green-600">Players are currently in game</div>
+            </div>
+          ) : (
+            <div className="bg-orange-100 border border-orange-400 text-orange-700 px-4 py-2 rounded">
+              <div className="text-lg font-semibold">Game starting in:</div>
+              <div className="text-3xl font-bold text-orange-600 timer-display">{timeLeft.get()}s</div>
+            </div>
+          )}
+        </div>
 
         <input
           type="text"
@@ -195,25 +211,69 @@ const LandingPage = () => {
     }
   };
   WaitingPlayers.subscribe(updateWaitingList);
+
+  const updateTimer = () => {
+    const timerContainer = view.querySelector("#timer-container") as HTMLElement | null;
+    if (timerContainer) {
+      const shouldShow = timerActive.get() || gameOngoing.get();
+      timerContainer.style.display = shouldShow ? "block" : "none";
+      
+      if (shouldShow) {
+        if (gameOngoing.get()) {
+          timerContainer.innerHTML = `
+            <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-2 rounded">
+              <div class="text-lg font-semibold">Game in Progress</div>
+              <div class="text-base text-green-600">Players are currently in game</div>
+            </div>
+          `;
+        } else {
+          timerContainer.innerHTML = `
+            <div class="bg-orange-100 border border-orange-400 text-orange-700 px-4 py-2 rounded">
+              <div class="text-lg font-semibold">Game starting in:</div>
+              <div class="text-3xl font-bold text-orange-600 timer-display">${timeLeft.get()}s</div>
+            </div>
+          `;
+        }
+      }
+    }
+  };
+  timerActive.subscribe(updateTimer);
+  timeLeft.subscribe(updateTimer);
+  gameOngoing.subscribe(updateTimer);
   
-  // WebSocket listeners for real-time updates
   const socket = getSocket();
   
-socket.on("lobby:counter", (data: { count: number; waitingCount: number }) => {
-  ActivePlayerCount.set(data.count);
-  WaitingPlayerCount.set(data.waitingCount);
-});
+  socket.on("lobby:counter", (data: { count: number; waitingCount: number }) => {
+    ActivePlayerCount.set(data.count);
+    WaitingPlayerCount.set(data.waitingCount);
+  });
 
-socket.on("lobby:waiting-list", (data: { waitingPlayers: string[]; position?: number }) => {
-  WaitingPlayers.set(data.waitingPlayers);
-  WaitingPlayerCount.set(data.waitingPlayers.length);
-});
+  socket.on("lobby:waiting-list", (data: { waitingPlayers: string[]; position?: number }) => {
+    WaitingPlayers.set(data.waitingPlayers);
+    WaitingPlayerCount.set(data.waitingPlayers.length);
+  });
 
-// Connect immediately to receive real-time updates (without auth for just viewing)
-if (!socket.connected) {
-  socket.connect();
-}
-  
+  socket.on("lobby:timer", (data: { timeLeft: number; isActive: boolean }) => {
+    timeLeft.set(data.timeLeft);
+    timerActive.set(data.isActive);
+    
+    // Don't set gameOngoing based on timer alone, only on explicit game events
+    if (!data.isActive && data.timeLeft !== 0) {
+      gameOngoing.set(false);
+    }
+  });
+
+  socket.on("game:start", () => {
+    gameOngoing.set(true);
+  });
+
+  socket.on("game:end", () => {
+    gameOngoing.set(false);
+  });
+
+  if (!socket.connected) {
+    socket.connect();
+  }
   
   onWindow('popstate', (e) => {
     if (isUserWaiting() && window.location.pathname !== '/') {
@@ -231,6 +291,7 @@ if (!socket.connected) {
   
   updateGameStatus();
   updateWaitingList();
+  updateTimer();
 
   return view;
 };
