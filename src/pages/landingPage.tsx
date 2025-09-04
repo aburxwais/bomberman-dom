@@ -1,3 +1,4 @@
+// src/pages/LandingPage.tsx
 import { createSignal, navigate, onWindow } from "mini";
 import { getSocket } from "../lib/socket";
 import { setUserWaiting, isUserWaiting } from "../index";
@@ -15,15 +16,12 @@ const LandingPage = () => {
     e.preventDefault();
     const inputEl = document.getElementById("username") as HTMLInputElement | null;
     const username = (inputEl?.value || Username.get()).trim();
-    console.log("Submitting with username:", username, "Input value:", inputEl?.value, "Signal value:", Username.get());
-    if (!username) {
-      console.log("No username provided");
-      return;
-    }
+    if (!username) return;
 
     Username.set(username);
     errorMessage.set("");
     isConnecting.set(true);
+    isWaiting.set(false); // reset any stale waiting state
 
     try {
       const res = await fetch("http://localhost:8080/nickname", {
@@ -36,48 +34,49 @@ const LandingPage = () => {
     } catch (err) {
       errorMessage.set(err instanceof Error ? err.message : "Failed to join");
       isConnecting.set(false);
+      isWaiting.set(false);
       return;
     }
 
     const socket = getSocket();
-
-    // Disconnect first if already connected (from initial page load)
-    if (socket.connected) {
-      socket.disconnect();
-    }
+    if (socket.connected) socket.disconnect();
 
     socket.auth = { username };
 
     socket.once("auth:ok", (authData: { youId: string; nick: string; status: 'active' | 'waiting'; position?: number }) => {
       isConnecting.set(false);
-      Username.set("");
       const usernameInput = document.getElementById("username") as HTMLInputElement | null;
       if (usernameInput) usernameInput.value = "";
-      if (authData.status === 'active') {
+      Username.set("");
+
+      if (authData.status === "active") {
         setUserWaiting(false);
-        navigate('/lobby');
-        socket.emit('lobby:chat', `${username} has joined the lobby`);
+        isWaiting.set(false);
+        navigate("/lobby");
+        socket.emit("lobby:chat", `${username} has joined the lobby`);
       } else {
         setUserWaiting(true);
         isWaiting.set(true);
-        socket.emit('lobby:chat', `${username} joined the waiting list (position ${authData.position})`);
+        socket.emit("lobby:chat", `${username} joined the waiting list (position ${authData.position})`);
         socket.on("lobby:promoted", () => {
           setUserWaiting(false);
           isWaiting.set(false);
-          navigate('/lobby');
-          socket.emit('lobby:chat', `${username} has been promoted to the lobby`);
+          navigate("/lobby");
+          socket.emit("lobby:chat", `${username} has been promoted to the lobby`);
         });
       }
     });
 
     socket.once("auth:error", (message: string) => {
       isConnecting.set(false);
+      isWaiting.set(false);
       errorMessage.set(message || "Unable to join");
       socket.disconnect();
     });
 
     socket.once("connect_error", () => {
       isConnecting.set(false);
+      isWaiting.set(false);
       errorMessage.set("Connection failed. Please try again.");
       socket.disconnect();
     });
@@ -90,24 +89,23 @@ const LandingPage = () => {
       <div className="h-full flex flex-col items-center justify-evenly w-[70%]">
         <h1 className="text-7xl text-white">AMONGUS-DOM</h1>
         <form className="flex flex-col items-center justify-center gap-12 w-[70%]" onSubmit={handleSubmit}>
-          <div
-            id="error-container"
-            className="hidden bg-red-500 text-white p-3 rounded w-100 text-center"
-          />
+          <div id="error-container" className="hidden bg-red-500 text-white p-3 rounded w-100 text-center" />
 
           <input
             type="text"
             id="username"
-            className="border text-white border-gray-300 p-2 rounded w-150"
+            className="border text-white outline-none border-gray-300 p-2 rounded w-150"
             maxLength={15}
             disabled={isConnecting.get()}
             onInput={(e) => Username.set((e.target as HTMLInputElement).value)}
           />
 
-          <button className="button">
-            <h1 className="text-[0.85em]">{isConnecting.get() ? "Connecting..." : isWaiting.get() ? "Waiting..." : "Join Game"}</h1>
+          {/* Add stable ids for programmatic updates */}
+          <button id="join-btn" type="submit" className="button">
+            <span id="join-btn-label">
+              {isConnecting.get() ? "Connecting..." : isWaiting.get() ? "Waiting..." : "Join Game"}
+            </span>
           </button>
-
         </form>
       </div>
 
@@ -129,12 +127,11 @@ const LandingPage = () => {
             </div>
           </div>
         </div>
-
       </div>
     </div>
-
   ) as HTMLElement;
 
+  // ---- reactive DOM updates (since TSX isn’t auto-reactive here)
   const updateError = () => {
     const host = view.querySelector("#error-container") as HTMLElement | null;
     if (!host) return;
@@ -148,12 +145,15 @@ const LandingPage = () => {
   const updateConnecting = () => {
     const inputEl = view.querySelector("#username") as HTMLInputElement | null;
     const btnEl = view.querySelector("#join-btn") as HTMLButtonElement | null;
+    const labelEl = view.querySelector("#join-btn-label") as HTMLElement | null;
+
     const connecting = isConnecting.get();
     const waiting = isWaiting.get();
+
     if (inputEl) inputEl.disabled = connecting || waiting;
-    if (btnEl) {
-      btnEl.disabled = connecting || waiting;
-      btnEl.textContent = connecting ? "Connecting..." : waiting ? "Waiting..." : "Join";
+    if (btnEl) btnEl.disabled = connecting || waiting;
+    if (labelEl) {
+      labelEl.textContent = connecting ? "Connecting..." : waiting ? "Waiting..." : "Join Game";
     }
   };
   isConnecting.subscribe(updateConnecting);
@@ -162,7 +162,6 @@ const LandingPage = () => {
   const updateGameStatus = () => {
     const activeCountEl = view.querySelector("#active-count") as HTMLElement | null;
     const waitingCountEl = view.querySelector("#waiting-count") as HTMLElement | null;
-
     if (activeCountEl) activeCountEl.textContent = String(ActivePlayerCount.get());
     if (waitingCountEl) waitingCountEl.textContent = String(WaitingPlayerCount.get());
   };
@@ -172,28 +171,26 @@ const LandingPage = () => {
   const updateWaitingList = () => {
     const listEl = view.querySelector("#waiting-list") as HTMLElement | null;
     const noWaitingEl = view.querySelector("#no-waiting") as HTMLElement | null;
-
     if (!listEl) return;
 
     const waitingPlayers = WaitingPlayers.get();
 
     if (waitingPlayers.length === 0) {
-      if (noWaitingEl) noWaitingEl.style.display = 'block';
-      Array.from(listEl.children).forEach(child => {
-        if (child.id !== 'no-waiting') child.remove();
+      if (noWaitingEl) noWaitingEl.style.display = "block";
+      Array.from(listEl.children).forEach((child) => {
+        if ((child as HTMLElement).id !== "no-waiting") child.remove();
       });
     } else {
-      if (noWaitingEl) noWaitingEl.style.display = 'none';
-
-      Array.from(listEl.children).forEach(child => {
-        if (child.id !== 'no-waiting') child.remove();
+      if (noWaitingEl) noWaitingEl.style.display = "none";
+      Array.from(listEl.children).forEach((child) => {
+        if ((child as HTMLElement).id !== "no-waiting") child.remove();
       });
-
       waitingPlayers.forEach((player, index) => {
-
-        const playerDiv = <div className="text-sm border-b border-gray-200 py-3">
-          {index + 1}. {player}
-        </div>;
+        const playerDiv = (
+          <div className="text-sm border-b border-gray-200 py-3">
+            {index + 1}. {player}
+          </div>
+        ) as HTMLElement;
         listEl.appendChild(playerDiv);
       });
     }
@@ -202,37 +199,33 @@ const LandingPage = () => {
 
   // WebSocket listeners for real-time updates
   const socket = getSocket();
-
   socket.on("lobby:counter", (data: { count: number; waitingCount: number }) => {
     ActivePlayerCount.set(data.count);
     WaitingPlayerCount.set(data.waitingCount);
   });
-
   socket.on("lobby:waiting-list", (data: { waitingPlayers: string[]; position?: number }) => {
     WaitingPlayers.set(data.waitingPlayers);
     WaitingPlayerCount.set(data.waitingPlayers.length);
   });
 
-  // Connect immediately to receive real-time updates (without auth for just viewing)
-  if (!socket.connected) {
-    socket.connect();
-  }
+  // Connect immediately to receive read-only lobby stats
+  if (!socket.connected) socket.connect();
 
-
-  onWindow('popstate', (e) => {
-    if (isUserWaiting() && window.location.pathname !== '/') {
+  onWindow("popstate", (e) => {
+    if (isUserWaiting() && window.location.pathname !== "/") {
       e.preventDefault();
       navigate("/");
     }
   });
 
-  onWindow('beforeunload', () => {
+  onWindow("beforeunload", () => {
     const socket = getSocket();
-    if (socket.connected) {
-      socket.disconnect();
-    }
+    if (socket.connected) socket.disconnect();
   });
 
+  // initial paint
+  updateError();
+  updateConnecting();
   updateGameStatus();
   updateWaitingList();
 
