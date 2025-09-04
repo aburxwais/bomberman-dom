@@ -144,11 +144,11 @@ const LandingPage = () => {
             </div>
           </div>
 
-          <div id="waiting-section">
+          <div id="waiting-section" className="flex-1 overflow-hidden">
             <h1 className="mb-2">
               Waiting List (<span id="waiting-count">0</span>)
             </h1>
-            <div id="waiting-list" className="space-y-1 max-h-40 overflow-y-auto">
+            <div id="waiting-list" className="space-y-1 overflow-y-auto h-full max-h-154 custom-scrollbar pr-2">
               <div id="no-waiting" className="text-gray-400 text-sm text-center py-2">
                 No players waiting
               </div>
