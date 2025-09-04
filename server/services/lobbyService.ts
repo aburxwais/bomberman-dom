@@ -4,6 +4,7 @@ export class LobbyService {
     private socketToUsername = new Map<string, string>();
     private usernameToSocket = new Map<string, string>();
     private readonly MAX_ACTIVE_PLAYERS = 4;
+    private gameActive = false;
 
     add(socketId: string, username?: string) {
         if (username) {
@@ -76,12 +77,27 @@ export class LobbyService {
         return this.usernameToSocket.get(username);
     }
 
+    startGame() {
+        console.log("[LobbyService] Starting game - marking as active");
+        this.gameActive = true;
+    }
+
+    endGame() {
+        console.log("[LobbyService] Ending game - marking as inactive");
+        this.gameActive = false;
+    }
+
+    isGameActive(): boolean {
+        return this.gameActive;
+    }
+
     reset() {
         console.log("[LobbyService] Resetting lobby state");
         this.members.clear();
         this.waitingList.clear();
         this.socketToUsername.clear();
         this.usernameToSocket.clear();
+        this.gameActive = false;
     }
 }
 

@@ -10,6 +10,8 @@ const LandingPage = () => {
   const ActivePlayerCount = createSignal(0);
   const WaitingPlayerCount = createSignal(0);
   const WaitingPlayers = createSignal<string[]>([]);
+  const timerActive = createSignal(false);
+  const timeLeft = createSignal(0);
 
   const handleSubmit = async (e: SubmitEvent) => {
     e.preventDefault();
@@ -41,7 +43,6 @@ const LandingPage = () => {
 
     const socket = getSocket();
     
-    // Disconnect first if already connected (from initial page load)
     if (socket.connected) {
       socket.disconnect();
     }
@@ -94,6 +95,13 @@ const LandingPage = () => {
           id="error-container"
           className="hidden bg-red-500 text-white p-3 rounded w-100 text-center"
         />
+
+        <div id="timer-container" className="timer-container text-center" style={{ display: timerActive.get() ? 'block' : 'none' }}>
+          <div className="bg-orange-100 border border-orange-400 text-orange-700 px-4 py-2 rounded">
+            <div className="text-lg font-semibold">Game starting in:</div>
+            <div className="text-3xl font-bold text-orange-600 timer-display">{timeLeft.get()}s</div>
+          </div>
+        </div>
 
         <input
           type="text"
@@ -195,25 +203,45 @@ const LandingPage = () => {
     }
   };
   WaitingPlayers.subscribe(updateWaitingList);
+
+  const updateTimer = () => {
+    const timerContainer = view.querySelector("#timer-container") as HTMLElement | null;
+    if (timerContainer) {
+      if (timerActive.get()) {
+        timerContainer.style.display = "block";
+        const timeDisplay = timerContainer.querySelector(".timer-display") as HTMLElement | null;
+        if (timeDisplay) {
+          timeDisplay.textContent = `${timeLeft.get()}s`;
+        }
+      } else {
+        timerContainer.style.display = "none";
+      }
+    }
+  };
+  timerActive.subscribe(updateTimer);
+  timeLeft.subscribe(updateTimer);
   
-  // WebSocket listeners for real-time updates
   const socket = getSocket();
   
-socket.on("lobby:counter", (data: { count: number; waitingCount: number }) => {
-  ActivePlayerCount.set(data.count);
-  WaitingPlayerCount.set(data.waitingCount);
-});
+  socket.on("lobby:counter", (data: { count: number; waitingCount: number }) => {
+    ActivePlayerCount.set(data.count);
+    WaitingPlayerCount.set(data.waitingCount);
+  });
 
-socket.on("lobby:waiting-list", (data: { waitingPlayers: string[]; position?: number }) => {
-  WaitingPlayers.set(data.waitingPlayers);
-  WaitingPlayerCount.set(data.waitingPlayers.length);
-});
+  socket.on("lobby:waiting-list", (data: { waitingPlayers: string[]; position?: number }) => {
+    WaitingPlayers.set(data.waitingPlayers);
+    WaitingPlayerCount.set(data.waitingPlayers.length);
+  });
 
-// Connect immediately to receive real-time updates (without auth for just viewing)
-if (!socket.connected) {
-  socket.connect();
-}
-  
+  socket.on("lobby:timer", (data: { timeLeft: number; isActive: boolean }) => {
+    console.log("[LANDING TIMER DEBUG] Received timer event:", data);
+    timeLeft.set(data.timeLeft);
+    timerActive.set(data.isActive);
+  });
+
+  if (!socket.connected) {
+    socket.connect();
+  }
   
   onWindow('popstate', (e) => {
     if (isUserWaiting() && window.location.pathname !== '/') {
@@ -231,6 +259,7 @@ if (!socket.connected) {
   
   updateGameStatus();
   updateWaitingList();
+  updateTimer();
 
   return view;
 };

@@ -11,6 +11,8 @@ export interface ServerToClientEvents {
     "lobby:chat": (p: ChatMsg) => void;
     "lobby:waiting-list": (p: WaitingListUpdate) => void;
     "lobby:promoted": () => void;
+    "lobby:timer": (p: { timeLeft: number; isActive: boolean }) => void;
+    "game:start": () => void;
 }
 
 export interface ClientToServerEvents {
