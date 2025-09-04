@@ -49,15 +49,16 @@ export function registerLobby(io: TypedSocketServer) {
         broadcastTimer();
         
         gameTimer = setInterval(() => {
-            timeLeft--;
-            broadcastTimer();
-            
-            if (timeLeft <= 0) {
+            if (timeLeft <= 1) {
                 clearInterval(gameTimer!);
                 gameTimer = null;
                 timerActive = false;
+                timeLeft = 0;
                 lobbyService.startGame();
                 io.to(LOBBY_ROOM).emit("game:start");
+            } else {
+                timeLeft--;
+                broadcastTimer();
             }
         }, 1000);
     }
@@ -113,6 +114,11 @@ export function registerLobby(io: TypedSocketServer) {
         });
         socket.emit("lobby:timer", { timeLeft, isActive: timerActive });
         
+        // Send initial game state
+        if (lobbyService.isGameActive()) {
+            socket.emit("game:start");
+        }
+        
         // If no auth data, they're just viewing (landing page)
         if (!socket.data.username) {
             return;
@@ -167,6 +173,10 @@ export function registerLobby(io: TypedSocketServer) {
             if (gameActive && playerCount === 0) {
                 console.log("[io] All players disconnected during game - ending game");
                 const endResult = lobbyService.endGame();
+                
+                // Broadcast that game has ended
+                io.to(LOBBY_ROOM).emit("game:end");
+                io.to(PUBLIC_ROOM).emit("game:end");
                 
                 // Notify promoted players
                 if (endResult.promotedPlayers && endResult.promotedPlayers.length > 0) {

@@ -13,6 +13,7 @@ export interface ServerToClientEvents {
     "lobby:promoted": () => void;
     "lobby:timer": (p: { timeLeft: number; isActive: boolean }) => void;
     "game:start": () => void;
+    "game:end": () => void;
 }
 
 export interface ClientToServerEvents {

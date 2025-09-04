@@ -12,6 +12,7 @@ const LandingPage = () => {
   const WaitingPlayers = createSignal<string[]>([]);
   const timerActive = createSignal(false);
   const timeLeft = createSignal(0);
+  const gameOngoing = createSignal(false);
 
   const handleSubmit = async (e: SubmitEvent) => {
     e.preventDefault();
@@ -96,11 +97,18 @@ const LandingPage = () => {
           className="hidden bg-red-500 text-white p-3 rounded w-100 text-center"
         />
 
-        <div id="timer-container" className="timer-container text-center" style={{ display: timerActive.get() ? 'block' : 'none' }}>
-          <div className="bg-orange-100 border border-orange-400 text-orange-700 px-4 py-2 rounded">
-            <div className="text-lg font-semibold">Game starting in:</div>
-            <div className="text-3xl font-bold text-orange-600 timer-display">{timeLeft.get()}s</div>
-          </div>
+        <div id="timer-container" className="timer-container text-center" style={{ display: (timerActive.get() || gameOngoing.get()) ? 'block' : 'none' }}>
+          {gameOngoing.get() ? (
+            <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-2 rounded">
+              <div className="text-lg font-semibold">Game in Progress</div>
+              <div className="text-base text-green-600">Players are currently in game</div>
+            </div>
+          ) : (
+            <div className="bg-orange-100 border border-orange-400 text-orange-700 px-4 py-2 rounded">
+              <div className="text-lg font-semibold">Game starting in:</div>
+              <div className="text-3xl font-bold text-orange-600 timer-display">{timeLeft.get()}s</div>
+            </div>
+          )}
         </div>
 
         <input
@@ -207,19 +215,31 @@ const LandingPage = () => {
   const updateTimer = () => {
     const timerContainer = view.querySelector("#timer-container") as HTMLElement | null;
     if (timerContainer) {
-      if (timerActive.get()) {
-        timerContainer.style.display = "block";
-        const timeDisplay = timerContainer.querySelector(".timer-display") as HTMLElement | null;
-        if (timeDisplay) {
-          timeDisplay.textContent = `${timeLeft.get()}s`;
+      const shouldShow = timerActive.get() || gameOngoing.get();
+      timerContainer.style.display = shouldShow ? "block" : "none";
+      
+      if (shouldShow) {
+        if (gameOngoing.get()) {
+          timerContainer.innerHTML = `
+            <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-2 rounded">
+              <div class="text-lg font-semibold">Game in Progress</div>
+              <div class="text-base text-green-600">Players are currently in game</div>
+            </div>
+          `;
+        } else {
+          timerContainer.innerHTML = `
+            <div class="bg-orange-100 border border-orange-400 text-orange-700 px-4 py-2 rounded">
+              <div class="text-lg font-semibold">Game starting in:</div>
+              <div class="text-3xl font-bold text-orange-600 timer-display">${timeLeft.get()}s</div>
+            </div>
+          `;
         }
-      } else {
-        timerContainer.style.display = "none";
       }
     }
   };
   timerActive.subscribe(updateTimer);
   timeLeft.subscribe(updateTimer);
+  gameOngoing.subscribe(updateTimer);
   
   const socket = getSocket();
   
@@ -236,6 +256,19 @@ const LandingPage = () => {
   socket.on("lobby:timer", (data: { timeLeft: number; isActive: boolean }) => {
     timeLeft.set(data.timeLeft);
     timerActive.set(data.isActive);
+    
+    // Don't set gameOngoing based on timer alone, only on explicit game events
+    if (!data.isActive && data.timeLeft !== 0) {
+      gameOngoing.set(false);
+    }
+  });
+
+  socket.on("game:start", () => {
+    gameOngoing.set(true);
+  });
+
+  socket.on("game:end", () => {
+    gameOngoing.set(false);
   });
 
   if (!socket.connected) {
