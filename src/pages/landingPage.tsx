@@ -101,6 +101,14 @@ const LandingPage = () => {
         <form className="flex flex-col items-center justify-center gap-8" onSubmit={handleSubmit}>
           <div id="error-container" className="hidden bg-red-500 text-white p-3 rounded w-100 text-center" />
 
+          <div
+            id="timer-container"
+            className="timer-container text-center"
+            style={{ display: timerActive.get() || gameOngoing.get() ? "block" : "none" }}
+          >
+            {/* Filled by updateTimer() */}
+          </div>
+
           <input
             type="text"
             id="username"
@@ -112,21 +120,11 @@ const LandingPage = () => {
             onInput={(e) => Username.set((e.target as HTMLInputElement).value)}
           />
 
-          {/* Join button with stable ids for programmatic updates */}
           <button id="join-btn" type="submit" className="button">
             <span id="join-btn-label">
               {isConnecting.get() ? "Connecting..." : isWaiting.get() ? "Waiting..." : "Join Game"}
             </span>
           </button>
-
-          {/* Timer / Game status */}
-          <div
-            id="timer-container"
-            className="timer-container text-center"
-            style={{ display: timerActive.get() || gameOngoing.get() ? "block" : "none" }}
-          >
-            {/* Filled by updateTimer() */}
-          </div>
         </form>
       </div>
 
