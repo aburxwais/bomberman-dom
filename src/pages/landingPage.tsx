@@ -85,16 +85,21 @@ const LandingPage = () => {
   };
 
   const view = (
-    <div className="bg-gray-800 h-[100vh] flex items-center justify-center relative">
-      <div className="h-full flex flex-col items-center justify-evenly w-[70%]">
+    <div className="bg-gray-800 h-[100vh] flex items-end justify-end gap-20 relative">
+      <div className="h-full flex flex-col items-center justify-center gap-18">
         <h1 className="text-7xl text-white">AMONGUS-DOM</h1>
-        <form className="flex flex-col items-center justify-center gap-12 w-[70%]" onSubmit={handleSubmit}>
-          <div id="error-container" className="hidden bg-red-500 text-white p-3 rounded w-100 text-center" />
+        <form className="flex flex-col items-center justify-center gap-12" onSubmit={handleSubmit}>
+          <div
+            id="error-container"
+            className="hidden bg-red-500 text-white p-3 rounded w-100 text-center"
+          />
 
           <input
             type="text"
             id="username"
-            className="border text-white outline-none border-gray-300 p-2 rounded w-150"
+            autoComplete="off"
+            placeholder="Enter nickname"
+            className="border outline-none text-white border-gray-300 p-4 rounded-lg w-150"
             maxLength={15}
             disabled={isConnecting.get()}
             onInput={(e) => Username.set((e.target as HTMLInputElement).value)}
@@ -109,19 +114,19 @@ const LandingPage = () => {
         </form>
       </div>
 
-      <div className="w-[30%] p-13 h-full text-white flex justify-center items-center">
-        <div className="w-full h-full p-6 m-6 bg-gray-900/60 border border-gray-300 rounded flex flex-col">
-          <h1 className="text-xl font-bold mb-4 text-center">Game Status</h1>
+      <div className="p-13 h-full text-white flex justify-center items-center">
+        <div className="w-full h-full p-6 m-6 bg-gray-900/60 border border-gray-300 rounded-lg flex flex-col">
+          <h1 className="text-xl mb-4 text-center">Game Status</h1>
 
           <div className="mb-4">
-            <div className="font-semibold mb-2">
-              <h1>Active Players (<span id="active-count" className="font-bold">0</span> / 4)</h1>
+            <div className="mb-2">
+              <h1>Active Players (<span id="active-count">0</span> / 4)</h1>
               <div id="no-active" className="text-gray-400 text-sm text-center py-2">No active players</div>
             </div>
           </div>
 
           <div id="waiting-section">
-            <h1 className="font-semibold mb-2">Waiting List (<span id="waiting-count">0</span>)</h1>
+            <h1 className="mb-2">Waiting List (<span id="waiting-count">0</span>)</h1>
             <div id="waiting-list" className="space-y-1 max-h-40 overflow-y-auto">
               <div id="no-waiting" className="text-gray-400 text-sm text-center py-2">No players waiting</div>
             </div>
