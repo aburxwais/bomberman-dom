@@ -93,7 +93,7 @@ const LandingPage = () => {
   };
 
   const view = (
-    <div className="h-[100vh] flex items-center justify-end gap-30 relative">
+    <div className="h-[100vh] flex items-center justify-end gap-12 relative">
       {/* Left column: title + form */}
       <div className="h-full flex flex-col items-center justify-center gap-18">
         <h1 className="text-7xl text-white">AMONGUS-DOM</h1>
