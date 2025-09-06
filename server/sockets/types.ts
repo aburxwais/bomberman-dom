@@ -8,16 +8,16 @@ export interface ServerToClientEvents {
     "auth:ok": (p: { youId: string; nick: string; status: 'active' | 'waiting'; position?: number }) => void;
     "auth:error": (message: string) => void;
     "lobby:counter": (p: LobbyCounter) => void;
-    "lobby:chat": (p: ChatMsg) => void;
     "lobby:waiting-list": (p: WaitingListUpdate) => void;
     "lobby:promoted": () => void;
     "lobby:timer": (p: { timeLeft: number; isActive: boolean }) => void;
     "game:start": () => void;
     "game:end": () => void;
+    "chat": (p: ChatMsg) => void;
 }
 
 export interface ClientToServerEvents {
-    "lobby:chat": (text: string) => void;
+    "chat": (text: string) => void;
 }
 
 // export interface InterServerEvents {} //might need it later

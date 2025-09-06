@@ -4,7 +4,7 @@
 type SubscriberCallback<T> = (value: T) => void;
 type UnsubscribeFunction = () => boolean;
 
-interface Signal<T> {
+export interface Signal<T> {
   get: () => T;
   set: (newValue: T) => void;
   subscribe: (callback: SubscriberCallback<T>) => UnsubscribeFunction;

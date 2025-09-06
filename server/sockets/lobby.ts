@@ -56,6 +56,7 @@ export function registerLobby(io: TypedSocketServer) {
                 timeLeft = 0;
                 lobbyService.startGame();
                 io.to(LOBBY_ROOM).emit("game:start");
+                io.to(PUBLIC_ROOM).emit("game:start");
             } else {
                 timeLeft--;
                 broadcastTimer();
@@ -145,7 +146,7 @@ export function registerLobby(io: TypedSocketServer) {
         checkTimerConditions();
 
         // Chat from this socket
-        socket.on("lobby:chat", (text) => {
+        socket.on("chat", (text) => {
             let msg: ChatMsg;
             if (text === `${socket.data.username} has joined the lobby` || 
                 text.includes(`${socket.data.username} joined the waiting list`) ||
@@ -154,7 +155,7 @@ export function registerLobby(io: TypedSocketServer) {
             } else {
                 msg = chatService.makeChat(socket.data.username, text);
             }
-            io.to(LOBBY_ROOM).emit("lobby:chat", msg);
+            io.to(LOBBY_ROOM).emit("chat", msg);
             chatService.push(msg);
         });
 

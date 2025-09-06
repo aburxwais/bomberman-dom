@@ -60,16 +60,16 @@ const LandingPage = () => {
           setUserWaiting(false);
           isWaiting.set(false);
           navigate("/lobby");
-          socket.emit("lobby:chat", `${username} has joined the lobby`);
+          socket.emit("chat", `${username} has joined the lobby`);
         } else {
           setUserWaiting(true);
           isWaiting.set(true);
-          socket.emit("lobby:chat", `${username} joined the waiting list (position ${authData.position})`);
+          socket.emit("chat", `${username} joined the waiting list (position ${authData.position})`);
           socket.on("lobby:promoted", () => {
             setUserWaiting(false);
             isWaiting.set(false);
             navigate("/lobby");
-            socket.emit("lobby:chat", `${username} has been promoted to the lobby`);
+            socket.emit("chat", `${username} has been promoted to the lobby`);
           });
         }
       }
@@ -93,7 +93,7 @@ const LandingPage = () => {
   };
 
   const view = (
-    <div className="h-[100vh] flex items-center justify-end gap-12 relative">
+    <div className="h-[100vh] flex items-center justify-end gap-30 relative">
       {/* Left column: title + form */}
       <div className="h-full flex flex-col items-center justify-center gap-18">
         <h1 className="text-7xl text-white">AMONGUS-DOM</h1>
