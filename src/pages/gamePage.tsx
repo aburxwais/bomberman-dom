@@ -31,7 +31,7 @@ const GamePage = () => {
   const container = (
     <div
       id="game-container"
-      className="flex flex-col w-screen min-h-screen h-[100vh] bg-gray-800 px-6 py-6"
+      className="flex flex-col w-screen min-h-screen h-[100vh] px-6 py-6"
     >
       <h1 className="mb-4 text-4xl text-white text-center w-full">
         AMONGUS-DOM
@@ -47,7 +47,7 @@ const GamePage = () => {
     // contains the game itself if we wanna move it around
     <div
       id="game-shell"
-      className=""
+      className="outline-none"
       tabIndex={0}
       role="application"
       aria-label="Game canvas"
@@ -123,15 +123,15 @@ const GamePage = () => {
   const chatPanel = (
     // chat placeholder
     <aside
-      className="hidden md:flex flex-col text-white bg-gray-900/60 border border-gray-700 rounded-lg w-[320px]"
+      className="flex flex-col font-mono text-white bg-gray-900/70 border border-gray-700 justify-between rounded-lg w-[320px]"
       style={{ height: `${ROWS * TILE_SIZE}px` }} // match game height
     >
-      <div id="chat-list" className="border rounded p-3 mb-3 h-64 overflow-auto">
+      <div id="chat-list" className="rounded p-3 mb-3 h-full overflow-auto">
         <div className="text-center text-gray-500 py-4">Loading chat history...</div>
       </div>
 
       <form
-        className="flex gap-2"
+        className="flex justify-center gap-2 p-2"
         onSubmit={(e: SubmitEvent) => {
           e.preventDefault();
           const text = chatInput.get().trim();
@@ -144,14 +144,16 @@ const GamePage = () => {
       >
         <input
           id="chat-input"
-          className="flex-1 border rounded px-2 py-1"
-          placeholder="Say hi…"
+          className="flex-1 border border-gray-400 rounded-2xl outline-none px-2 py-1 text-sm h-8"
+          placeholder="Chat here..."
+          autoComplete="off"
           value={chatInput.get()}
           onInput={(e) => chatInput.set((e.target as HTMLInputElement).value)}
         />
         <button
           id="send-button"
-          className="border rounded px-3 py-1 disabled:opacity-50"
+          className="border border-gray-400 text-xs hover:cursor-pointer rounded-2xl px-3 py-1 disabled:opacity-50"
+          style={"font-family: 'Space Nova';"}
           type="submit"
         >
           Send

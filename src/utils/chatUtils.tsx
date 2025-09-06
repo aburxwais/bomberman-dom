@@ -12,21 +12,20 @@ export const rerenderChat = ({ host, chat, isLoadingHistory }: RerenderChatProps
   if (!host) return;
 
   const next = (
-    <div>
+    <div className="font-mono">
       {isLoadingHistory.get() ? (
-        <div className="text-center text-gray-500 py-4">Loading chat history...</div>
+        <div className="text-center text-gray-400 py-4">Loading chat history...</div>
       ) : chat.get().length === 0 ? (
-        <div className="text-center text-gray-500 py-4">No messages yet. Be the first to say hi!</div>
+        <div className="text-center text-gray-400 py-4">No messages yet.</div>
       ) : (
         chat.get().map((m) => (
           <div key={m.id} className="text-sm py-0.5">
             {m.from === "System" ? (
-              <span className="font-bold text-gray-500">{m.text}</span>
+              <span className="font-bold text-center text-gray-500 break-all">{m.text}</span>
             ) : (
-              <>
+              <div className="break-all">
                 <b>{m.from}</b>: {m.text}{" "}
-                <span className="opacity-60">({new Date(m.at).toLocaleTimeString()})</span>
-              </>
+              </div>
             )}
           </div>
         ))

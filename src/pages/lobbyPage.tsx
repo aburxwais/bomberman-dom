@@ -167,6 +167,8 @@ const LobbyPage = () => {
     gameOngoing.set(false);
   });
 
+  
+
   onWindow('beforeunload', () => {
     if (socket.connected) {
       socket.disconnect();
