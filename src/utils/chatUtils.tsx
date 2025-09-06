@@ -24,7 +24,7 @@ export const rerenderChat = ({ host, chat, isLoadingHistory }: RerenderChatProps
               <span className="font-bold text-center text-gray-500 break-all">{m.text}</span>
             ) : (
               <div className="break-all">
-                <b>{m.from}</b>: {m.text}{" "}
+                <b>{m.from}{'>'}</b> {m.text}{" "}
               </div>
             )}
           </div>

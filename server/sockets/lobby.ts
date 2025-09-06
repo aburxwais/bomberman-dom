@@ -167,12 +167,19 @@ export function registerLobby(io: TypedSocketServer) {
             playersStore.delete(socket.data.username);
             console.log("[io] disconnected:", socket.id, "user:", socket.data.username);
 
-            const msg = chatService.makeChat('System', `${socket.data.username} has left the lobby`);
-            io.to(LOBBY_ROOM).emit("chat", msg)
+
 
             // Check if game should end due to no active players
             const gameActive = lobbyService.isGameActive();
             const playerCount = lobbyService.count();
+
+            if (gameActive) {
+                const msg = chatService.addMessage('System', `${socket.data.username} has left the game`);
+                io.to(LOBBY_ROOM).emit("chat", msg)
+            } else {
+                const msg = chatService.addMessage('System', `${socket.data.username} has left the lobby`);
+                io.to(LOBBY_ROOM).emit("chat", msg)
+            }
 
             if (gameActive && playerCount === 0) {
                 console.log("[io] All players disconnected during game - ending game");

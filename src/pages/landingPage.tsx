@@ -103,7 +103,7 @@ const LandingPage = () => {
 
           <div
             id="timer-container"
-            className="timer-container text-center"
+            className="timer-container text-center w-150"
             style={{ display: timerActive.get() || gameOngoing.get() ? "block" : "none" }}
           >
             {/* Filled by updateTimer() */}
@@ -114,7 +114,7 @@ const LandingPage = () => {
             id="username"
             autoComplete="off"
             placeholder="Enter nickname"
-            className="border outline-none text-white border-gray-300 p-4 rounded-lg w-150"
+            className="border disabled:cursor-not-allowed outline-none text-white border-gray-300 p-4 rounded-lg w-150"
             maxLength={15}
             disabled={isConnecting.get()}
             onInput={(e) => Username.set((e.target as HTMLInputElement).value)}

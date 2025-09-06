@@ -126,7 +126,7 @@ const GamePage = () => {
       className="flex flex-col font-mono text-white bg-gray-900/70 border border-gray-700 justify-between rounded-lg w-[320px]"
       style={{ height: `${ROWS * TILE_SIZE}px` }} // match game height
     >
-      <div id="chat-list" className="rounded p-3 mb-3 h-full overflow-auto">
+      <div id="chat-list" className="rounded p-3 custom-scrollbar mb-3 h-full overflow-auto">
         <div className="text-center text-gray-500 py-4">Loading chat history...</div>
       </div>
 
@@ -152,7 +152,7 @@ const GamePage = () => {
         />
         <button
           id="send-button"
-          className="border border-gray-400 text-xs hover:cursor-pointer rounded-2xl px-3 py-1 disabled:opacity-50"
+          className="border border-gray-400 text-xs hover:cursor-pointer hover:bg-gray-800 transition-all rounded-2xl px-3 py-1 disabled:opacity-50"
           style={"font-family: 'Space Nova';"}
           type="submit"
         >
