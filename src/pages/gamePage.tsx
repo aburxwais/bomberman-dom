@@ -1,9 +1,9 @@
 import { COLS, PLAYER_SIZE, ROWS, TILE_SIZE } from "../game/constants";
 import { getTile } from "../game/map";
 import { textures } from "../game/textures";
-import { effect, on, onWindow } from "mini";
+import { effect, on, onWindow, render } from "mini";
 import { createPlayer } from "../game/player";
-import { Game, insertPlayer } from "../game/state";
+import { Game, insertPlayer, patchPlayer } from "../game/state";
 import { startLoop } from "../game/loop";
 import type { Player } from "../game/player";
 import { getSprite, type Skin } from "../game/sprites";
@@ -11,7 +11,11 @@ import { initInput, isDown } from "../game/input";
 import { Direction } from "../game/types";
 import { getSocket } from "../lib/socket";
 
-const skin = "bat"
+const NUM_TO_DIR = ["up", "right", "down","left"] as const;
+function toDir(val: number | Direction): Direction {
+  return (typeof val === "number" ? NUM_TO_DIR[val] : val) as Direction;
+}
+
 
 // const walking =
 //   (isDown("ArrowUp") || isDown("w") || isDown("ArrowDown") || isDown("s")) &&
@@ -140,9 +144,7 @@ const GamePage = () => {
   // Player Rendering
 
   const playerElements = new Map<string, HTMLElement>(); // map of player id to their HTML element
-
   function createPlayerElement(p: Player): HTMLElement {
-    
     // outer holder controls position
     const holder = (
       <div
@@ -154,16 +156,26 @@ const GamePage = () => {
         }}
       />
     ) as HTMLElement;
-
+  
     // inner sprite gets background + bob animation
     const sprite = document.createElement("div");
     sprite.className = "w-full h-full";
-    sprite.style.backgroundImage = `url("${getSprite(p.skin as Skin, p.facing)}")`;
+  
+    const url = getSprite(p.skin as Skin, p.facing);
+    if (!url) {
+      console.warn("[client] getSprite returned empty", { skin: p.skin, facing: p.facing });
+    }
+    sprite.style.backgroundImage = `url("${url}")`;
     sprite.style.backgroundSize = "contain";
     sprite.style.backgroundRepeat = "no-repeat";
+  
     holder.appendChild(sprite);
     playerLayer.appendChild(holder);
     playerElements.set(p.id, holder);
+  
+    // (optional) safe log
+    console.log("[client] create sprite", { id: p.id, skin: p.skin, facing: p.facing, url });
+  
     return holder;
   }
 
@@ -235,18 +247,23 @@ const GamePage = () => {
 
       const url = getSprite(p.skin as Skin, p.facing);
       if (sprite.style.backgroundImage !== `url("${url}")`) {
+        console.log("[client] update sprite", { id, skin: p.skin, facing: p.facing, url });
         sprite.style.backgroundImage = `url("${url}")`;
       }
-
-      // only bob the *local player* if walking
-      if (id === meId && walking) { 
-        const isVertical = p.facing === Direction.Up || p.facing === Direction.Down;
-        sprite.style.setProperty("--bob-amp", isVertical ? "-3px" : "-3px");       // now we can change effect based on direction but keeping same values for now
-        sprite.style.setProperty("--bob-duration", isVertical ? "120ms" : "120ms");
-        sprite.classList.add("amongus-bob");
-      } else {
-        sprite.classList.remove("amongus-bob");
-      }
+      const isLocal = id === meId;
+      const hasVelocity = Math.abs(p.velocity.x) + Math.abs(p.velocity.y) > 0;
+      
+      // keep your key-based “walking” calc for local responsiveness
+      const shouldBob =
+        (isLocal && walking) || (!isLocal && hasVelocity);
+      
+      // optional per-direction tweak
+      const isVertical = p.facing === Direction.Up || p.facing === Direction.Down;
+      sprite.style.setProperty("--bob-amp", isVertical ? "-3px" : "-3px");
+      sprite.style.setProperty("--bob-duration", isVertical ? "120ms" : "120ms");
+      
+      if (shouldBob) sprite.classList.add("amongus-bob");
+      else sprite.classList.remove("amongus-bob");
     }
 
     removePlayerElements(players);
@@ -257,25 +274,58 @@ const GamePage = () => {
     renderPlayers(players);
   });
 
-  {
-    const tx = 1,
-      ty = 1; // temp spawn point
-    const startPos = { x: tx * TILE_SIZE, y: ty * TILE_SIZE }; // top left
-    insertPlayer(createPlayer("p1", skin, startPos));
-    Game.set({ ...Game.get(), meId: "p1" }); // set local player id
-  }
 
-  initInput(container);
-  startLoop();
-
+  
   const socket = getSocket();
+
+  // make sure meID is the same as the socket ID
+  if (socket.connected) { 
+    Game.set({ ...Game.get(), meId: socket.id });
+  } else {
+    socket.once("connect", () => {
+      Game.set({ ...Game.get(), meId: socket.id });
+    });
+  }
+  
+  socket.on("game:init", ({players}) => {
+    console.log("[client] game:init players:", players);
+    Game.set({ ...Game.get(), players: {} as Record<string, Player>}); // clear current players
+
+    for (const s of players) {
+      console.log("[client] spawn", s.id, s.username, "skin=", s.skin, "x=", s.x, "y=", s.y, "facing=", s.facing);
+      const p = createPlayer(s.id, s.skin, {x: s.x, y:s.y});
+      p.facing = toDir(s.facing); // 
+      insertPlayer(p);
+    }
+
+    renderPlayers(Game.get().players); // initial render
+
+  })
+
+  socket.on("player:move", (data) => {
+    console.log("[client] player:move", data);
+
+    const { id, x, y, vx, vy, facing, skin } = data;
+    
+    
+    if (id === Game.get().meId) return; // ignore updates about yourself
+    
+    patchPlayer(id, {
+      position: { x, y },
+      velocity: { x: vx ?? 0, y: vy ?? 0 },
+      facing: toDir(facing ?? Direction.Down),
+      skin: (skin ?? "defaultRed") as Skin,
+    })
+  })
   // Handle page refresh/close - disconnect socket and log out
   onWindow('beforeunload', () => {
     if (socket.connected) {
       socket.disconnect();
     }
   });
-
+  
+  initInput(container);
+  startLoop();
   return container; // <-- everything lives inside this
 };
 export default GamePage;
