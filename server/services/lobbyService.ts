@@ -1,3 +1,5 @@
+import { chatService } from "./chatService";
+
 export class LobbyService {
     private members = new Set<string>();
     private waitingList = new Set<string>();
@@ -81,6 +83,7 @@ export class LobbyService {
     endGame() {
         console.log("[LobbyService] Ending game - marking as inactive");
         this.gameActive = false;
+        chatService.clear();
         
         // Promote waiting players to fill the lobby when game ends
         const promotedPlayers: string[] = [];

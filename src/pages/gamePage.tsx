@@ -1,7 +1,7 @@
 import { COLS, PLAYER_SIZE, ROWS, TILE_SIZE } from "../game/constants";
 import { getTile } from "../game/map";
 import { textures } from "../game/textures";
-import { effect, on, onWindow } from "mini";
+import { createSignal, effect, on, onWindow } from "mini";
 import { createPlayer } from "../game/player";
 import { Game, insertPlayer } from "../game/state";
 import { startLoop } from "../game/loop";
@@ -10,6 +10,8 @@ import { getSprite, type Skin } from "../game/sprites";
 import { initInput, isDown } from "../game/input";
 import { Direction } from "../game/types";
 import { getSocket } from "../lib/socket";
+import { loadChatHistory, rerenderChat } from "../utils/chatUtils";
+import { ChatMsg } from "server/sockets/types";
 
 const skin = "bat"
 
@@ -18,10 +20,18 @@ const skin = "bat"
 //   (players[Game.get().meId!]?.facing === Direction.Up || players[Game.get().meId!]?.facing === Direction.Down);
 
 const GamePage = () => {
+
+  const socket = getSocket();
+
+  const chatInput = createSignal("");
+  const isLoadingHistory = createSignal(true);
+  const Chat = createSignal<ChatMsg[]>([]);
+
+
   const container = (
     <div
       id="game-container"
-      className="flex flex-col w-screen min-h-screen h-[100vh] bg-gray-800 px-6 py-6"
+      className="flex flex-col w-screen min-h-screen h-[100vh] px-6 py-6"
     >
       <h1 className="mb-4 text-4xl text-white text-center w-full">
         AMONGUS-DOM
@@ -37,7 +47,7 @@ const GamePage = () => {
     // contains the game itself if we wanna move it around
     <div
       id="game-shell"
-      className=""
+      className="outline-none"
       tabIndex={0}
       role="application"
       aria-label="Game canvas"
@@ -113,26 +123,66 @@ const GamePage = () => {
   const chatPanel = (
     // chat placeholder
     <aside
-      className="hidden md:flex flex-col bg-gray-900/60 border border-gray-700 rounded-lg w-[320px]"
+      className="flex flex-col font-mono text-white bg-gray-900/70 border border-gray-700 justify-between rounded-lg w-[320px]"
       style={{ height: `${ROWS * TILE_SIZE}px` }} // match game height
     >
-      <div className="px-3 py-2 border-b border-gray-700 text-white text-sm font-semibold">
-        Live Chat (placeholder)
+      <div id="chat-list" className="rounded p-3 custom-scrollbar mb-3 h-full overflow-auto">
+        <div className="text-center text-gray-500 py-4">Loading chat history...</div>
       </div>
-      <div className="flex-1 overflow-y-auto p-3 space-y-2 text-gray-300 text-sm">
-        <div className="opacity-60">No messages yet…</div>
-      </div>
-      <div className="p-2 border-t border-gray-700">
+
+      <form
+        className="flex justify-center gap-2 p-2"
+        onSubmit={(e: SubmitEvent) => {
+          e.preventDefault();
+          const text = chatInput.get().trim();
+          if (!text || !socket.connected) return;
+          socket.emit("chat", text);
+          chatInput.set("");
+          const inputEl = document.getElementById("chat-input") as HTMLInputElement | null;
+          if (inputEl) inputEl.value = "";
+        }}
+      >
         <input
-          disabled
-          className="w-full rounded bg-gray-800 text-gray-400 px-3 py-2 border border-gray-700"
-          placeholder="Chat coming soon"
+          id="chat-input"
+          className="flex-1 border border-gray-400 rounded-2xl outline-none px-2 py-1 text-sm h-8"
+          placeholder="Chat here..."
+          autoComplete="off"
+          value={chatInput.get()}
+          onInput={(e) => chatInput.set((e.target as HTMLInputElement).value)}
         />
-      </div>
+        <button
+          id="send-button"
+          className="border border-gray-400 text-xs hover:cursor-pointer hover:bg-gray-800 transition-all rounded-2xl px-3 py-1 disabled:opacity-50"
+          style={"font-family: 'Space Nova';"}
+          type="submit"
+        >
+          Send
+        </button>
+      </form>
     </aside>
   ) as HTMLElement;
 
   contentRow.append(gameShell, chatPanel); // game + chat side by side
+
+  Chat.subscribe(() => {
+    rerenderChat({
+      host: chatPanel.querySelector('#chat-list') as HTMLElement,
+      chat: Chat,
+      isLoadingHistory,
+    });
+  });
+
+  isLoadingHistory.subscribe(() => {
+    rerenderChat({
+      host: chatPanel.querySelector('#chat-list') as HTMLElement,
+      chat: Chat,
+      isLoadingHistory,
+    });
+  });
+
+  socket.on("chat", (m: ChatMsg) => {
+    Chat.set([...Chat.get(), m]);
+  });
 
   // put row under the centered title
   container.appendChild(contentRow);
@@ -142,7 +192,7 @@ const GamePage = () => {
   const playerElements = new Map<string, HTMLElement>(); // map of player id to their HTML element
 
   function createPlayerElement(p: Player): HTMLElement {
-    
+
     // outer holder controls position
     const holder = (
       <div
@@ -207,17 +257,17 @@ const GamePage = () => {
     const me = players[Game.get().meId!];
     const walking =
 
-    (
-      isDown("ArrowUp") || isDown("w") ||
-      isDown("ArrowDown") || isDown("s") ||
-      isDown("ArrowRight") || isDown("d") ||
-      isDown("ArrowLeft") || isDown("a")
-    ) && (
-      me?.facing === Direction.Up ||
-      me?.facing === Direction.Down ||
-      me?.facing === Direction.Left ||
-      me?.facing === Direction.Right
-    );
+      (
+        isDown("ArrowUp") || isDown("w") ||
+        isDown("ArrowDown") || isDown("s") ||
+        isDown("ArrowRight") || isDown("d") ||
+        isDown("ArrowLeft") || isDown("a")
+      ) && (
+        me?.facing === Direction.Up ||
+        me?.facing === Direction.Down ||
+        me?.facing === Direction.Left ||
+        me?.facing === Direction.Right
+      );
 
     for (const id in players) {
       const p = players[id];
@@ -239,7 +289,7 @@ const GamePage = () => {
       }
 
       // only bob the *local player* if walking
-      if (id === meId && walking) { 
+      if (id === meId && walking) {
         const isVertical = p.facing === Direction.Up || p.facing === Direction.Down;
         sprite.style.setProperty("--bob-amp", isVertical ? "-3px" : "-3px");       // now we can change effect based on direction but keeping same values for now
         sprite.style.setProperty("--bob-duration", isVertical ? "120ms" : "120ms");
@@ -267,8 +317,13 @@ const GamePage = () => {
 
   initInput(container);
   startLoop();
+  loadChatHistory({ isLoadingHistory, Chat });
+  rerenderChat({
+      host: chatPanel.querySelector('#chat-list') as HTMLElement,
+      chat: Chat,
+      isLoadingHistory,
+    });
 
-  const socket = getSocket();
   // Handle page refresh/close - disconnect socket and log out
   onWindow('beforeunload', () => {
     if (socket.connected) {

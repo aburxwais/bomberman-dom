@@ -27,7 +27,6 @@ html {
 
 /* join button styles */
 
-/* From Uiverse.io by zanina-yassine */ 
 .button {
   min-width: 180px;
   min-height: 60px;
@@ -48,6 +47,22 @@ html {
 
   transition: all 1s cubic-bezier(0.15, 0.83, 0.66, 1);
 }
+
+.button:disabled {
+  cursor: not-allowed;
+  color: rgb(255, 255, 255, 0.66);
+  transform: none;
+}
+
+.button:disabled:hover {
+  color: rgb(255, 255, 255, 0.66);
+  transform: none;
+}
+
+.button:disabled::before {
+  opacity: 0.2;
+}
+
 
 .button::before {
   content: "";
@@ -72,7 +87,7 @@ html {
 
 .button:hover {
   color: rgb(255, 255, 255, 1);
-  transform: scale(1.1) translateY(-3px);
+  transform: scale(1.08) translateY(-3px);
 }
 
 .button:hover::before {
