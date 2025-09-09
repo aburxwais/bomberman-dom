@@ -3,7 +3,7 @@ import { getTile } from "../game/map";
 import { textures } from "../game/textures";
 import { createSignal, effect, on, onWindow } from "mini";
 import { createPlayer } from "../game/player";
-import { Game, insertPlayer } from "../game/state";
+import { Game, insertPlayer, patchPlayer } from "../game/state";
 import { startLoop } from "../game/loop";
 import type { Player } from "../game/player";
 import { getSprite, type Skin } from "../game/sprites";
@@ -13,20 +13,17 @@ import { getSocket } from "../lib/socket";
 import { loadChatHistory, rerenderChat } from "../utils/chatUtils";
 import { ChatMsg } from "server/sockets/types";
 
-const skin = "bat"
-
-// const walking =
-//   (isDown("ArrowUp") || isDown("w") || isDown("ArrowDown") || isDown("s")) &&
-//   (players[Game.get().meId!]?.facing === Direction.Up || players[Game.get().meId!]?.facing === Direction.Down);
+const NUM_TO_DIR = ["up", "right", "down","left"] as const;
+function toDir(val: number | Direction): Direction {
+  return (typeof val === "number" ? NUM_TO_DIR[val] : val) as Direction;
+}
 
 const GamePage = () => {
-
   const socket = getSocket();
 
   const chatInput = createSignal("");
   const isLoadingHistory = createSignal(true);
   const Chat = createSignal<ChatMsg[]>([]);
-
 
   const container = (
     <div
@@ -44,7 +41,6 @@ const GamePage = () => {
   ) as HTMLElement;
 
   const gameShell = (
-    // contains the game itself if we wanna move it around
     <div
       id="game-shell"
       className="outline-none"
@@ -64,14 +60,10 @@ const GamePage = () => {
     />
   ) as HTMLElement;
 
-  const floorLayer = (<div className="absolute inset-0" />) as HTMLElement; // always draw floor below everything else
-  const solidLayer = (<div className="absolute inset-0" />) as HTMLElement; // blocks & walls only
+  const floorLayer = (<div className="absolute inset-0" />) as HTMLElement;
+  const solidLayer = (<div className="absolute inset-0" />) as HTMLElement;
+  const playerLayer = (<div className="absolute inset-0" />) as HTMLElement;
 
-  const playerLayer = (<div className="absolute inset-0" />) as HTMLElement; // players above everything else
-
-  // below we have 2 for loops to draw the map so that when a solid block is broken the floor is still visible below it
-
-  // draw floor in EVERY cell
   for (let y = 0; y < ROWS; y++) {
     for (let x = 0; x < COLS; x++) {
       floorLayer.appendChild(
@@ -83,7 +75,7 @@ const GamePage = () => {
               top: `${y * TILE_SIZE}px`,
               width: `${TILE_SIZE}px`,
               height: `${TILE_SIZE}px`,
-              backgroundImage: `url(${textures[0]})`, // floor for all tiles
+              backgroundImage: `url(${textures[0]})`,
               backgroundSize: "100% 100%",
               imageRendering: "pixelated",
             }}
@@ -93,11 +85,10 @@ const GamePage = () => {
     }
   }
 
-  // overlay solids
   for (let y = 0; y < ROWS; y++) {
     for (let x = 0; x < COLS; x++) {
       const t = getTile(x, y);
-      if (t === 0) continue; // floor already drawn below so skip it
+      if (t === 0) continue;
       solidLayer.appendChild(
         (
           <div
@@ -107,7 +98,7 @@ const GamePage = () => {
               top: `${y * TILE_SIZE}px`,
               width: `${TILE_SIZE}px`,
               height: `${TILE_SIZE}px`,
-              backgroundImage: `url(${textures[t]})`, // 1 or 2
+              backgroundImage: `url(${textures[t]})`,
               backgroundSize: "100% 100%",
               imageRendering: "pixelated",
             }}
@@ -117,14 +108,13 @@ const GamePage = () => {
     }
   }
 
-  root.append(floorLayer, solidLayer, playerLayer); // draw order matters here (last = top)
-  gameShell.appendChild(root); // keep the full game inside the shell
+  root.append(floorLayer, solidLayer, playerLayer);
+  gameShell.appendChild(root);
 
   const chatPanel = (
-    // chat placeholder
     <aside
       className="flex flex-col font-mono text-white bg-gray-900/70 border border-gray-700 justify-between rounded-lg w-[320px]"
-      style={{ height: `${ROWS * TILE_SIZE}px` }} // match game height
+      style={{ height: `${ROWS * TILE_SIZE}px` }}
     >
       <div id="chat-list" className="rounded p-3 custom-scrollbar mb-3 h-full overflow-auto">
         <div className="text-center text-gray-500 py-4">Loading chat history...</div>
@@ -162,7 +152,7 @@ const GamePage = () => {
     </aside>
   ) as HTMLElement;
 
-  contentRow.append(gameShell, chatPanel); // game + chat side by side
+  contentRow.append(gameShell, chatPanel);
 
   Chat.subscribe(() => {
     rerenderChat({
@@ -184,16 +174,10 @@ const GamePage = () => {
     Chat.set([...Chat.get(), m]);
   });
 
-  // put row under the centered title
   container.appendChild(contentRow);
 
-  // Player Rendering
-
-  const playerElements = new Map<string, HTMLElement>(); // map of player id to their HTML element
-
+  const playerElements = new Map<string, HTMLElement>();
   function createPlayerElement(p: Player): HTMLElement {
-
-    // outer holder controls position
     const holder = (
       <div
         className="absolute will-change-transform"
@@ -204,16 +188,24 @@ const GamePage = () => {
         }}
       />
     ) as HTMLElement;
-
-    // inner sprite gets background + bob animation
+  
     const sprite = document.createElement("div");
     sprite.className = "w-full h-full";
-    sprite.style.backgroundImage = `url("${getSprite(p.skin as Skin, p.facing)}")`;
+  
+    const url = getSprite(p.skin as Skin, p.facing);
+    if (!url) {
+      console.warn("[client] getSprite returned empty", { skin: p.skin, facing: p.facing });
+    }
+    sprite.style.backgroundImage = `url("${url}")`;
     sprite.style.backgroundSize = "contain";
     sprite.style.backgroundRepeat = "no-repeat";
+  
     holder.appendChild(sprite);
     playerLayer.appendChild(holder);
     playerElements.set(p.id, holder);
+  
+    console.log("[client] create sprite", { id: p.id, skin: p.skin, facing: p.facing, url });
+  
     return holder;
   }
 
@@ -229,7 +221,7 @@ const GamePage = () => {
       .amongus-bob {
         animation-name: amongus-bob;
         animation-duration: var(--bob-duration, 240ms);
-        animation-timing-function: steps(2, end); /* snappy, 2-frame bob */
+        animation-timing-function: steps(2, end);
         animation-iteration-count: infinite;
         animation-direction: alternate;
         will-change: transform;
@@ -242,7 +234,6 @@ const GamePage = () => {
   setTimeout(() => gameShell.focus(), 0);
 
   function removePlayerElements(currentPlayers: Record<string, Player>) {
-    // remove players that have left
     for (const [id, el] of playerElements) {
       if (!currentPlayers[id]) {
         el.remove();
@@ -253,10 +244,8 @@ const GamePage = () => {
 
   function renderPlayers(players: Record<string, Player>) {
     const meId = Game.get().meId;
-    // decide if *you* (the local player) are walking up or down or right or left
     const me = players[Game.get().meId!];
     const walking =
-
       (
         isDown("ArrowUp") || isDown("w") ||
         isDown("ArrowDown") || isDown("s") ||
@@ -279,24 +268,25 @@ const GamePage = () => {
       holder.style.transform = `translate3d(${x}px, ${y}px, 0)`;
 
       const sprite = holder.firstElementChild as HTMLElement;
-      // make it obvious; tweak to taste
-      sprite.style.setProperty("--bob-amp", "-3px"); // how far it moves (negative = up)
-      sprite.style.setProperty("--bob-duration", "120ms"); // how fast the bob is
+      sprite.style.setProperty("--bob-amp", "-3px");
+      sprite.style.setProperty("--bob-duration", "120ms");
 
       const url = getSprite(p.skin as Skin, p.facing);
       if (sprite.style.backgroundImage !== `url("${url}")`) {
+        console.log("[client] update sprite", { id, skin: p.skin, facing: p.facing, url });
         sprite.style.backgroundImage = `url("${url}")`;
       }
 
-      // only bob the *local player* if walking
-      if (id === meId && walking) {
-        const isVertical = p.facing === Direction.Up || p.facing === Direction.Down;
-        sprite.style.setProperty("--bob-amp", isVertical ? "-3px" : "-3px");       // now we can change effect based on direction but keeping same values for now
-        sprite.style.setProperty("--bob-duration", isVertical ? "120ms" : "120ms");
-        sprite.classList.add("amongus-bob");
-      } else {
-        sprite.classList.remove("amongus-bob");
-      }
+      const isLocal = id === meId;
+      const hasVelocity = Math.abs(p.velocity.x) + Math.abs(p.velocity.y) > 0;
+      const shouldBob = (isLocal && walking) || (!isLocal && hasVelocity);
+
+      const isVertical = p.facing === Direction.Up || p.facing === Direction.Down;
+      sprite.style.setProperty("--bob-amp", isVertical ? "-3px" : "-3px");
+      sprite.style.setProperty("--bob-duration", isVertical ? "120ms" : "120ms");
+      
+      if (shouldBob) sprite.classList.add("amongus-bob");
+      else sprite.classList.remove("amongus-bob");
     }
 
     removePlayerElements(players);
@@ -307,30 +297,60 @@ const GamePage = () => {
     renderPlayers(players);
   });
 
+  // merge both: keep old temp spawn + new socket/game:init handlers
   {
-    const tx = 1,
-      ty = 1; // temp spawn point
-    const startPos = { x: tx * TILE_SIZE, y: ty * TILE_SIZE }; // top left
-    insertPlayer(createPlayer("p1", skin, startPos));
-    Game.set({ ...Game.get(), meId: "p1" }); // set local player id
+    const tx = 1, ty = 1;
+    const startPos = { x: tx * TILE_SIZE, y: ty * TILE_SIZE };
+    insertPlayer(createPlayer("p1", "defaultRed", startPos));
+    Game.set({ ...Game.get(), meId: "p1" });
   }
 
-  initInput(container);
-  startLoop();
-  loadChatHistory({ isLoadingHistory, Chat });
-  rerenderChat({
-      host: chatPanel.querySelector('#chat-list') as HTMLElement,
-      chat: Chat,
-      isLoadingHistory,
+  if (socket.connected) { 
+    Game.set({ ...Game.get(), meId: socket.id });
+  } else {
+    socket.once("connect", () => {
+      Game.set({ ...Game.get(), meId: socket.id });
     });
+  }
+  
+  socket.on("game:init", ({players}) => {
+    console.log("[client] game:init players:", players);
+    Game.set({ ...Game.get(), players: {} as Record<string, Player>});
+    for (const s of players) {
+      const p = createPlayer(s.id, s.skin, {x: s.x, y:s.y});
+      p.facing = toDir(s.facing);
+      insertPlayer(p);
+    }
+    renderPlayers(Game.get().players);
+  });
 
-  // Handle page refresh/close - disconnect socket and log out
+  socket.on("player:move", (data) => {
+    console.log("[client] player:move", data);
+    const { id, x, y, vx, vy, facing, skin } = data;
+    if (id === Game.get().meId) return;
+    patchPlayer(id, {
+      position: { x, y },
+      velocity: { x: vx ?? 0, y: vy ?? 0 },
+      facing: toDir(facing ?? Direction.Down),
+      skin: (skin ?? "defaultRed") as Skin,
+    });
+  });
+
   onWindow('beforeunload', () => {
     if (socket.connected) {
       socket.disconnect();
     }
   });
+  
+  initInput(container);
+  startLoop();
+  loadChatHistory({ isLoadingHistory, Chat });
+  rerenderChat({
+    host: chatPanel.querySelector('#chat-list') as HTMLElement,
+    chat: Chat,
+    isLoadingHistory,
+  });
 
-  return container; // <-- everything lives inside this
+  return container;
 };
 export default GamePage;

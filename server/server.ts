@@ -3,7 +3,7 @@ import express from "express";
 import cors from "cors";
 import http from "http";
 import { setupSockets } from "./sockets";
-import { addUsernameHandler, listPlayersHandler, playersStore } from "./api/userApi";
+import { addUsernameHandler, listPlayersHandler, ensurePlayerExists, attachSocket } from "./api/userApi";
 import { getChatHistory } from "./api/chatApi";
 import { lobbyService } from "./services/lobbyService";
 
@@ -73,8 +73,9 @@ const io = setupSockets(server);
 // Optional: observe connections globally
 io.on("connection", (socket) => {
   // auto-register if missing
-  if (socket.data.username && !playersStore.has(socket.data.username)) {
-    playersStore.set(socket.data.username, { username: socket.data.username, lives: 3 });
+  if(socket.data.username) {
+    ensurePlayerExists(socket.data.username);
+    attachSocket(socket.data.username, socket.id);
   }
   console.log("[io] connected:", socket.id, "user:", socket.data.username || "anonymous");
 });
