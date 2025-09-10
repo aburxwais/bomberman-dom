@@ -20,4 +20,4 @@
     <!-- stepped feet -->
     <rect x="17.5" y="36" width="4" height="2" fill="#1F1F1F" clip-path="url(#clip-bat-up)"/>
     <rect x="26.5" y="37" width="4" height="2" fill="#1F1F1F" clip-path="url(#clip-bat-up)"/>
-    <use href="#bat-up" fill="none" stroke="#0E0E
+    <use href="#bat-up" fill="none" stroke="#0E0E0E" stroke-width="3"/>

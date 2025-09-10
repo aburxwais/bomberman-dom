@@ -15,9 +15,10 @@ let accumulator = 0;
 const MAX_STEPS = 5;
 
 let netAccumulator = 0;
-const NET_SEND_HZ = 20;
+const NET_SEND_HZ = 60;
 
-const RUN_FRAME_DURATION = 300; // using this for the run animation timing
+// NEW: run animation timing
+const RUN_FRAME_DURATION = 300; // ms per frame
 
 export function startLoop() {
   if (Game.get().isRunning) return;
@@ -59,42 +60,47 @@ function loop(nowMs: number) {
 
 function step(dt: number) {
   const g = Game.get();
-  for (const id in g.players) {
-    const p = g.players[id];
-    if (!p) continue;
+  const meId = g.meId;
+  if (!meId) return;
 
-    const updated = updatePlayer(p, dt);
+  const me = g.players[meId];
+  if (!me) return;
 
-    const moving = Math.abs(updated.velocity!.x) + Math.abs(updated.velocity!.y) > 0;
+  // integrate only local player
+  const updated = updatePlayer(me, dt);
 
-    if (moving) {
-      updated.animTime = (p.animTime || 0) + dt * 1000; // accumulate ms
-      if (updated.animTime >= RUN_FRAME_DURATION) {
-        updated.animTime = 0;
-        updated.animFrame = ((p.animFrame || 0) + 1) % 2;
-      }
-    } else {
+  // --- animation update (moved here) ---
+  const moving = Math.abs(updated.velocity!.x) + Math.abs(updated.velocity!.y) > 0;
+
+  if (moving) {
+    updated.animTime = (me.animTime || 0) + dt * 1000; // accumulate ms
+    if (updated.animTime >= RUN_FRAME_DURATION) {
       updated.animTime = 0;
-      updated.animFrame = 0;
+      updated.animFrame = ((me.animFrame || 0) + 1) % 2;
     }
+  } else {
+    updated.animTime = 0;
+    updated.animFrame = 0;
+  }
+  // -------------------------------------
 
-    patchPlayer(p.id, updated);
+  patchPlayer(me.id, updated);
 
-    // network sync for "me"
-    if (id === g.meId) {
-      netAccumulator += dt;
-      if (netAccumulator >= 1 / NET_SEND_HZ) {
-        netAccumulator = 0;
+  // network sync for me
+  netAccumulator += dt;
+  if (netAccumulator >= 1 / NET_SEND_HZ) {
+    netAccumulator = 0;
 
-        getSocket().emit("player:move", {
-          x: p.position.x,
-          y: p.position.y,
-          vx: p.velocity.x,
-          vy: p.velocity.y,
-          facing: DIR_TO_NUM[p.facing],
-          skin: p.skin,
-        });
-      }
-    }
+    const mine = Game.get().players[meId];
+    if (!mine) return;
+
+    getSocket().emit("player:move", {
+      x: mine.position.x,
+      y: mine.position.y,
+      vx: mine.velocity.x,
+      vy: mine.velocity.y,
+      facing: DIR_TO_NUM[mine.facing],
+      skin: mine.skin,
+    });
   }
 }
