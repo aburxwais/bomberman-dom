@@ -48,7 +48,7 @@ export function resolveGridCollisions(posTL: Vec2, vx: number, vy: number, dt: n
 
   // ---- X axis collision
   if (dx !== 0) {
-    let nx = cx + dx;
+    const nx = cx + dx;
 
     // Pre-calculate vertical span
     const top = cy - HALF;
@@ -109,7 +109,7 @@ export function resolveGridCollisions(posTL: Vec2, vx: number, vy: number, dt: n
 
   // ---- Y axis collision
   if (dy !== 0) {
-    let ny = cy + dy;
+    const ny = cy + dy;
 
     // Pre-calculate horizontal span
     const left = cx - HALF;

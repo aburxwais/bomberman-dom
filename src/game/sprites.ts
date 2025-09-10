@@ -6,6 +6,10 @@
 3. We could add a skin for when player has bomb and is moving but im thinking we can just use the moving skin for that state as well to keep it simple
 */
 
+/* Below i kept four frames for the running state even though we are only using 2 frames for now
+This is to keep it consistent and allow for easy addition of more frames in the future if we want to make the running animation smoother
+*/
+
 import { Direction } from "./types";
 
 export type Skin = "rick" | "bat" | "defaultRed" | "viking";
@@ -195,7 +199,7 @@ export function getSprite(
   const { hasBomb = false, isRunning = false, frame = 0 } = opts ?? {};
 
   if (isRunning) {
-    // 🚨 Ignore bomb while running
+    // Ignore bomb while running
     const frames = set.run[dir];
     return frames[frame % frames.length] ?? "";
   } else {
@@ -208,4 +212,32 @@ export function getSprite(
  */
 export function getSpritesForSkin(skin: Skin): SpriteSet {
   return SPRITE_SETS[skin] ?? SPRITE_SETS.defaultRed;
+}
+
+export function getAllSpriteUrlsForSkin(skin: Skin): string[] {
+  const set = SPRITE_SETS[skin] ?? SPRITE_SETS.defaultRed;
+  const urls: string[] = [];
+
+  // idle
+  for (const dir of Object.values(Direction)) {
+    urls.push(set.idle[dir]);
+    urls.push(set.idleBomb[dir]);
+    urls.push(...set.run[dir]);
+  }
+
+  return urls.filter(Boolean);
+}
+
+export function preloadSprites(skins: Skin[] = Object.keys(SPRITE_SETS) as Skin[]) {
+  const seen = new Set<string>();
+
+  for (const skin of skins) {
+    for (const url of getAllSpriteUrlsForSkin(skin)) {
+      if (!url || seen.has(url)) continue;
+      seen.add(url);
+
+      const img = new Image();
+      img.src = url;
+    }
+  }
 }
