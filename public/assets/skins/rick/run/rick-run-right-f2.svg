@@ -1,0 +1,51 @@
+<svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+  <g transform="skewX(-5)">
+    <defs>
+      <path id="crew-body"
+        d="M32 12
+           Q32 8 28 8
+           H20
+           Q16 8 16 12
+           V35
+           L16 40
+           H22
+           L24 35
+           L26 40
+           H32
+           L32 35
+           Z"/>
+      <clipPath id="clip-crew">
+        <use href="#crew-body"/>
+      </clipPath>
+    </defs>
+
+    <!-- RICK HAIR -->
+    <path d="M18 9 L20 4 L22 9 L24 4 L26 9 L28 5 L30 9"
+          fill="#B3E5FC" stroke="#0E0E0E" stroke-width="2" />
+
+    <!-- LAB COAT -->
+    <use href="#crew-body" fill="#F5F5F5"/>
+    <rect x="16" y="26" width="16" height="14" fill="#E0E0E0" clip-path="url(#clip-crew)"/>
+
+    <!-- BACKPACK -->
+    <rect x="11" y="16.5" width="6" height="12" rx="2"
+          fill="#CFD8DC" stroke="#0E0E0E" stroke-width="2"/>
+
+    <!-- FACE -->
+    <rect x="22" y="15.5" width="12" height="8" rx="3"
+          fill="#F7D7C4" stroke="#0E0E0E" stroke-width="2"/>
+    <rect x="23.5" y="16.5" width="8" height="1.4" fill="#2E2E2E"/>
+    <rect x="27.8" y="19.2" width="1.6" height="1.6" fill="#0E0E0E"/>
+    <rect x="26.8" y="21" width="3.2" height="1.2" fill="#3A3A3A"/>
+    <rect x="30.2" y="21" width="1.2" height="3.0" fill="#8BC34A"/>
+
+    <!-- FEET (staggered: left forward, right back) -->
+    <rect x="17.5" y="37" width="4.2" height="2"
+          fill="#9E9E9E" clip-path="url(#clip-crew)"/>
+    <rect x="27" y="36" width="4.2" height="2"
+          fill="#9E9E9E" clip-path="url(#clip-crew)"/>
+
+    <!-- OUTLINE -->
+    <use href="#crew-body" fill="none" stroke="#0E0E0E" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+</svg>
