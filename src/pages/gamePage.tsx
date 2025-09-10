@@ -7,7 +7,7 @@ import { Game, insertPlayer, patchPlayer } from "../game/state";
 import { startLoop } from "../game/loop";
 import type { Player } from "../game/player";
 import { getSprite, type Skin } from "../game/sprites";
-import { initInput, isDown } from "../game/input";
+import { initInput, } from "../game/input";
 import { Direction } from "../game/types";
 import { getSocket } from "../lib/socket";
 import { loadChatHistory, rerenderChat } from "../utils/chatUtils";
@@ -192,9 +192,8 @@ const GamePage = () => {
     const sprite = document.createElement("div");
     sprite.className = "w-full h-full";
   
-    const url = getSprite(p.skin as Skin, p.facing);
+    const url = getSprite(p.skin, p.facing);
     if (!url) {
-      console.warn("[client] getSprite returned empty", { skin: p.skin, facing: p.facing });
     }
     sprite.style.backgroundImage = `url("${url}")`;
     sprite.style.backgroundSize = "contain";
@@ -204,7 +203,6 @@ const GamePage = () => {
     playerLayer.appendChild(holder);
     playerElements.set(p.id, holder);
   
-    console.log("[client] create sprite", { id: p.id, skin: p.skin, facing: p.facing, url });
   
     return holder;
   }
@@ -243,54 +241,44 @@ const GamePage = () => {
   }
 
   function renderPlayers(players: Record<string, Player>) {
-    const meId = Game.get().meId;
-    const me = players[Game.get().meId!];
-    const walking =
-      (
-        isDown("ArrowUp") || isDown("w") ||
-        isDown("ArrowDown") || isDown("s") ||
-        isDown("ArrowRight") || isDown("d") ||
-        isDown("ArrowLeft") || isDown("a")
-      ) && (
-        me?.facing === Direction.Up ||
-        me?.facing === Direction.Down ||
-        me?.facing === Direction.Left ||
-        me?.facing === Direction.Right
-      );
-
+    const dt = 1000 / 60; // assume ~60fps
+  
     for (const id in players) {
       const p = players[id];
       const holder = playerElements.get(id) ?? createPlayerElement(p);
-
+  
       const offset = (TILE_SIZE - PLAYER_SIZE) / 2;
-      const x = Math.round(p.position.x + offset);
-      const y = Math.round(p.position.y + offset);
-      holder.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-
+      holder.style.transform = `translate3d(${Math.round(p.position.x + offset)}px, ${Math.round(p.position.y + offset)}px, 0)`;
+  
       const sprite = holder.firstElementChild as HTMLElement;
-      sprite.style.setProperty("--bob-amp", "-3px");
-      sprite.style.setProperty("--bob-duration", "120ms");
-
-      const url = getSprite(p.skin as Skin, p.facing);
-      if (sprite.style.backgroundImage !== `url("${url}")`) {
-        console.log("[client] update sprite", { id, skin: p.skin, facing: p.facing, url });
-        sprite.style.backgroundImage = `url("${url}")`;
+      const moving = Math.abs(p.velocity.x) + Math.abs(p.velocity.y) > 0;
+  
+      if (moving) {
+        p.animTime += dt;
+        if (p.animTime > 120) { // 120ms per frame (~8fps)
+          p.animTime = 0;
+          p.animFrame = (p.animFrame + 1) % 4;
+        }
+        sprite.style.backgroundImage = `url("${getSprite(p.skin as Skin, p.facing, {
+          isRunning: true,
+          frame: p.animFrame,
+        })}")`;
+      } else {
+        p.animFrame = 0;
+        p.animTime = 0;
+        sprite.style.backgroundImage = `url("${getSprite(p.skin as Skin, p.facing, {
+          hasBomb: p.hasBomb,
+          isRunning: false,
+        })}")`;
       }
-
-      const isLocal = id === meId;
-      const hasVelocity = Math.abs(p.velocity.x) + Math.abs(p.velocity.y) > 0;
-      const shouldBob = (isLocal && walking) || (!isLocal && hasVelocity);
-
-      const isVertical = p.facing === Direction.Up || p.facing === Direction.Down;
-      sprite.style.setProperty("--bob-amp", isVertical ? "-3px" : "-3px");
-      sprite.style.setProperty("--bob-duration", isVertical ? "120ms" : "120ms");
-      
-      if (shouldBob) sprite.classList.add("amongus-bob");
-      else sprite.classList.remove("amongus-bob");
+  
+      sprite.style.backgroundSize = "contain";
+      sprite.style.backgroundRepeat = "no-repeat";
     }
-
+  
     removePlayerElements(players);
   }
+  
 
   effect(() => {
     const players = Game.get().players;
@@ -314,7 +302,6 @@ const GamePage = () => {
   }
   
   socket.on("game:init", ({players}) => {
-    console.log("[client] game:init players:", players);
     Game.set({ ...Game.get(), players: {} as Record<string, Player>});
     for (const s of players) {
       const p = createPlayer(s.id, s.skin, {x: s.x, y:s.y});
@@ -325,7 +312,6 @@ const GamePage = () => {
   });
 
   socket.on("player:move", (data) => {
-    console.log("[client] player:move", data);
     const { id, x, y, vx, vy, facing, skin } = data;
     if (id === Game.get().meId) return;
     patchPlayer(id, {
@@ -343,7 +329,9 @@ const GamePage = () => {
   });
   
   initInput(container);
-  startLoop();
+  startLoop(() => {
+    renderPlayers(Game.get().players, playerLayer);
+  });
   loadChatHistory({ isLoadingHistory, Chat });
   rerenderChat({
     host: chatPanel.querySelector('#chat-list') as HTMLElement,
