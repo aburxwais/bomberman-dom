@@ -4,7 +4,7 @@ import { textures } from "../game/textures";
 import { createSignal, effect, on, onWindow } from "mini";
 import { createPlayer } from "../game/player";
 import { Game, insertPlayer, patchPlayer } from "../game/state";
-import { startLoop } from "../game/loop";
+import { startLoop, fpsSignal } from "../game/loop";
 import type { Player } from "../game/player";
 import { getSprite, type Skin, preloadSprites } from "../game/sprites";
 import { initInput, isDown } from "../game/input";
@@ -38,6 +38,14 @@ const GamePage = () => {
       </h1>
     </div>
   ) as HTMLElement;
+
+const fpsEl = (
+  <div
+    className="absolute bottom-2 right-2 text-green-400 text-xs font-mono z-50 bg-black/60 px-2 py-1 rounded"
+  >
+    FPS: 0
+  </div>
+) as HTMLElement;
 
   const contentRow = (
     <div className="flex flex-row items-center justify-center gap-6 h-full" />
@@ -115,6 +123,7 @@ const GamePage = () => {
 
   root.append(floorLayer, solidLayer, playerLayer);
   gameShell.appendChild(root);
+  gameShell.appendChild(fpsEl);
 
   const chatPanel = (
     <aside
@@ -290,15 +299,16 @@ const GamePage = () => {
 
   effect(() => {
     renderPlayers(Game.get().players);
+    fpsEl.textContent = `FPS: ${fpsSignal.get()}`;
   });
 
   // temp spawn (you can remove when server handles init fully)
-  {
-    const tx = 1, ty = 1;
-    const startPos = { x: tx * TILE_SIZE, y: ty * TILE_SIZE };
-    insertPlayer(createPlayer("p1", "defaultRed", startPos));
-    Game.set({ ...Game.get(), meId: "p1" });
-  }
+  // {
+  //   const tx = 1, ty = 1;
+  //   const startPos = { x: tx * TILE_SIZE, y: ty * TILE_SIZE };
+  //   insertPlayer(createPlayer("p1", "defaultRed", startPos));
+  //   Game.set({ ...Game.get(), meId: "p1" });
+  // }
 
   if (socket.connected) { 
     Game.set({ ...Game.get(), meId: socket.id });
