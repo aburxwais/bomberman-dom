@@ -2,6 +2,12 @@ import { Game, setLastTime, patchPlayer, updatePlayer } from "./state";
 import { STEP } from "./constants";
 import { getSocket } from "../lib/socket";
 import { Direction } from "./types";
+import { createSignal } from "mini";
+
+export const fpsSignal = createSignal(0);
+
+let frames = 0;
+let fpsLastTime = performance.now();
 
 const DIR_TO_NUM: Record<Direction, 0 | 1 | 2 | 3> = {
   [Direction.Up]: 0,
@@ -53,7 +59,13 @@ function loop(nowMs: number) {
     accumulator -= STEP;
     stepCount++;
   }
-
+  updateAnimations(dt); // NEW: update all players' animations
+    frames++;
+  if (nowMs - fpsLastTime>= 1000) {
+    fpsSignal.set(frames);
+    frames = 0;
+    fpsLastTime = nowMs;
+  }
   setLastTime(nowMs);
   rafId = requestAnimationFrame(loop);
 }
@@ -70,18 +82,18 @@ function step(dt: number) {
   const updated = updatePlayer(me, dt);
 
   // --- animation update (moved here) ---
-  const moving = Math.abs(updated.velocity!.x) + Math.abs(updated.velocity!.y) > 0;
+  // const moving = Math.abs(updated.velocity!.x) + Math.abs(updated.velocity!.y) > 0;
 
-  if (moving) {
-    updated.animTime = (me.animTime || 0) + dt * 1000; // accumulate ms
-    if (updated.animTime >= RUN_FRAME_DURATION) {
-      updated.animTime = 0;
-      updated.animFrame = ((me.animFrame || 0) + 1) % 2;
-    }
-  } else {
-    updated.animTime = 0;
-    updated.animFrame = 0;
-  }
+  // if (moving) {
+  //   updated.animTime = (me.animTime || 0) + dt * 1000; // accumulate ms
+  //   if (updated.animTime >= RUN_FRAME_DURATION) {
+  //     updated.animTime = 0;
+  //     updated.animFrame = ((me.animFrame || 0) + 1) % 2;
+  //   }
+  // } else {
+  //   updated.animTime = 0;
+  //   updated.animFrame = 0;
+  // }
   // -------------------------------------
 
   patchPlayer(me.id, updated);
@@ -103,4 +115,27 @@ function step(dt: number) {
       skin: mine.skin,
     });
   }
+}
+
+
+function updateAnimations(dt: number) {
+  const players = Game.get().players;
+
+  Object.values(players).forEach((player) => {
+    const moving =
+      Math.abs(player.velocity.x) + Math.abs(player.velocity.y) > 0;
+
+    if (moving) {
+      player.animTime = (player.animTime || 0) + dt * 1000;
+
+      // Frame stepping
+      if (player.animTime >= RUN_FRAME_DURATION) {
+        player.animTime = 0;
+        player.animFrame = ((player.animFrame || 0) + 1) % 2; // two-frame walk cycle
+      }
+    } else {
+      player.animTime = 0;
+      player.animFrame = 0;
+    }
+  });
 }
