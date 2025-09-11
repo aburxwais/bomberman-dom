@@ -8,7 +8,20 @@ import { lobbyService } from "../services/lobbyService";
 import { chatService } from "../services/chatService";
 import { playersStore, attachSocket, upsertPlayer, updatePoseFromSocket, detachSocket } from "../api/userApi";
 
+
 import { assignSkins, type Skin } from "../../src/shared/skins";
+
+const bombs = new Map<string, {
+  id: string;
+  ownerId: string;
+  x: number;
+  y: number;
+  placedAt: number;
+  explodeAt: number;
+  range: number;
+  state: "planted" | "exploding";
+  chainTriggered: boolean;
+}>();
 
 export function registerLobby(io: TypedSocketServer) {
   //  map/game constants  
@@ -231,6 +244,29 @@ export function registerLobby(io: TypedSocketServer) {
       socket.to(GAME_ROOM).emit("player:move", payload);
       updatePoseFromSocket(socket.id, data.x, data.y, data.facing);
     });
+    socket.on("player:placeBomb", ({ id, bombId, x, y }) => {
+      const bomb = {
+        id: bombId,
+        ownerId: id,
+        x,
+        y,
+        placedAt: Date.now(),
+        explodeAt: Date.now() + 3000,
+        range: 1,
+        state: "planted",
+        chainTriggered: false,
+      };
+    
+      bombs.set(bombId, bomb);
+    
+      // Tell all clients to render the new bomb
+      io.to(GAME_ROOM).emit("player:placeBomb", { id, bombId, x, y });
+    
+      // Schedule explosion
+      setTimeout(() => explodeBomb(bombId), 3000);
+    });
+    
+    
 
     socket.on("disconnect", () => {
       detachSocket(socket.id);
@@ -260,4 +296,20 @@ export function registerLobby(io: TypedSocketServer) {
       checkTimerConditions();
     });
   });
+  
+  function explodeBomb(bombId: string) {
+    const bomb = bombs.get(bombId);
+    if (!bomb) return;
+  
+    bomb.state = "exploding";
+    io.to(GAME_ROOM).emit("bomb:explode", { bombId });
+  
+    // chain reactions can go here…
+  
+    setTimeout(() => {
+      bombs.delete(bombId);
+      io.to(GAME_ROOM).emit("bomb:remove", { bombId });
+    }, 500);
+  }
 }
+

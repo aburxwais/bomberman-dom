@@ -39,6 +39,9 @@ export interface ServerToClientEvents {
     facing?: number;
     skin?: string;
   }) => void;
+  "player:placeBomb": (p: { id: string; bombId: string; x: number; y: number }) => void;
+  "bomb:explode": (p: { bombId: string }) => void;   // tells all clients this bomb exploded
+  "bomb:remove": (p: { bombId: string }) => void;    // tells clients to clean up after animation
 }
 
 export interface ClientToServerEvents {
@@ -55,6 +58,8 @@ export interface ClientToServerEvents {
     facing?: number;
     skin?: string;
   }) => void;
+  "player:placeBomb": (p: { id: string; bombId: string; x: number; y: number }) => void;
+
 }
 
 // export interface InterServerEvents {} //might need it later

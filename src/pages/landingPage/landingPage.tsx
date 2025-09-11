@@ -1,7 +1,7 @@
 // src/pages/LandingPage.tsx
 import { createSignal, navigate, onWindow } from "mini";
-import { getSocket } from "../lib/socket";
-import { setUserWaiting, isUserWaiting } from "../index";
+import { getSocket } from "../../lib/socket";
+import { setUserWaiting, isUserWaiting } from "../../index";
 
 const LandingPage = () => {
   const Username = createSignal("");

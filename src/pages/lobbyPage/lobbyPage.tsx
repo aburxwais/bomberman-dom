@@ -1,7 +1,7 @@
 import { createSignal, onWindow, navigate } from "mini";
-import { getSocket } from "../lib/socket";
+import { getSocket } from "../../lib/socket";
 import { ChatMsg } from "server/sockets/types";
-import { loadChatHistory, rerenderChat } from "../utils/chatUtils";
+import { loadChatHistory, rerenderChat } from "../../utils/chatUtils";
 
 const LobbyPage = () => {
   const Count = createSignal(1);

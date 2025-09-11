@@ -1,8 +1,10 @@
-import { Game, setLastTime, patchPlayer, updatePlayer } from "./state";
+import { Game, setLastTime, patchPlayer, updatePlayer, placeBomb } from "./state";
 import { STEP } from "./constants";
 import { getSocket } from "../lib/socket";
 import { Direction } from "./types";
 import { createSignal } from "mini";
+import { isActionDown } from "./input";
+import { bombState } from "./bomb";
 
 export const fpsSignal = createSignal(0);
 
@@ -24,7 +26,7 @@ let netAccumulator = 0;
 const NET_SEND_HZ = 60;
 
 // NEW: run animation timing
-const RUN_FRAME_DURATION = 300; // ms per frame
+const RUN_FRAME_DURATION = 400; // ms per frame
 
 export function startLoop() {
   if (Game.get().isRunning) return;
@@ -81,23 +83,16 @@ function step(dt: number) {
   // integrate only local player
   const updated = updatePlayer(me, dt);
 
-  // --- animation update (moved here) ---
-  // const moving = Math.abs(updated.velocity!.x) + Math.abs(updated.velocity!.y) > 0;
-
-  // if (moving) {
-  //   updated.animTime = (me.animTime || 0) + dt * 1000; // accumulate ms
-  //   if (updated.animTime >= RUN_FRAME_DURATION) {
-  //     updated.animTime = 0;
-  //     updated.animFrame = ((me.animFrame || 0) + 1) % 2;
-  //   }
-  // } else {
-  //   updated.animTime = 0;
-  //   updated.animFrame = 0;
-  // }
-  // -------------------------------------
 
   patchPlayer(me.id, updated);
 
+  // is bomb?
+  if (isActionDown("placeBomb")) {
+    placeBomb(me.id);
+  }
+
+  
+  
   // network sync for me
   netAccumulator += dt;
   if (netAccumulator >= 1 / NET_SEND_HZ) {
@@ -135,7 +130,7 @@ function updateAnimations(dt: number) {
       }
     } else {
       player.animTime = 0;
-      player.animFrame = 0;
+      player.animFrame = 1;
     }
   });
 }

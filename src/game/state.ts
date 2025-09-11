@@ -4,20 +4,27 @@ import { Direction } from "./types";
 import { PLAYER_SPEED } from "./constants";
 import { isDown } from "./input";
 import { createSignal } from "mini";
-import { resolveGridCollisions } from "./collision"; // <— NEW
+import { resolveGridCollisions } from "./collision"; 
+import { Bomb } from "./bomb";
+import { TILE_SIZE } from "./constants";
+import { createBomb } from "./bomb";
+import { getSocket } from "../lib/socket";
 
 export interface Gamestate {
   players: Record<string, Player>;
   isRunning: boolean;
   lastTime: number;
   meId?: string;
+  bombs: Record<string, Bomb>; // 
   _frameId?: number; // for requestAnimationFrame
+  
 }
 
 export const Game = createSignal<Gamestate>({
   players: {},
   isRunning: false,
   lastTime: 0,
+  bombs: {},
   _frameId: 0, 
 });
 
@@ -93,4 +100,29 @@ export function setRunning(running: boolean) {
 export function setLastTime(time: number) {
   const game = Game.get();
   Game.set({ ...game, lastTime: time });
+}
+
+export function placeBomb(playerId: string) {
+  const game = Game.get();
+  const me = game.players[playerId];
+  if (!me) return;
+
+  // snap bomb to center of tile
+  const bx = Math.floor((me.position.x + TILE_SIZE / 2) / TILE_SIZE);
+  const by = Math.floor((me.position.y + TILE_SIZE / 2) / TILE_SIZE);
+
+  const bomb = createBomb(playerId, bx, by, 1,);
+    // insert locally (so you see it immediately)
+    Game.set({
+      ...game,
+      bombs: { ...game.bombs, [bomb.id]: bomb },
+    });
+  
+    // tell server
+    getSocket().emit("player:placeBomb", {
+      id: playerId,
+      bombId: bomb.id,
+      x: bx,
+      y: by,
+    });
 }

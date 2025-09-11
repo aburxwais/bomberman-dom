@@ -1,5 +1,6 @@
 // handle all user inputs
 
+import { focusChat } from "../pages/gamePage/focus";
 import { Game } from "./state";
 import { Direction } from "./types";
 import { on, initEvents } from "mini";
@@ -35,6 +36,19 @@ const keyToFacing: Record<string, Direction> = {
   };
   
 
+const keyToAction: Record<string, string> = {
+  " ": "placeBomb", // spacebar
+  "Enter": "chat",  // so its easier for players to chat while playing
+}
+
+export function isActionDown(action: string) {
+  for (const [key, act] of Object.entries(keyToAction)) {
+    if (act === action && pressed.has(key)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 export function initInput(root: HTMLElement | Document = document) {
 
@@ -42,16 +56,35 @@ export function initInput(root: HTMLElement | Document = document) {
         const ke = e as KeyboardEvent
         pressed.add(ke.key);
 
+        // movement
         const direction = keyToFacing[ke.key];
         if (direction !== undefined) {
             setMyFacing(direction);
             if (ke.key.startsWith("Arrow")) ke.preventDefault(); // prevent scrolling with arrows
         }
+
+
+        // actions
+        if (keyToAction[ke.key]) {
+          // prevent default for all action keys
+          ke.preventDefault();
+          if (ke.key === " ") {
+            pressed.add(ke.key); // keep space pressed until keyup
+          }
+          if (ke.key === "Enter") {
+            // open chat input
+            focusChat();
+            return
+          }
+        }
     });
 
     on("keyup", "#game-shell", (e) => {
         const ke = e as KeyboardEvent
+    
         pressed.delete(ke.key);
+        // actions
+
     });
 
     initEvents(root);
