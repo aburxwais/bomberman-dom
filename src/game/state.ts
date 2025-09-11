@@ -11,12 +11,14 @@ export interface Gamestate {
   isRunning: boolean;
   lastTime: number;
   meId?: string;
+  _frameId?: number; // for requestAnimationFrame
 }
 
 export const Game = createSignal<Gamestate>({
   players: {},
   isRunning: false,
   lastTime: 0,
+  _frameId: 0, 
 });
 
 // helpers …

@@ -1,8 +1,5 @@
-// The actual game loop with requestAnimationFrame and fixed time step
-
-import { Game, setLastTime } from "./state";
+import { Game, setLastTime, patchPlayer, updatePlayer } from "./state";
 import { STEP } from "./constants";
-import { updatePlayer, patchPlayer } from "./state";
 import { getSocket } from "../lib/socket";
 import { Direction } from "./types";
 
@@ -13,78 +10,97 @@ const DIR_TO_NUM: Record<Direction, 0 | 1 | 2 | 3> = {
   [Direction.Left]: 3,
 };
 
-let rafId: number | null = null; // handle for canceling
-let accumulator = 0 // for fixed time step
-const MAX_STEPS = 5; // safety cap
+let rafId: number | null = null;
+let accumulator = 0;
+const MAX_STEPS = 5;
 
 let netAccumulator = 0;
-const NET_SEND_HZ = 20;
+const NET_SEND_HZ = 60;
 
+// NEW: run animation timing
+const RUN_FRAME_DURATION = 300; // ms per frame
 
 export function startLoop() {
-    if (Game.get().isRunning) return; // already running
-    
-    const now = performance.now();
-    setLastTime(now);
-    accumulator = 0;
-    Game.set({ ...Game.get(), isRunning: true });
+  if (Game.get().isRunning) return;
 
-    rafId = requestAnimationFrame(loop);
+  const now = performance.now();
+  setLastTime(now);
+  accumulator = 0;
+  Game.set({ ...Game.get(), isRunning: true });
+
+  rafId = requestAnimationFrame(loop);
 }
 
 export function stopLoop() {
-    if (rafId !== null) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
-      }
-
-    Game.set({ ...Game.get(), isRunning: false });
+  if (rafId !== null) {
+    cancelAnimationFrame(rafId);
+    rafId = null;
+  }
+  Game.set({ ...Game.get(), isRunning: false });
 }
 
 function loop(nowMs: number) {
-    const game = Game.get();
-    if (!game.isRunning) return; // safety: stop if not running
-  
-    const last = game.lastTime;
-    const dt = Math.min(0.25, (nowMs - last) / 1000);
-    accumulator += dt;
+  const game = Game.get();
+  if (!game.isRunning) return;
 
-    let stepCount = 0;
-    while (accumulator >= STEP && stepCount < MAX_STEPS) {
-        step(STEP);
-        accumulator -= STEP;
-        stepCount++;
-    }
+  const last = game.lastTime;
+  const dt = Math.min(0.25, (nowMs - last) / 1000); // seconds
+  accumulator += dt;
 
-    setLastTime(nowMs);
-    rafId = requestAnimationFrame(loop);
+  let stepCount = 0;
+  while (accumulator >= STEP && stepCount < MAX_STEPS) {
+    step(STEP);
+    accumulator -= STEP;
+    stepCount++;
   }
 
-  function step(dt: number) {
-    const g = Game.get();
-    const meId = g.meId;
-    if (!meId) return;
-  
-    const me = g.players[meId];
-    if (!me) return;
-  
-    const updated = updatePlayer(me, dt);
-    patchPlayer(me.id, updated);
-  
-    netAccumulator += dt;
-    if (netAccumulator >= 1 / NET_SEND_HZ) {
-      netAccumulator = 0;
-  
-      const mine = Game.get().players[meId]; // after patch, to read current values
-      if (!mine) return;
-  
-      getSocket().emit("player:move", {
-        x: mine.position.x,
-        y: mine.position.y,
-        vx: mine.velocity.x,
-        vy: mine.velocity.y,
-        facing: DIR_TO_NUM[mine.facing], // cast to number if Direction can be represented as a number
-        skin: mine.skin,              // handy for late-joiners if we decide to allow that later
-      });
+  setLastTime(nowMs);
+  rafId = requestAnimationFrame(loop);
+}
+
+function step(dt: number) {
+  const g = Game.get();
+  const meId = g.meId;
+  if (!meId) return;
+
+  const me = g.players[meId];
+  if (!me) return;
+
+  // integrate only local player
+  const updated = updatePlayer(me, dt);
+
+  // --- animation update (moved here) ---
+  const moving = Math.abs(updated.velocity!.x) + Math.abs(updated.velocity!.y) > 0;
+
+  if (moving) {
+    updated.animTime = (me.animTime || 0) + dt * 1000; // accumulate ms
+    if (updated.animTime >= RUN_FRAME_DURATION) {
+      updated.animTime = 0;
+      updated.animFrame = ((me.animFrame || 0) + 1) % 2;
     }
+  } else {
+    updated.animTime = 0;
+    updated.animFrame = 0;
   }
+  // -------------------------------------
+
+  patchPlayer(me.id, updated);
+
+  // network sync for me
+  netAccumulator += dt;
+  if (netAccumulator >= 1 / NET_SEND_HZ) {
+    netAccumulator = 0;
+
+    const mine = Game.get().players[meId];
+    if (!mine) return;
+
+    getSocket().emit("player:move", {
+      x: mine.position.x,
+      y: mine.position.y,
+      vx: mine.velocity.x,
+      vy: mine.velocity.y,
+      facing: DIR_TO_NUM[mine.facing],
+      skin: mine.skin,
+    });
+  }
+}

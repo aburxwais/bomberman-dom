@@ -1,0 +1,18 @@
+<svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+  <g transform="skewX(-2)">
+    <defs>
+      <path id="crew-body-up" d="M16 12 Q16 8 24 8 Q32 8 32 12 V35 L32 40 H28 L26 35 L22 35 L20 40 H16 L16 35 Z"/>
+      <clipPath id="clip-crew-up"><use href="#crew-body-up"/></clipPath>
+    </defs>
+
+    <use href="#crew-body-up" fill="#D32F2F"/>
+    <rect x="16" y="28" width="16" height="12" fill="#A61E1E" clip-path="url(#clip-crew-up)"/>
+
+    <rect x="18" y="16" width="12" height="12" rx="3" fill="#B71C1C" stroke="#0E0E0E" stroke-width="2"/>
+
+    <!-- crouch -->
+    <rect x="18.5" y="38" width="4" height="2" fill="#851919" clip-path="url(#clip-crew-up)"/>
+    <rect x="25.5" y="38" width="4" height="2" fill="#851919" clip-path="url(#clip-crew-up)"/>
+    <use href="#crew-body-up" fill="none" stroke="#0E0E0E" stroke-width="3"/>
+  </g>
+</svg>

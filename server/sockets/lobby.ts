@@ -120,17 +120,17 @@ export function registerLobby(io: TypedSocketServer) {
         });
 
         // transition + spawn snapshot
-        console.log(
-          "[game:init] roster",
-          players.map((p) => ({
-            id: p.id,
-            user: p.username,
-            skin: p.skin,
-            x: p.x,
-            y: p.y,
-            facing: p.facing,
-          }))
-        );
+        // console.log(
+        //   "[game:init] roster",
+        //   players.map((p) => ({
+        //     id: p.id,
+        //     user: p.username,
+        //     skin: p.skin,
+        //     x: p.x,
+        //     y: p.y,
+        //     facing: p.facing,
+        //   }))
+        // );
 
         io.to(LOBBY_ROOM).emit("game:start");
         io.to(GAME_ROOM).emit("game:init", { players });
@@ -221,12 +221,12 @@ export function registerLobby(io: TypedSocketServer) {
       const serverSkin = gamePlayers.get(socket.id)?.skin;
       const payload = { id: socket.id, ...data, skin: serverSkin };
 
-      console.log("[player:move] from", socket.id, {
-        x: data.x,
-        y: data.y,
-        facing: data.facing,
-        skin: serverSkin,
-      });
+      // console.log("[player:move] from", socket.id, {
+      //   x: data.x,
+      //   y: data.y,
+      //   facing: data.facing,
+      //   skin: serverSkin,
+      // });
 
       socket.to(GAME_ROOM).emit("player:move", payload);
       updatePoseFromSocket(socket.id, data.x, data.y, data.facing);

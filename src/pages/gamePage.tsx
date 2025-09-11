@@ -6,7 +6,7 @@ import { createPlayer } from "../game/player";
 import { Game, insertPlayer, patchPlayer } from "../game/state";
 import { startLoop } from "../game/loop";
 import type { Player } from "../game/player";
-import { getSprite, type Skin } from "../game/sprites";
+import { getSprite, type Skin, preloadSprites } from "../game/sprites";
 import { initInput, isDown } from "../game/input";
 import { Direction } from "../game/types";
 import { getSocket } from "../lib/socket";
@@ -24,6 +24,9 @@ const GamePage = () => {
   const chatInput = createSignal("");
   const isLoadingHistory = createSignal(true);
   const Chat = createSignal<ChatMsg[]>([]);
+
+  // 🔹 preload all skins/sprites up front
+  preloadSprites();
 
   const container = (
     <div
@@ -64,6 +67,7 @@ const GamePage = () => {
   const solidLayer = (<div className="absolute inset-0" />) as HTMLElement;
   const playerLayer = (<div className="absolute inset-0" />) as HTMLElement;
 
+  // draw floor
   for (let y = 0; y < ROWS; y++) {
     for (let x = 0; x < COLS; x++) {
       floorLayer.appendChild(
@@ -85,6 +89,7 @@ const GamePage = () => {
     }
   }
 
+  // draw solids
   for (let y = 0; y < ROWS; y++) {
     for (let x = 0; x < COLS; x++) {
       const t = getTile(x, y);
@@ -193,18 +198,13 @@ const GamePage = () => {
     sprite.className = "w-full h-full";
   
     const url = getSprite(p.skin as Skin, p.facing);
-    if (!url) {
-      console.warn("[client] getSprite returned empty", { skin: p.skin, facing: p.facing });
-    }
-    sprite.style.backgroundImage = `url("${url}")`;
+    sprite.style.backgroundImage = url ? `url("${url}")` : "";
     sprite.style.backgroundSize = "contain";
     sprite.style.backgroundRepeat = "no-repeat";
   
     holder.appendChild(sprite);
     playerLayer.appendChild(holder);
     playerElements.set(p.id, holder);
-  
-    console.log("[client] create sprite", { id: p.id, skin: p.skin, facing: p.facing, url });
   
     return holder;
   }
@@ -244,7 +244,7 @@ const GamePage = () => {
 
   function renderPlayers(players: Record<string, Player>) {
     const meId = Game.get().meId;
-    const me = players[Game.get().meId!];
+    const me = players[meId!];
     const walking =
       (
         isDown("ArrowUp") || isDown("w") ||
@@ -268,23 +268,19 @@ const GamePage = () => {
       holder.style.transform = `translate3d(${x}px, ${y}px, 0)`;
 
       const sprite = holder.firstElementChild as HTMLElement;
-      sprite.style.setProperty("--bob-amp", "-3px");
-      sprite.style.setProperty("--bob-duration", "120ms");
 
-      const url = getSprite(p.skin as Skin, p.facing);
-      if (sprite.style.backgroundImage !== `url("${url}")`) {
-        console.log("[client] update sprite", { id, skin: p.skin, facing: p.facing, url });
+      const url = getSprite(p.skin as Skin, p.facing, {
+        isRunning: Math.abs(p.velocity.x) + Math.abs(p.velocity.y) > 0,
+        frame: p.animFrame,
+      });
+      if (url && sprite.style.backgroundImage !== `url("${url}")`) {
         sprite.style.backgroundImage = `url("${url}")`;
       }
 
+      // bobbing for local walking or remote moving
       const isLocal = id === meId;
       const hasVelocity = Math.abs(p.velocity.x) + Math.abs(p.velocity.y) > 0;
       const shouldBob = (isLocal && walking) || (!isLocal && hasVelocity);
-
-      const isVertical = p.facing === Direction.Up || p.facing === Direction.Down;
-      sprite.style.setProperty("--bob-amp", isVertical ? "-3px" : "-3px");
-      sprite.style.setProperty("--bob-duration", isVertical ? "120ms" : "120ms");
-      
       if (shouldBob) sprite.classList.add("amongus-bob");
       else sprite.classList.remove("amongus-bob");
     }
@@ -293,11 +289,10 @@ const GamePage = () => {
   }
 
   effect(() => {
-    const players = Game.get().players;
-    renderPlayers(players);
+    renderPlayers(Game.get().players);
   });
 
-  // merge both: keep old temp spawn + new socket/game:init handlers
+  // temp spawn (you can remove when server handles init fully)
   {
     const tx = 1, ty = 1;
     const startPos = { x: tx * TILE_SIZE, y: ty * TILE_SIZE };
@@ -314,18 +309,16 @@ const GamePage = () => {
   }
   
   socket.on("game:init", ({players}) => {
-    console.log("[client] game:init players:", players);
-    Game.set({ ...Game.get(), players: {} as Record<string, Player>});
+    const next: Record<string, Player> = {};
     for (const s of players) {
       const p = createPlayer(s.id, s.skin, {x: s.x, y:s.y});
       p.facing = toDir(s.facing);
-      insertPlayer(p);
+      next[p.id] = p;
     }
-    renderPlayers(Game.get().players);
+    Game.set({ ...Game.get(), players: next });
   });
 
   socket.on("player:move", (data) => {
-    console.log("[client] player:move", data);
     const { id, x, y, vx, vy, facing, skin } = data;
     if (id === Game.get().meId) return;
     patchPlayer(id, {

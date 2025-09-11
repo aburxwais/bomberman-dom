@@ -1,0 +1,26 @@
+<svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+  <g transform="skewX(5)">
+    <defs>
+      <path id="bat-left" d="M16 12 Q16 8 20 8 H28 Q32 8 32 12 V35 L32 40 H26 L24 35 L22 40 H16 L16 35 Z"/>
+      <clipPath id="clip-bat-left"><use href="#bat-left"/></clipPath>
+    </defs>
+    <!-- ears -->
+    <path d="M19 10 L20.5 5 L22 10 Z" fill="#0E0E0E" stroke="#0E0E0E" stroke-width="2"/>
+    <path d="M23 10 L24.5 5 L26 10 Z" fill="#0E0E0E" stroke="#0E0E0E" stroke-width="2"/>
+    <!-- suit -->
+    <use href="#bat-left" fill="#424242"/>
+    <rect x="16" y="25" width="16" height="2" fill="#FFC107" clip-path="url(#clip-bat-left)"/>
+    <rect x="16" y="26" width="16" height="14" fill="#2E2E2E" clip-path="url(#clip-bat-left)"/>
+    <!-- backpack -->
+    <rect x="31" y="16.5" width="6" height="12" rx="2" fill="#1A1A1A" stroke="#0E0E0E" stroke-width="2"/>
+    <!-- visor/cowl -->
+    <rect x="14" y="15.5" width="12" height="8" rx="3" fill="#111111" stroke="#0E0E0E" stroke-width="2"/>
+    <rect x="16" y="18.3" width="3" height="1.2" fill="#FFFFFF"/>
+    <rect x="21" y="18.3" width="3" height="1.2" fill="#FFFFFF"/>
+    <rect x="18.5" y="20.6" width="3" height="1.4" fill="#F7D7C4"/>
+    <!-- stepped feet -->
+    <rect x="18" y="36" width="4" height="2" fill="#1F1F1F" clip-path="url(#clip-bat-left)"/>
+    <rect x="27" y="37" width="4" height="2" fill="#1F1F1F" clip-path="url(#clip-bat-left)"/>
+    <use href="#bat-left" fill="none" stroke="#0E0E0E" stroke-width="3"/>
+  </g>
+</svg>

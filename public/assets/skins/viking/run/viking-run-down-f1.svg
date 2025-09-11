@@ -1,0 +1,54 @@
+<svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+  <defs>
+    <path id="crew-body-down"
+      d="M16 12
+         Q16 8 24 8
+         Q32 8 32 12
+         V35
+         L32 40
+         H28
+         L26 35
+         L22 35
+         L20 40
+         H16
+         L16 35
+         Z"/>
+    <clipPath id="clip-crew-down">
+      <use href="#crew-body-down"/>
+    </clipPath>
+  </defs>
+
+  <!-- ARMOR / SUIT (ashen steel) -->
+  <use href="#crew-body-down" fill="#6B6B6B"/>
+  <rect x="16" y="26" width="16" height="14" fill="#4B4B4B" clip-path="url(#clip-crew-down)"/>
+
+  <!-- Leather chest strap (diagonal down view) -->
+  <path d="M16 20 L32 36" stroke="#6D4C41" stroke-width="3" clip-path="url(#clip-crew-down)"/>
+
+  <!-- Backpack (fur pelt) -->
+  <rect x="12" y="17" width="3.5" height="10.5" rx="1.8" fill="#8D6E63" stroke="#0E0E0E" stroke-width="2"/>
+  <!-- small fur tufts -->
+  <path d="M12 17 L13 15.5 L14 17 L15 15.8 L15.5 17"
+        fill="#8D6E63" stroke="#0E0E0E" stroke-width="1"/>
+
+  <!-- Visor as Ragnar’s face -->
+  <rect x="18" y="15.5" width="12" height="8" rx="3" fill="#D7B199" stroke="#0E0E0E" stroke-width="2"/>
+  <!-- Brow -->
+  <rect x="19.5" y="16.5" width="9" height="1.2" fill="#2B2B2B"/>
+  <!-- Eyes (blue hint) -->
+  <rect x="21" y="18.4" width="2" height="2" fill="#0E0E0E"/>
+  <rect x="21.6" y="19" width="0.8" height="0.8" fill="#4A90E2"/>
+  <rect x="25" y="18.4" width="2" height="2" fill="#0E0E0E"/>
+  <rect x="25.6" y="19" width="0.8" height="0.8" fill="#4A90E2"/>
+  <!-- Beard -->
+  <rect x="20" y="20.8" width="8" height="2.4" fill="#3D2E22"/>
+  <!-- Scar mark -->
+  <rect x="23.5" y="18.2" width="1" height="2.6" fill="#C9A78D" opacity="0.8"/>
+
+  <!-- Feet -->
+  <rect x="18.2" y="37" width="4.2" height="2" fill="#2F2F2F" clip-path="url(#clip-crew-down)"/>
+  <rect x="25.6" y="37" width="4.2" height="2" fill="#2F2F2F" clip-path="url(#clip-crew-down)"/>
+
+  <!-- Outline -->
+  <use href="#crew-body-down" fill="none" stroke="#0E0E0E" stroke-width="3" stroke-linejoin="round"/>
+</svg>
