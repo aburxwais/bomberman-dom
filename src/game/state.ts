@@ -20,6 +20,7 @@ export interface Gamestate {
   
 }
 
+
 export const Game = createSignal<Gamestate>({
   players: {},
   isRunning: false,
@@ -107,11 +108,20 @@ export function placeBomb(playerId: string) {
   const me = game.players[playerId];
   if (!me) return;
 
-  // snap bomb to center of tile
-  const bx = Math.floor((me.position.x + TILE_SIZE / 2) / TILE_SIZE);
-  const by = Math.floor((me.position.y + TILE_SIZE / 2) / TILE_SIZE);
+  // Checking to see if there is a bomb already at this location, so u dont spam bombs in the same spot (when u have a powerup)
+  const playerTileX = Math.floor((me.position.x + TILE_SIZE / 2) / TILE_SIZE);
+  const playerTileY = Math.floor((me.position.y + TILE_SIZE / 2) / TILE_SIZE);
 
-  const bomb = createBomb(playerId, bx, by, 1,);
+  const bombExists = Object.values(game.bombs).find(
+    bomb => bomb.x === playerTileX && bomb.y === playerTileY
+  );
+  if (bombExists) return; // don't place another bomb here
+
+  // snap bomb to center of tile
+
+
+  const bomb = createBomb(playerId, playerTileX, playerTileY, 1); // default range 1 for now, can be modified later with powerups
+
     // insert locally (so you see it immediately)
     Game.set({
       ...game,
@@ -122,7 +132,8 @@ export function placeBomb(playerId: string) {
     getSocket().emit("player:placeBomb", {
       id: playerId,
       bombId: bomb.id,
-      x: bx,
-      y: by,
+      x: playerTileX,
+      y: playerTileY,
     });
 }
+

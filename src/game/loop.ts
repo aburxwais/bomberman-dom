@@ -3,7 +3,7 @@ import { STEP } from "./constants";
 import { getSocket } from "../lib/socket";
 import { Direction } from "./types";
 import { createSignal } from "mini";
-import { isActionDown } from "./input";
+import { isActionPressed } from "./input";
 import { bombState } from "./bomb";
 
 export const fpsSignal = createSignal(0);
@@ -71,6 +71,12 @@ function loop(nowMs: number) {
   setLastTime(nowMs);
   rafId = requestAnimationFrame(loop);
 }
+/*
+   Bomb placement cooldown to prevent spamming
+   (especially with powerups that reduce fuse time)
+*/
+let lastBombTime = 0;
+const BOMB_COOLDOWN = 3000; // 3 seconds
 
 function step(dt: number) {
   const g = Game.get();
@@ -82,13 +88,16 @@ function step(dt: number) {
 
   // integrate only local player
   const updated = updatePlayer(me, dt);
-
-
   patchPlayer(me.id, updated);
 
-  // is bomb?
-  if (isActionDown("placeBomb")) {
+  // added debounce for bomb placement, meaning u cant spam bombs
+  // when u press the bomb key, it checks if enough time has passed since the last bomb placement
+  // if yes, it places a bomb and updates the lastBombTime to current time
+  // if no, it ignores the bomb placement request
+  const now = performance.now()
+  if (isActionPressed("placeBomb") && now - lastBombTime >= BOMB_COOLDOWN) {
     placeBomb(me.id);
+    lastBombTime = now;
   }
 
   

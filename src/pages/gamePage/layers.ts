@@ -40,20 +40,19 @@ export function createSolidLayer(): HTMLElement {
       const t = getTile(x, y);
       if (t === 0) continue;
 
-      solidLayer.appendChild(
-        Object.assign(document.createElement("div"), {
-          className: "absolute",
-          style: `
-            left:${x * TILE_SIZE}px;
-            top:${y * TILE_SIZE}px;
-            width:${TILE_SIZE}px;
-            height:${TILE_SIZE}px;
-            background-image:url(${textures[t]});
-            background-size:100% 100%;
-            image-rendering:pixelated;
-          `,
-        })
-      );
+      const el = document.createElement("div");
+      el.className = "absolute";
+      el.style.left = `${x * TILE_SIZE}px`;
+      el.style.top = `${y * TILE_SIZE}px`;
+      el.style.width = `${TILE_SIZE}px`;
+      el.style.height = `${TILE_SIZE}px`;
+      el.style.backgroundImage = `url(${textures[t]})`;
+      el.style.backgroundSize = "100% 100%";
+      el.style.imageRendering = "pixelated";
+
+      el.dataset.tile = `${x},${y}`; // add a tag to identify this tile later (for when we need to remove it)
+
+      solidLayer.appendChild(el);
     }
   }
 

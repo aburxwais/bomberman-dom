@@ -42,6 +42,7 @@ export interface ServerToClientEvents {
   "player:placeBomb": (p: { id: string; bombId: string; x: number; y: number }) => void;
   "bomb:explode": (p: { bombId: string }) => void;   // tells all clients this bomb exploded
   "bomb:remove": (p: { bombId: string }) => void;    // tells clients to clean up after animation
+  "tile:destroy": (p: { x: number; y: number }) => void; // tells clients to destroy a tile at x,y
 }
 
 export interface ClientToServerEvents {
@@ -59,6 +60,7 @@ export interface ClientToServerEvents {
     skin?: string;
   }) => void;
   "player:placeBomb": (p: { id: string; bombId: string; x: number; y: number }) => void;
+  
 
 }
 

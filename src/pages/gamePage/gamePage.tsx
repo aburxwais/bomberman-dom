@@ -1,5 +1,5 @@
 import { COLS, PLAYER_SIZE, ROWS, TILE_SIZE } from "../../game/constants";
-import { getTile } from "../../game/map";
+import { destroyTile, getTile } from "../../game/map";
 import { bombTextures, explosionTextures } from "../../game/textures";
 import { createSignal, effect, on, onWindow } from "mini";
 import { createPlayer } from "../../game/player";
@@ -77,7 +77,7 @@ const GamePage = () => {
   const solidLayer = createSolidLayer();
   const playerLayer = createPlayerLayer();
   const bombLayer = createBombLayer();
-  const explosionLayer = createExplosionLayer(); 
+  const explosionLayer = createExplosionLayer();
   const fpsEl = createFpsElement();
 
   root.append(floorLayer, solidLayer, playerLayer, bombLayer, explosionLayer);
@@ -225,13 +225,15 @@ const GamePage = () => {
     if (!bombLayer) return;
     bombLayer.innerHTML = "";
 
+    const bombSize = 48;
+    const offset = (TILE_SIZE - bombSize) / 2;
     for (const b of Object.values(bombs)) {
       const el = document.createElement("div");
       el.className = "absolute";
-      el.style.left = `${b.x * TILE_SIZE}px`;
-      el.style.top = `${b.y * TILE_SIZE}px`;
-      el.style.width = `${TILE_SIZE}px`;
-      el.style.height = `${TILE_SIZE}px`;
+      el.style.left = `${b.x * TILE_SIZE + offset}px`;
+      el.style.top = `${b.y * TILE_SIZE + offset}px`;
+      el.style.width = `${bombSize}px`;
+      el.style.height = `${bombSize}px`;
       el.style.imageRendering = "pixelated";
 
       if (b.state === bombState.Planted) {
@@ -243,33 +245,100 @@ const GamePage = () => {
 
         const frameKey = `frame${frame}` as keyof typeof bombTextures;
         el.style.backgroundImage = `url(${bombTextures[frameKey]})`;
+        el.style.backgroundSize = "cover";
+        el.style.backgroundPosition = "center";
+        el.style.backgroundRepeat = "no-repeat";
       } else if (b.state === bombState.Exploding) {
         el.style.backgroundImage = "url('/sprites/explosion.png')";
         el.style.backgroundSize = "cover";
+        el.style.backgroundPosition = "center";
+        el.style.backgroundRepeat = "no-repeat";
       }
       bombLayer.appendChild(el);
     }
   }
 
+  function renderExplosionTile(
+    layer: HTMLElement,
+    x: number,
+    y: number,
+    texture: string
+  ) {
+    // because we have different textures for different parts of the explosion
+    const el = document.createElement("div");
+    el.className = "absolute";
+    el.style.left = `${x * TILE_SIZE}px`;
+    el.style.top = `${y * TILE_SIZE}px`;
+    el.style.width = `${TILE_SIZE}px`;
+    el.style.height = `${TILE_SIZE}px`;
+    el.style.backgroundImage = `url(${texture})`;
+    el.style.backgroundSize = "cover";
+    el.style.backgroundRepeat = "no-repeat";
+    el.style.imageRendering = "pixelated";
+    layer.appendChild(el);
+  }
+
   function renderExplosions(bombs: Record<string, Bomb>) {
     if (!explosionLayer) return;
     explosionLayer.innerHTML = "";
-  
+
     for (const b of Object.values(bombs)) {
       if (b.state !== bombState.Exploding) continue;
-  
+
       // center
-      const centerEl = document.createElement("div");
-      centerEl.className = "absolute";
-      centerEl.style.left = `${b.x * TILE_SIZE}px`;
-      centerEl.style.top = `${b.y * TILE_SIZE}px`;
-      centerEl.style.width = `${TILE_SIZE}px`;
-      centerEl.style.height = `${TILE_SIZE}px`;
-      centerEl.style.backgroundImage = `url(${explosionTextures.center})`;
-      centerEl.style.imageRendering = "pixelated";
-      explosionLayer.appendChild(centerEl);
-  
-      // for now just show center — later expand arms/ends based on b.range
+      renderExplosionTile(explosionLayer, b.x, b.y, explosionTextures.center);
+
+      // 4 directions
+      const directions = [
+        {
+          dx: 0,
+          dy: -1,
+          body: explosionTextures.vertical,
+          end: explosionTextures.endUp,
+        }, // up
+        {
+          dx: 0,
+          dy: 1,
+          body: explosionTextures.vertical,
+          end: explosionTextures.endDown,
+        }, // down
+        {
+          dx: -1,
+          dy: 0,
+          body: explosionTextures.horizontal,
+          end: explosionTextures.endLeft,
+        }, // left
+        {
+          dx: 1,
+          dy: 0,
+          body: explosionTextures.horizontal,
+          end: explosionTextures.endRight,
+        }, // right
+      ];
+
+      for (const { dx, dy, body, end } of directions) {
+        for (let step = 1; step <= b.range; step++) {
+          const tx = b.x + dx * step;
+          const ty = b.y + dy * step;
+
+          const tile = getTile(tx, ty);
+          if (tile === 2 /* wall */) break; // don't render at all, stop propagation
+
+          if(tile === 1 /* destructible block */) {
+            destroyTile(tx, ty); // destroy the block
+
+          }
+
+          // Always draw body first
+          renderExplosionTile(explosionLayer, tx, ty, body);
+
+          // If last step or destructible block, also draw the end on top
+          if (step === b.range || tile === 1) {
+            renderExplosionTile(explosionLayer, tx, ty, end);
+            break;
+          }
+        }
+      }
     }
   }
 
@@ -317,31 +386,58 @@ const GamePage = () => {
       skin: (skin ?? "defaultRed") as Skin,
     });
   });
+
+  socket.on("player:placeBomb", ({ id, bombId, x, y }) => {
+    const g = Game.get();
+
+    if (id === g.meId) return; // this is our own bomb already placed locally so dont add again
+    if (g.bombs[bombId]) return; // bomb already exists
+
+    const bomb: Bomb = {
+      id: bombId,
+      ownerId: id,
+      x,
+      y,
+      placedAt: Date.now(),
+      explodeAt: Date.now() + 3000,
+      range: 1,
+      state: bombState.Planted,
+      chainTriggered: false,
+    };
+
+    Game.set({ ...g, bombs: { ...g.bombs, [bombId]: bomb } });
+  });
+
   socket.on("bomb:explode", ({ bombId }) => {
     const g = Game.get();
     const bomb = g.bombs[bombId];
     if (!bomb) return;
-  
+
     const updated = { ...bomb, state: bombState.Exploding };
-  
+
     Game.set({
       ...g,
       bombs: { ...g.bombs, [bombId]: updated },
     });
   });
-  
+
   socket.on("bomb:remove", ({ bombId }) => {
     const g = Game.get();
     const newBombs = { ...g.bombs };
     delete newBombs[bombId];
-  
+
     Game.set({
       ...g,
       bombs: newBombs,
     });
   });
 
-  
+  socket.on("tile:destroy", ({ x, y }) => {
+    destroyTile(x, y);
+
+    const el = solidLayer.querySelector(`[data-tile="${x},${y}"]`); // this is the tile that should be removed, when creating the layer we added a tag to each tile for this reason
+    if (el) el.remove();
+  });
 
   onWindow("beforeunload", () => {
     if (socket.connected) {

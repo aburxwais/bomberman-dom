@@ -59,6 +59,10 @@ export const isSolid = (x: number, y: number) => { // is this tile solid (a wall
   };
 
 
+export function destroyTile(x: number, y: number) { // destroy a tile at x:y (if it's destructible)
+    setTile(x, y, 0); // set to floor (we already made every tile have a floor before rendering the blocks anyways)
+} 
+
 
 
 
