@@ -7,7 +7,7 @@ import { Game, insertPlayer, patchPlayer } from "../../game/state";
 import { startLoop, fpsSignal } from "../../game/loop";
 import type { Player } from "../../game/player";
 import { getSprite, type Skin, preloadSprites } from "../../game/sprites";
-import { initInput, isDown } from "../../game/input";
+import { initInput } from "../../game/input";
 import { Direction, killFeedEntry } from "../../game/types";
 import { getSocket } from "../../lib/socket";
 import { loadChatHistory, rerenderChat } from "../../utils/chatUtils";
@@ -379,7 +379,7 @@ killFeed.subscribe((entries) => {
     const tx = 1,
       ty = 1;
     const startPos = { x: tx * TILE_SIZE, y: ty * TILE_SIZE };
-    insertPlayer(createPlayer("p1", "defaultRed", startPos));
+    insertPlayer(createPlayer("p1", "bat", startPos));
     Game.set({ ...Game.get(), meId: "p1" });
   }
 
@@ -484,6 +484,17 @@ killFeed.subscribe((entries) => {
     
     }
   );
+
+  socket.on("player:respawn", ({ id, x, y, facing, lives }) => {
+    console.log("[client] player:respawn", { id, x, y, facing, lives });
+  
+    patchPlayer(id, {
+      position: { x, y },
+      velocity: { x: 0, y: 0 },
+      facing: toDir(facing ?? Direction.Down),
+      lives,
+    });
+  });
 
   onWindow("beforeunload", () => {
     if (socket.connected) {

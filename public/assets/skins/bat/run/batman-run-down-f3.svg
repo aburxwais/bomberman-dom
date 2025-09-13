@@ -1,0 +1,49 @@
+<svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+  <defs>
+    <path id="crew-body-down3"
+      d="M16 12
+         Q16 8 24 8
+         Q32 8 32 12
+         V35
+         L32 41
+         H28
+         L26 35
+         L22 35
+         L20 39
+         H16
+         L16 35
+         Z"/>
+    <clipPath id="clip-crew-down3">
+      <use href="#crew-body-down3"/>
+    </clipPath>
+  </defs>
+
+  <!-- Bat ears (two centered spikes) -->
+  <path d="M22 10 L23.5 5 L25 10 Z" fill="#0E0E0E" stroke="#0E0E0E" stroke-width="2"/>
+  <path d="M26 10 L27.5 5 L29 10 Z" fill="#0E0E0E" stroke="#0E0E0E" stroke-width="2"/>
+
+  <!-- Suit -->
+  <use href="#crew-body-down3" fill="#424242"/>
+  <!-- Utility belt -->
+  <rect x="16" y="25" width="16" height="2" fill="#FFC107" clip-path="url(#clip-crew-down3)"/>
+  <!-- Lower suit shading -->
+  <rect x="16" y="26" width="16" height="15" fill="#2E2E2E" clip-path="url(#clip-crew-down3)"/>
+
+  <!-- Backpack (cape bundle) -->
+  <rect x="12" y="17" width="3.5" height="10.5" rx="1.8" fill="#1A1A1A" stroke="#0E0E0E" stroke-width="2"/>
+
+  <!-- Visor as cowl face-panel -->
+  <rect x="18" y="15.5" width="12" height="8" rx="3" fill="#111111" stroke="#0E0E0E" stroke-width="2"/>
+  <!-- Eye slits -->
+  <rect x="20" y="18.3" width="3" height="1.2" fill="#FFFFFF"/>
+  <rect x="25" y="18.3" width="3" height="1.2" fill="#FFFFFF"/>
+  <!-- Mouth opening -->
+  <rect x="22.5" y="20.6" width="3" height="1.4" fill="#F7D7C4"/>
+
+  <!-- Feet (inside outline) -->
+  <rect x="18.2" y="38" width="4.2" height="2" fill="#1F1F1F" clip-path="url(#clip-crew-down3)"/>
+  <rect x="25.6" y="36" width="4.2" height="2" fill="#1F1F1F" clip-path="url(#clip-crew-down3)"/>
+
+  <!-- Outline -->
+  <use href="#crew-body-down3" fill="none" stroke="#0E0E0E" stroke-width="3" stroke-linejoin="round"/>
+</svg>

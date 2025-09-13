@@ -1,5 +1,6 @@
 // things like map size, tile size, etc...
 // sizes in pixels
+import { Direction } from "./types";
 
 export const TILE_SIZE = 48; 
 
@@ -17,3 +18,12 @@ export const PLAYER_SIZE_OFFSET = (TILE_SIZE - PLAYER_SIZE) / 2; // to center pl
 
 
 export const STEP = 1 / 60; // fixed time step of 1/60th of a second for game loop
+
+
+export function facingTowardCenter(px: number, py: number): Direction {
+    const dx = MAP_WIDTH / 2 - px;
+    const dy = MAP_HEIGHT / 2 - py;
+    if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? Direction.Right : Direction.Left;
+    return dy >= 0 ? Direction.Down : Direction.Up;
+  }
+  
