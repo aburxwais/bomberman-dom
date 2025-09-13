@@ -4,20 +4,28 @@ import { Direction } from "./types";
 import { PLAYER_SPEED } from "./constants";
 import { isDown } from "./input";
 import { createSignal } from "mini";
-import { resolveGridCollisions } from "./collision"; // <— NEW
+import { resolveGridCollisions } from "./collision"; 
+import { Bomb } from "./bomb";
+import { TILE_SIZE } from "./constants";
+import { createBomb } from "./bomb";
+import { getSocket } from "../lib/socket";
 
 export interface Gamestate {
   players: Record<string, Player>;
   isRunning: boolean;
   lastTime: number;
   meId?: string;
+  bombs: Record<string, Bomb>; // 
   _frameId?: number; // for requestAnimationFrame
+  
 }
+
 
 export const Game = createSignal<Gamestate>({
   players: {},
   isRunning: false,
   lastTime: 0,
+  bombs: {},
   _frameId: 0, 
 });
 
@@ -94,3 +102,38 @@ export function setLastTime(time: number) {
   const game = Game.get();
   Game.set({ ...game, lastTime: time });
 }
+
+export function placeBomb(playerId: string) {
+  const game = Game.get();
+  const me = game.players[playerId];
+  if (!me) return;
+
+  // Checking to see if there is a bomb already at this location, so u dont spam bombs in the same spot (when u have a powerup)
+  const playerTileX = Math.floor((me.position.x + TILE_SIZE / 2) / TILE_SIZE);
+  const playerTileY = Math.floor((me.position.y + TILE_SIZE / 2) / TILE_SIZE);
+
+  const bombExists = Object.values(game.bombs).find(
+    bomb => bomb.x === playerTileX && bomb.y === playerTileY
+  );
+  if (bombExists) return; // don't place another bomb here
+
+  // snap bomb to center of tile
+
+
+  const bomb = createBomb(playerId, playerTileX, playerTileY, 1); // default range 1 for now, can be modified later with powerups
+
+    // insert locally (so you see it immediately)
+    Game.set({
+      ...game,
+      bombs: { ...game.bombs, [bomb.id]: bomb },
+    });
+  
+    // tell server
+    getSocket().emit("player:placeBomb", {
+      id: playerId,
+      bombId: bomb.id,
+      x: playerTileX,
+      y: playerTileY,
+    });
+}
+

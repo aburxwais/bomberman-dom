@@ -1,7 +1,7 @@
 import { addRoute, createRoot, startRouter, navigate, createSignal } from "mini";
-import LandingPage from "./pages/landingPage";
-import LobbyPage from "./pages/lobbyPage";
-import GamePage from "./pages/gamePage";
+import LandingPage from "./pages/landingPage/landingPage";
+import LobbyPage from "./pages/lobbyPage/lobbyPage";
+import GamePage from "./pages/gamePage/gamePage";
 import { getSocket } from "./lib/socket";
 
 const root = createRoot("#root");

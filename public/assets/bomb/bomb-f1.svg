@@ -1,0 +1,10 @@
+<svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+  <!-- Bomb body -->
+  <circle cx="8" cy="10" r="5" fill="#1C1C1C" stroke="#0E0E0E" stroke-width="1.5"/>
+  
+  <!-- Fuse -->
+  <rect x="7" y="2" width="2" height="3" fill="#555" stroke="#0E0E0E" stroke-width="0.5"/>
+  
+  <!-- Spark -->
+  <circle cx="8" cy="1" r="1" fill="#FFB300" stroke="#FF5722" stroke-width="0.5"/>
+</svg>

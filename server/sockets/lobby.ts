@@ -6,12 +6,34 @@ import type {
 } from "./types";
 import { lobbyService } from "../services/lobbyService";
 import { chatService } from "../services/chatService";
-import { playersStore, attachSocket, upsertPlayer, updatePoseFromSocket, detachSocket } from "../api/userApi";
+import {
+  playersStore,
+  attachSocket,
+  upsertPlayer,
+  updatePoseFromSocket,
+  detachSocket,
+} from "../api/userApi";
+import { getTile, setTile } from "../../src/game/map";
 
 import { assignSkins, type Skin } from "../../src/shared/skins";
 
+const bombs = new Map<
+  string,
+  {
+    id: string;
+    ownerId: string;
+    x: number;
+    y: number;
+    placedAt: number;
+    explodeAt: number;
+    range: number;
+    state: "planted" | "exploding";
+    chainTriggered: boolean;
+  }
+>();
+
 export function registerLobby(io: TypedSocketServer) {
-  //  map/game constants  
+  //  map/game constants
   const TILE_SIZE = 48;
   const COLS = 17;
   const ROWS = 12;
@@ -231,6 +253,42 @@ export function registerLobby(io: TypedSocketServer) {
       socket.to(GAME_ROOM).emit("player:move", payload);
       updatePoseFromSocket(socket.id, data.x, data.y, data.facing);
     });
+    socket.on("player:placeBomb", ({ id, bombId, x, y }) => {
+      // sanity check for if the requesting socket matches the player ID
+      if (socket.id !== id) {
+        console.warn(
+          `[player:placeBomb] socket ID mismatch: ${socket.id} vs ${id}`
+        );
+        return;
+      }
+
+      // Check if a bomb already exists at this location
+      const bombExists = Array.from(bombs.values()).find(
+        (bomb) => bomb.x === x && bomb.y === y && bomb.state === "planted"
+      );
+      if (bombExists) return; // don't place another bomb here
+
+      // Create and store the bomb
+      const bomb = {
+        id: bombId,
+        ownerId: id,
+        x,
+        y,
+        placedAt: Date.now(),
+        explodeAt: Date.now() + 3000,
+        range: 1,
+        state: "planted" as const,
+        chainTriggered: false,
+      };
+
+      bombs.set(bombId, bomb);
+
+      // Tell all clients to render the new bomb
+      io.to(GAME_ROOM).emit("player:placeBomb", { id, bombId, x, y });
+
+      // Schedule explosion
+      setTimeout(() => explodeBomb(bombId), 3000);
+    });
 
     socket.on("disconnect", () => {
       detachSocket(socket.id);
@@ -260,4 +318,42 @@ export function registerLobby(io: TypedSocketServer) {
       checkTimerConditions();
     });
   });
+
+  function explodeBomb(bombId: string) {
+    const bomb = bombs.get(bombId);
+    if (!bomb) return;
+
+    bomb.state = "exploding";
+    io.to(GAME_ROOM).emit("bomb:explode", { bombId });
+
+    // explosion logic: find destructible tiles so we can visually remove them
+    const dirs = [
+      { dx: 0, dy: -1 }, // up
+      { dx: 1, dy: 0 }, // right
+      { dx: 0, dy: 1 }, // down
+      { dx: -1, dy: 0 }, // left
+    ];
+
+    for (const { dx, dy } of dirs) {
+      for (let step = 1; step <= bomb.range; step++) {
+        const tx = bomb.x + dx * step;
+        const ty = bomb.y + dy * step;
+
+        const tile = getTile(tx, ty);
+        if (tile === 2) break; // hard wall
+        if (tile === 1) {
+          setTile(tx, ty, 0); // destroy the block
+          io.to(GAME_ROOM).emit("tile:destroy", { x: tx, y: ty });
+          break;
+        }
+      }
+
+      // chain reactions can go here…
+
+      setTimeout(() => {
+        bombs.delete(bombId);
+        io.to(GAME_ROOM).emit("bomb:remove", { bombId });
+      }, 500);
+    }
+  }
 }
