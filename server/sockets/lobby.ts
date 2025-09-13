@@ -16,6 +16,7 @@ import {
 import { getTile, setTile } from "../../src/game/map";
 
 import { assignSkins, type Skin } from "../../src/shared/skins";
+import { PLAYER_SIZE } from "../../src/game/constants";
 
 const bombs = new Map<
   string,
@@ -38,7 +39,18 @@ export function registerLobby(io: TypedSocketServer) {
   const COLS = 17;
   const ROWS = 12;
 
-  const gamePlayers = new Map<string, { skin: Skin }>();
+  const gamePlayers = new Map<
+    string,
+    {
+      skin: Skin;
+      x: number;
+      y: number;
+      facing: number;
+      lives: number;
+      invulnerableUntil?: number; // after being hit, the time until you can be hit again
+      spawn: { x: number; y: number }; // so we can know where to respawn them instead of random corner
+    }
+  >();
 
   const GAME_ROOM = "game";
   const LOBBY_ROOM = "lobby";
@@ -120,7 +132,15 @@ export function registerLobby(io: TypedSocketServer) {
           const pos = tilesToPixels(t.x, t.y);
           const skin: Skin = skins[i];
 
-          gamePlayers.set(s.id, { skin }); // track skin by socket ID
+          // added lives, spawn point, and skin management
+          gamePlayers.set(s.id, {
+            skin,
+            lives: 3,
+            x: pos.x,
+            y: pos.y,
+            facing: facingTowardCenter(pos.x, pos.y),
+            spawn: { x: pos.x, y: pos.y },
+          });
 
           const snap: PlayerSnapshot = {
             id: s.id,
@@ -319,7 +339,12 @@ export function registerLobby(io: TypedSocketServer) {
     });
   });
 
+  /*
+Below function handles bomb explosions, including destroying tiles, hitting players, 
+chain reactions (eventually), and checking for game winners.
+*/
   function explodeBomb(bombId: string) {
+    console.log("[explodeBomb]", { bombId });
     const bomb = bombs.get(bombId);
     if (!bomb) return;
 
@@ -346,14 +371,101 @@ export function registerLobby(io: TypedSocketServer) {
           io.to(GAME_ROOM).emit("tile:destroy", { x: tx, y: ty });
           break;
         }
+
+        // player hit detection
+
+        for (const [playerID, player] of gamePlayers) {
+          const p = playersStore.get(playerID);
+          if (!p) continue;
+
+          const px = Math.floor(p.x / TILE_SIZE);
+          const py = Math.floor(p.y / TILE_SIZE);
+          console.log("[hit-check]", {
+            playerID,
+            raw: { x: p.x, y: p.y },
+            tile: {
+              px: Math.floor((p.x + PLAYER_SIZE / 2) / TILE_SIZE),
+              py: Math.floor((p.y + PLAYER_SIZE / 2) / TILE_SIZE),
+            },
+            explosion: { tx, ty },
+          });
+
+          if (px === tx && py === ty) {
+            // invulnerability check
+            const now = Date.now();
+            if (player.invulnerableUntil && now < player.invulnerableUntil) {
+              continue; // still invulnerable so skip
+            }
+            // player is on this tile, they get hit
+            console.log("[bomb:explode] player hit", {
+              playerID,
+              px,
+              py,
+              tx,
+              ty,
+            });
+            player.lives -= 1;
+            const isElimination = player.lives <= 0;
+            io.to(GAME_ROOM).emit("game:kill", {
+              killerId: bomb.ownerId,
+              killerSkin: gamePlayers.get(bomb.ownerId)?.skin || "defaultRed",
+              victimId: playerID,
+              victimSkin: player.skin,
+              isElimination,
+            });
+
+            if (isElimination) {
+              // player is out of lives, remove from game
+              io.to(GAME_ROOM).emit("player:eliminated", { id: playerID });
+              gamePlayers.delete(playerID);
+            } else {
+              io.to(GAME_ROOM).emit("player:hit", {
+                id: playerID,
+                by: { bombId: bomb.id, ownerId: bomb.ownerId },
+                lives: player.lives,
+              });
+
+              // respawn player at their spawn corner
+              setTimeout(() => {
+                const spawn = player.spawn;
+                p.x = spawn.x;
+                p.y = spawn.y;
+                p.facing = player.facing;
+
+                // invulnerability window
+                player.invulnerableUntil = Date.now() + 3000;
+
+                io.to(GAME_ROOM).emit("player:respawn", {
+                  id: playerID,
+                  x: p.x,
+                  y: p.y,
+                  facing: p.facing,
+                  lives: player.lives,
+                });
+              }, 1000);
+            }
+          }
+        }
+        // chain reactions can go here…
+
+        // game winner check
+        if (gamePlayers.size === 1) {
+          const [winnerId, winner] = [...gamePlayers.entries()][0];
+          const username = playersStore.get(winnerId)?.username || "player";
+          io.to(GAME_ROOM).emit("game:winner", {
+            id: winnerId,
+            username,
+            skin: winner.skin,
+          });
+        } else if (gamePlayers.size === 0) {
+          // no winners, everyone died at once somehow
+          io.to(GAME_ROOM).emit("game:end");
+        }
       }
-
-      // chain reactions can go here…
-
-      setTimeout(() => {
-        bombs.delete(bombId);
-        io.to(GAME_ROOM).emit("bomb:remove", { bombId });
-      }, 500);
     }
+    setTimeout(() => {
+      bombs.delete(bombId);
+      io.to(GAME_ROOM).emit("bomb:remove", { bombId });
+    }, 500);
   }
 }

@@ -43,7 +43,14 @@ export interface ServerToClientEvents {
   "bomb:explode": (p: { bombId: string }) => void;   // tells all clients this bomb exploded
   "bomb:remove": (p: { bombId: string }) => void;    // tells clients to clean up after animation
   "tile:destroy": (p: { x: number; y: number }) => void; // tells clients to destroy a tile at x,y
+  "player:hit": (p: { id: string; by: {bombId: string; ownerId: string }; lives: number }) => void; // tells clients a player was hit by a bomb
+  "game:kill": (p: {killerId: string; killerSkin: string; victimId: string; victimSkin: string; isElimination: boolean /* true if final life */ }) => void; // tells clients a player killed another player, cause i wanna do a kill feed, also allows us to do stats later
+  "player:respawn": (p: { id: string; x: number; y: number; facing: Direction; lives: number }) => void; // tells clients a player has respawned
+  "player:eliminated": (p: { id: string }) => void; // tells clients a player has been eliminated
+  "game:winner": (p: { id: string; username: string; skin: Skin }) => void; // tells clients who won the game, not handled yet but adding it for convenience
 }
+
+
 
 export interface ClientToServerEvents {
   // from HEAD

@@ -13,3 +13,14 @@ export type Time = { // we need this to track time between frames for smooth mov
     dt: number;  // delta time since last frame in ms
     fixedStep: number; // fixed time step for physics updates in ms
 }
+
+export type killFeedEntry = {
+    id: string;
+    killerId: string;
+    killerSkin: string;
+    victimId: string;
+    victimSkin: string;
+    isElimination: boolean; // true if final life
+    at: number; // timestamp of the kill so we can auto-remove
+
+}

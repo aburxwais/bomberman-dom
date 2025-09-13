@@ -87,3 +87,9 @@ export function createExplosionLayer(): HTMLElement {
     return explosionLayer;
   }
   
+  export function createKillFeedLayer(): HTMLElement {
+    const killFeedLayer = document.createElement("div");
+    killFeedLayer.id = "killfeed";
+    killFeedLayer.className = "absolute top-2 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-1 pointer-events-none";
+    return killFeedLayer;
+  }
