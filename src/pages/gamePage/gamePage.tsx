@@ -7,8 +7,8 @@ import { Game, insertPlayer, patchPlayer } from "../../game/state";
 import { startLoop, fpsSignal } from "../../game/loop";
 import type { Player } from "../../game/player";
 import { getSprite, type Skin, preloadSprites } from "../../game/sprites";
-import { initInput, isDown } from "../../game/input";
-import { Direction } from "../../game/types";
+import { initInput } from "../../game/input";
+import { Direction, killFeedEntry } from "../../game/types";
 import { getSocket } from "../../lib/socket";
 import { loadChatHistory, rerenderChat } from "../../utils/chatUtils";
 import { ChatMsg } from "server/sockets/types";
@@ -19,6 +19,7 @@ import {
   createFpsElement,
   createBombLayer,
   createExplosionLayer,
+  createKillFeedLayer,
 } from "./layers";
 import { focusGame } from "./focus";
 import { Bomb } from "../../game/bomb";
@@ -35,6 +36,7 @@ const GamePage = () => {
   const chatInput = createSignal("");
   const isLoadingHistory = createSignal(true);
   const Chat = createSignal<ChatMsg[]>([]);
+  const killFeed = createSignal<killFeedEntry[]>([]);
 
   preloadSprites();
 
@@ -78,11 +80,40 @@ const GamePage = () => {
   const playerLayer = createPlayerLayer();
   const bombLayer = createBombLayer();
   const explosionLayer = createExplosionLayer();
+  const killFeedLayer = createKillFeedLayer();
   const fpsEl = createFpsElement();
 
-  root.append(floorLayer, solidLayer, playerLayer, bombLayer, explosionLayer);
+  root.append(
+    floorLayer,
+    solidLayer,
+    playerLayer,
+    bombLayer,
+    explosionLayer,
+    killFeedLayer
+  );
   gameShell.appendChild(root);
   gameShell.appendChild(fpsEl);
+
+killFeed.subscribe((entries) => {
+  killFeedLayer.innerHTML = "";
+  for (const e of entries) {
+    const killerSkinUrl = getSprite(e.killerSkin as Skin, Direction.Down) ?? "";
+    const victimSkinUrl = getSprite(e.victimSkin as Skin, Direction.Down) ?? "";
+
+    const el = (
+      <div className="bg-black/60 text-white px-3 py-1 rounded-lg flex items-center gap-2"
+           style="font-family: 'Space Nova', sans-serif; font-size: 14px; image-rendering: pixelated;">
+        <img src={killerSkinUrl} alt="Killer" className="w-8 h-8" />
+        <span className="text-gray-400">killed</span>
+        <img src={victimSkinUrl} alt="Victim" className="w-8 h-8" />
+        {e.isElimination && <span className="text-red-400 ml-2">(eliminated)</span>}
+      </div>
+    ) as HTMLElement;
+
+    killFeedLayer.appendChild(el);
+  }
+});
+
 
   const chatPanel = (
     <aside
@@ -248,11 +279,6 @@ const GamePage = () => {
         el.style.backgroundSize = "cover";
         el.style.backgroundPosition = "center";
         el.style.backgroundRepeat = "no-repeat";
-      } else if (b.state === bombState.Exploding) {
-        el.style.backgroundImage = "url('/sprites/explosion.png')";
-        el.style.backgroundSize = "cover";
-        el.style.backgroundPosition = "center";
-        el.style.backgroundRepeat = "no-repeat";
       }
       bombLayer.appendChild(el);
     }
@@ -324,9 +350,8 @@ const GamePage = () => {
           const tile = getTile(tx, ty);
           if (tile === 2 /* wall */) break; // don't render at all, stop propagation
 
-          if(tile === 1 /* destructible block */) {
+          if (tile === 1 /* destructible block */) {
             destroyTile(tx, ty); // destroy the block
-
           }
 
           // Always draw body first
@@ -354,7 +379,7 @@ const GamePage = () => {
     const tx = 1,
       ty = 1;
     const startPos = { x: tx * TILE_SIZE, y: ty * TILE_SIZE };
-    insertPlayer(createPlayer("p1", "defaultRed", startPos));
+    insertPlayer(createPlayer("p1", "bat", startPos));
     Game.set({ ...Game.get(), meId: "p1" });
   }
 
@@ -437,6 +462,38 @@ const GamePage = () => {
 
     const el = solidLayer.querySelector(`[data-tile="${x},${y}"]`); // this is the tile that should be removed, when creating the layer we added a tag to each tile for this reason
     if (el) el.remove();
+  });
+
+  socket.on(
+    "game:kill",
+    ({ killerId, killerSkin, victimId, victimSkin, isElimination }) => {
+      const entry: killFeedEntry = {
+        id: crypto.randomUUID(),
+        killerId,
+        killerSkin,
+        victimId,
+        victimSkin,
+        isElimination,
+        at: Date.now(),
+      };
+      killFeed.set([...killFeed.get(), entry]); // add to kill feed
+      setTimeout(() => {
+        killFeed.set(killFeed.get().filter((e) => e.id !== entry.id));
+      }, 5000);
+
+    
+    }
+  );
+
+  socket.on("player:respawn", ({ id, x, y, facing, lives }) => {
+    console.log("[client] player:respawn", { id, x, y, facing, lives });
+  
+    patchPlayer(id, {
+      position: { x, y },
+      velocity: { x: 0, y: 0 },
+      facing: toDir(facing ?? Direction.Down),
+      lives,
+    });
   });
 
   onWindow("beforeunload", () => {

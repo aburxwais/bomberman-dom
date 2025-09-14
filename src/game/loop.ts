@@ -26,7 +26,7 @@ let netAccumulator = 0;
 const NET_SEND_HZ = 60;
 
 // NEW: run animation timing
-const RUN_FRAME_DURATION = 400; // ms per frame
+const RUN_FRAME_DURATION = 350; // ms per frame
 
 export function startLoop() {
   if (Game.get().isRunning) return;
@@ -61,7 +61,7 @@ function loop(nowMs: number) {
     accumulator -= STEP;
     stepCount++;
   }
-  updateAnimations(dt); // NEW: update all players' animations
+  updateAnimations(dt); // update all players' animations
     frames++;
   if (nowMs - fpsLastTime>= 1000) {
     fpsSignal.set(frames);
@@ -132,10 +132,29 @@ function updateAnimations(dt: number) {
     if (moving) {
       player.animTime = (player.animTime || 0) + dt * 1000;
 
-      // Frame stepping
-      if (player.animTime >= RUN_FRAME_DURATION) {
+      /*
+      Variable frame timing:
+      Basically we have four frames for each running direction: f1, f2, f3, f4
+      f1 and f3 are the stride frames
+      f2 and f4 are the neutral frames
+      We want to spend more time on the stride frames (f1 and f3)
+      and less time on the neutral frames (f2 and f4)
+      This makes the running animation look more natural
+      So we define a RUN_FRAME_DURATION for the stride frames
+      and make the neutral frames last for a third of that time
+      This way, the animation spends more time on the impactful stride frames
+      and less time on the in-between neutral frames
+      */
+
+      const currentFrame = player.animFrame || 0;
+      const isNeutralFrame = currentFrame % 2 === 1; // f2 or f4
+      const frameDuration = isNeutralFrame
+        ? RUN_FRAME_DURATION / 3 // less time on neutral frames
+        : RUN_FRAME_DURATION; // more time on stride frames
+
+      if (player.animTime >= frameDuration) {
         player.animTime = 0;
-        player.animFrame = ((player.animFrame || 0) + 1) % 2; // two-frame walk cycle
+        player.animFrame = ((player.animFrame || 0) + 1) % 4; // two-frame walk cycle
       }
     } else {
       player.animTime = 0;

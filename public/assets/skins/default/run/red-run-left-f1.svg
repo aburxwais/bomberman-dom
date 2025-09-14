@@ -1,38 +1,32 @@
 <svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
   <defs>
     <path id="crew-body-left"
-      d="M16 12
-         Q16 8 20 8
-         H28
-         Q32 8 32 12
+      d="M13 12
+         Q13 8 17 8
+         H25
+         Q29 8 29 12
          V35
-         L32 40
-         H26
-         L24 35
-         L22 40
-         H16
-         L16 35
+         L29 39
+         H23
+         L21 35
+         L19 41
+         H13
+         L13 35
          Z"/>
     <clipPath id="clip-crew-left">
       <use href="#crew-body-left"/>
     </clipPath>
   </defs>
 
-  <!-- body -->
+  <g transform="skewX(3)">
   <use href="#crew-body-left" fill="#D32F2F"/>
-  <rect x="16" y="26" width="16" height="14" fill="#A61E1E" clip-path="url(#clip-crew-left)"/>
-
-  <!-- backpack -->
-  <rect x="31" y="16.5" width="6" height="12" rx="2" fill="#B71C1C" stroke="#0E0E0E" stroke-width="2"/>
-
-  <!-- visor -->
-  <rect x="14" y="15.5" width="12" height="8" rx="3" fill="#BFE9FF" stroke="#0E0E0E" stroke-width="2"/>
-  <rect x="17" y="16.5" width="5" height="2.2" fill="#E8F8FF" opacity="0.9"/>
-
-  <!-- feet neutral -->
-  <rect x="18" y="37" width="4" height="2" fill="#851919" clip-path="url(#clip-crew-left)"/>
-  <rect x="26" y="37" width="4" height="2" fill="#851919" clip-path="url(#clip-crew-left)"/>
-
-  <!-- outline -->
-  <use href="#crew-body-left" fill="none" stroke="#0E0E0E" stroke-width="3"/>
+  <rect x="13" y="26" width="16" height="15" fill="#A61E1E" clip-path="url(#clip-crew-left)"/>
+  <rect x="29.5" y="16.5" width="6" height="12" rx="2" fill="#B71C1C" stroke="#0E0E0E" stroke-width="2"/>
+  <rect x="11" y="15.5" width="12" height="8" rx="3" fill="#BFE9FF" stroke="#0E0E0E" stroke-width="2"/>
+  <rect x="15" y="16.5" width="5" height="2.2" fill="#E8F8FF" opacity="0.9"/>
+  <rect x="15.2" y="38" width="4.2" height="2" fill="#851919" clip-path="url(#clip-crew-left)"/>
+  <rect x="22.6" y="36" width="4.2" height="2" fill="#851919" clip-path="url(#clip-crew-left)"/>
+  <use href="#crew-body-left" fill="none" stroke="#0E0E0E" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="26" y="18" width="2" height="10" fill="#9A1A1A" opacity="0.35" clip-path="url(#clip-crew-left)"/>
+  </g>
 </svg>

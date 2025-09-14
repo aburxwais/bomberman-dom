@@ -16,12 +16,15 @@ export class ChatService {
     };
   }
 
+
+
   addMessage(from: string, text: string): ChatMsg {
     const msg = this.makeChat(from, text);
     this.history.push(msg);
     if (this.history.length > this.maxLength) {
       this.history.splice(0, this.history.length - this.maxLength);
     }
+
     return msg;
   }
 
