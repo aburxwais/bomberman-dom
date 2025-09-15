@@ -2,6 +2,7 @@ import { createSignal, onWindow, navigate } from "mini";
 import { getSocket } from "../../lib/socket";
 import ChatPanel from "../../components/chatPanel";
 import LobbyGameArea from "../../components/lobbyGameArea";
+import LobbyHowToPlay from "../../components/lobbyHowToPlay";
 
 const LobbyPage = () => {
   const Count = createSignal(1);
@@ -19,35 +20,35 @@ const LobbyPage = () => {
       </h1>
 
       <div className="flex flex-row items-center justify-center gap-6 h-full">
-        {/* Left section: Lobby info, timer, and game area */}
+        {/* Left section: Game instructions and lobby area */}
+        <LobbyHowToPlay />
+
+        {/* Center section: Player count and game area */}
         <div className="flex flex-col items-center justify-center gap-6 text-white">
           <div className="text-center">
-            <h2 className="text-2xl font-bold mb-2">Players in Lobby</h2>
+            <h2 className="text-2xl mb-2">Players in Lobby</h2>
             <div className="text-xl mb-4">
-              <b id="player-count">1</b> / 4
+              <span id="player-count">1</span> / 4
             </div>
           </div>
 
-          <div className="timer-container text-center w-150" style={{ display: (timerActive.get() || gameOngoing.get()) ? 'block' : 'none' }}>
+          <div className="timer-container text-center w-64" style={{ display: (timerActive.get() || gameOngoing.get()) ? 'block' : 'none' }}>
             {gameOngoing.get() ? (
               <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-2 rounded">
-                <div className="text-lg font-semibold">Game in Progress</div>
+                <div className="text-lg">Game in Progress</div>
                 <div className="text-base text-green-600">Players are currently in game</div>
               </div>
             ) : (
               <div className="bg-orange-100 border border-orange-400 text-orange-700 px-4 py-2 rounded">
-                <div className="text-lg font-semibold">Game starting in:</div>
-                <div className="text-3xl font-bold text-orange-600 timer-display">{timeLeft.get()}s</div>
+                <div className="text-lg">Game starting in:</div>
+                <div className="text-3xl text-orange-600 timer-display">{timeLeft.get()}s</div>
               </div>
             )}
           </div>
 
           {/* Game Area */}
           <div className="flex flex-col items-center gap-2">
-            <h3 className="text-lg font-semibold text-gray-300">Lobby Area</h3>
-            <div className="text-sm text-gray-400 text-center mb-2">
-              Move around while waiting! Use WASD or arrow keys.
-            </div>
+            <h3 className="text-lg text-gray-300">Practice Area</h3>
             {gameArea.container}
           </div>
         </div>
@@ -74,16 +75,16 @@ const LobbyPage = () => {
       if (shouldShow) {
         if (gameOngoing.get()) {
           timerContainer.innerHTML = `
-            <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-2 rounded">
-              <div class="text-lg font-semibold">Game in Progress</div>
+            <div class="bg-green-100 border border-green-400 text-green-700 py-2 rounded">
+              <div class="text-lg">Game in Progress</div>
               <div class="text-base text-green-600">Players are currently in game</div>
             </div>
           `;
         } else {
           timerContainer.innerHTML = `
-            <div class="bg-orange-100 border border-orange-400 text-orange-700 px-4 py-2 rounded">
-              <div class="text-lg font-semibold">Game starting in:</div>
-              <div class="text-3xl font-bold text-orange-600 timer-display">${timeLeft.get()}s</div>
+            <div class="bg-orange-100 border border-orange-400 text-orange-700 py-2 rounded">
+              <div class="text-lg">Game starting in:</div>
+              <div class="text-3xl text-orange-600 timer-display">${timeLeft.get()}s</div>
             </div>
           `;
         }

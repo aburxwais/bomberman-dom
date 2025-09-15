@@ -383,13 +383,19 @@ const LobbyGameArea = () => {
   
   // Game-like player update function for lobby
   function updateLobbyPlayer(player: LobbyPlayer, dt: number): Partial<LobbyPlayer> {
+    // Don't move player if chat input is focused
+    const chatInput = document.querySelector("#chat-input") as HTMLInputElement;
+    const isChatFocused = chatInput && document.activeElement === chatInput;
+    
     let ax = 0, ay = 0;
 
-    // Use local pressed set instead of game's isDown
-    if (pressed.has("ArrowLeft") || pressed.has("a"))  ax -= 1;
-    if (pressed.has("ArrowRight") || pressed.has("d")) ax += 1;
-    if (pressed.has("ArrowUp") || pressed.has("w"))    ay -= 1;
-    if (pressed.has("ArrowDown") || pressed.has("s"))  ay += 1;
+    // Only process movement input if chat is not focused
+    if (!isChatFocused) {
+      if (pressed.has("ArrowLeft") || pressed.has("a"))  ax -= 1;
+      if (pressed.has("ArrowRight") || pressed.has("d")) ax += 1;
+      if (pressed.has("ArrowUp") || pressed.has("w"))    ay -= 1;
+      if (pressed.has("ArrowDown") || pressed.has("s"))  ay += 1;
+    }
 
     if (ax !== 0 && ay !== 0) { // normalize diagonal
       const inv = 1 / Math.sqrt(2);
@@ -650,6 +656,12 @@ const LobbyGameArea = () => {
     if (!wasPressed && keyToAction[ke.key]) {
       actionPressed.add(ke.key);
       if (ke.key === " ") { // spacebar
+        // Don't place bombs or prevent default if chat input is focused
+        const chatInput = document.querySelector("#chat-input") as HTMLInputElement;
+        if (chatInput && document.activeElement === chatInput) {
+          return; // Let the space go through to the chat input
+        }
+        
         const now = Date.now();
         if (now - lastBombTime >= BOMB_COOLDOWN) {
           // Check if player already has a bomb before placing
@@ -672,28 +684,35 @@ const LobbyGameArea = () => {
     
     const direction = keyToFacing[ke.key];
     if (direction !== undefined) {
-      const inputPlayers = lobbyPlayers.get();
-      const me = inputPlayers[myId.get()];
-      if (me) {
-        me.facing = direction;
-        // Set velocity based on input
-        let vx = 0, vy = 0;
-        if (pressed.has('ArrowRight') || pressed.has('d')) vx += PLAYER_SPEED;
-        if (pressed.has('ArrowLeft') || pressed.has('a')) vx -= PLAYER_SPEED;
-        if (pressed.has('ArrowUp') || pressed.has('w')) vy -= PLAYER_SPEED;
-        if (pressed.has('ArrowDown') || pressed.has('s')) vy += PLAYER_SPEED;
+      // Check if chat input is focused
+      const chatInput = document.querySelector("#chat-input") as HTMLInputElement;
+      const isChatFocused = chatInput && document.activeElement === chatInput;
+      
+      // Only process movement actions if chat is not focused
+      if (!isChatFocused) {
+        const inputPlayers = lobbyPlayers.get();
+        const me = inputPlayers[myId.get()];
+        if (me) {
+          me.facing = direction;
+          // Set velocity based on input
+          let vx = 0, vy = 0;
+          if (pressed.has('ArrowRight') || pressed.has('d')) vx += PLAYER_SPEED;
+          if (pressed.has('ArrowLeft') || pressed.has('a')) vx -= PLAYER_SPEED;
+          if (pressed.has('ArrowUp') || pressed.has('w')) vy -= PLAYER_SPEED;
+          if (pressed.has('ArrowDown') || pressed.has('s')) vy += PLAYER_SPEED;
+          
+          me.velocity = { x: vx, y: vy };
+          lobbyPlayers.set({ ...inputPlayers });
         
-        me.velocity = { x: vx, y: vy };
-        lobbyPlayers.set({ ...inputPlayers });
-        
-        // Emit to server (convert to server coordinates)
-        socket.emit("lobby:player:move", {
-          id: me.id,
-          x: me.position.x,
-          y: me.position.y,
-          facing: direction,
-          velocity: { x: vx, y: vy }
-        });
+          // Emit to server (convert to server coordinates)
+          socket.emit("lobby:player:move", {
+            id: me.id,
+            x: me.position.x,
+            y: me.position.y,
+            facing: direction,
+            velocity: { x: vx, y: vy }
+          });
+        }
       }
       
       try {
