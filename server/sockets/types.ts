@@ -25,6 +25,14 @@ export interface ServerToClientEvents {
   "game:start": () => void;
   "game:end": () => void;
 
+  // Lobby game area events
+  "lobby:player:join": (p: { id: string; username: string; skin: Skin; x: number; y: number; facing: Direction }) => void;
+  "lobby:player:move": (p: { id: string; x: number; y: number; facing: Direction; velocity: { x: number; y: number } }) => void;
+  "lobby:player:leave": (p: { id: string }) => void;
+  "lobby:bomb:place": (p: { id: string; bombId: string; x: number; y: number; ownerId: string }) => void;
+  "lobby:bomb:explode": (p: { bombId: string }) => void;
+  "lobby:bomb:remove": (p: { bombId: string }) => void;
+
   // from HEAD
   "chat": (p: ChatMsg) => void;
 
@@ -68,6 +76,10 @@ export interface ClientToServerEvents {
   }) => void;
   "player:placeBomb": (p: { id: string; bombId: string; x: number; y: number }) => void;
   
+  // Lobby game area client events
+  "lobby:request:spawn": () => void;
+  "lobby:player:move": (p: { id: string; x: number; y: number; facing: Direction; velocity: { x: number; y: number } }) => void;
+  "lobby:bomb:place": (p: { id: string; bombId: string; x: number; y: number }) => void;
 
 }
 
