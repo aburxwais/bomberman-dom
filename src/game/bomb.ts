@@ -55,6 +55,7 @@ export function explodeBomb(
   gamePlayers: Map<
     string,
     {
+      username: string;
       skin: string;
       x: number;
       y: number;
@@ -253,7 +254,7 @@ export function explodeBomb(
     console.log(`[explodeBomb] Winner: ${winnerId}`);
     io.to(GAME_ROOM).emit("game:winner", {
       id: winnerId,
-      username: "Player", // TODO: pass real username
+      username: winner.username, // TODO: pass real username
       skin: winner.skin as "defaultRed" | "rick" | "bat" | "viking",
     });
   } else if (gamePlayers.size === 0) {

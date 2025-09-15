@@ -496,6 +496,10 @@ killFeed.subscribe((entries) => {
     });
   });
 
+  socket.on("game:winner", ({ id, username, skin }) => {
+    alert(`${username} has won the game!`);
+  })
+
   onWindow("beforeunload", () => {
     if (socket.connected) {
       socket.disconnect();

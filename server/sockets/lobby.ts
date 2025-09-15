@@ -31,6 +31,7 @@ export function registerLobby(io: TypedSocketServer) {
   const gamePlayers = new Map<
     string,
     {
+      username: string;
       skin: Skin;
       x: number;
       y: number;
@@ -116,6 +117,7 @@ export function registerLobby(io: TypedSocketServer) {
 
           // added lives, spawn point, and skin management
           gamePlayers.set(s.id, {
+            username: s.data.username || "Player",
             skin,
             lives: 3,
             x: pos.x,
