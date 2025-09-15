@@ -10,8 +10,7 @@ import { getSprite, type Skin, preloadSprites } from "../../game/sprites";
 import { initInput } from "../../game/input";
 import { Direction, killFeedEntry } from "../../game/types";
 import { getSocket } from "../../lib/socket";
-import { loadChatHistory, rerenderChat } from "../../utils/chatUtils";
-import { ChatMsg } from "server/sockets/types";
+import ChatPanel from "../../components/chatPanel";
 import {
   createFloorLayer,
   createSolidLayer,
@@ -33,9 +32,6 @@ function toDir(val: number | Direction): Direction {
 const GamePage = () => {
   const socket = getSocket();
 
-  const chatInput = createSignal("");
-  const isLoadingHistory = createSignal(true);
-  const Chat = createSignal<ChatMsg[]>([]);
   const killFeed = createSignal<killFeedEntry[]>([]);
 
   preloadSprites();
@@ -115,76 +111,13 @@ killFeed.subscribe((entries) => {
 });
 
 
-  const chatPanel = (
-    <aside
-      className="flex flex-col font-mono text-white bg-gray-900/70 border border-gray-700 justify-between rounded-lg w-[320px]"
-      style={{ height: `${ROWS * TILE_SIZE}px` }}
-    >
-      <div
-        id="chat-list"
-        className="rounded p-3 custom-scrollbar mb-3 h-full overflow-auto"
-      >
-        <div className="text-center text-gray-500 py-4">
-          Loading chat history...
-        </div>
-      </div>
-
-      <form
-        className="flex justify-center gap-2 p-2"
-        onSubmit={(e: SubmitEvent) => {
-          e.preventDefault();
-          focusGame();
-          const text = chatInput.get().trim();
-          if (!text || !socket.connected) return;
-          socket.emit("chat", text);
-          chatInput.set("");
-          const inputEl = document.getElementById(
-            "chat-input"
-          ) as HTMLInputElement | null;
-          if (inputEl) inputEl.value = "";
-        }}
-      >
-        <input
-          id="chat-input"
-          className="flex-1 border border-gray-400 rounded-2xl outline-none px-2 py-1 text-sm h-8"
-          placeholder="Chat here..."
-          autoComplete="off"
-          value={chatInput.get()}
-          onInput={(e) => chatInput.set((e.target as HTMLInputElement).value)}
-        />
-        <button
-          id="send-button"
-          className="border border-gray-400 text-xs hover:cursor-pointer hover:bg-gray-800 transition-all rounded-2xl px-3 py-1 disabled:opacity-50"
-          style={"font-family: 'Space Nova';"}
-          type="submit"
-        >
-          Send
-        </button>
-      </form>
-    </aside>
-  ) as HTMLElement;
+  const chatPanel = ChatPanel({ 
+    height: `${ROWS * TILE_SIZE}px`, 
+    width: "320px",
+    onSubmit: () => focusGame()
+  });
 
   contentRow.append(gameShell, chatPanel);
-
-  Chat.subscribe(() => {
-    rerenderChat({
-      host: chatPanel.querySelector("#chat-list") as HTMLElement,
-      chat: Chat,
-      isLoadingHistory,
-    });
-  });
-
-  isLoadingHistory.subscribe(() => {
-    rerenderChat({
-      host: chatPanel.querySelector("#chat-list") as HTMLElement,
-      chat: Chat,
-      isLoadingHistory,
-    });
-  });
-
-  socket.on("chat", (m: ChatMsg) => {
-    Chat.set([...Chat.get(), m]);
-  });
 
   container.appendChild(contentRow);
 
@@ -508,12 +441,6 @@ killFeed.subscribe((entries) => {
 
   initInput(container);
   startLoop();
-  loadChatHistory({ isLoadingHistory, Chat });
-  rerenderChat({
-    host: chatPanel.querySelector("#chat-list") as HTMLElement,
-    chat: Chat,
-    isLoadingHistory,
-  });
 
   return container;
 };
