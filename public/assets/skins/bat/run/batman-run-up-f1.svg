@@ -1,23 +1,44 @@
 <svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
   <defs>
-    <path id="bat-up" d="M16 12 Q16 8 24 8 Q32 8 32 12 V35 L32 40 H28 L26 35 L22 35 L20 40 H16 L16 35 Z"/>
-    <clipPath id="clip-bat-up"><use href="#bat-up"/></clipPath>
+    <path id="crew-body-up"
+      d="M16 12
+         Q16 8 24 8
+         Q32 8 32 12
+         V35
+         L32 39
+         H28
+         L26 35
+         L22 35
+         L20 41
+         H16
+         L16 35
+         Z"/>
+    <clipPath id="clip-crew-up">
+      <use href="#crew-body-up"/>
+    </clipPath>
   </defs>
-  <!-- ears -->
-  <path d="M20 12 L21.5 6 L23 12 Z" fill="#0E0E0E" stroke="#0E0E0E" stroke-width="2"/>
-  <path d="M25 12 L26.5 6 L28 12 Z" fill="#0E0E0E" stroke="#0E0E0E" stroke-width="2"/>
-  <!-- suit -->
-  <use href="#bat-up" fill="#424242"/>
-  <rect x="16" y="25" width="16" height="2" fill="#FFC107" clip-path="url(#clip-bat-up)"/>
-  <rect x="16" y="26" width="16" height="14" fill="#2E2E2E" clip-path="url(#clip-bat-up)"/>
-  <!-- backpack -->
+
+  <!-- Bat ears (two centered spikes) -->
+  <path d="M22 10 L23.5 5 L25 10 Z" fill="#0E0E0E" stroke="#0E0E0E" stroke-width="2"/>
+  <path d="M26 10 L27.5 5 L29 10 Z" fill="#0E0E0E" stroke="#0E0E0E" stroke-width="2"/>
+
+  <!-- Suit -->
+  <use href="#crew-body-up" fill="#424242"/>
+  
+  <!-- Body shading (back view details) -->
+  <path d="M16 30 H32 V38 H16 Z" fill="#2E2E2E" opacity="0.95" clip-path="url(#clip-crew-up)"/>
+  <path d="M18 32 H30 V36 H18 Z" fill="#1F1F1F" opacity="0.95" clip-path="url(#clip-crew-up)"/>
+  <rect x="23.2" y="31" width="1.6" height="6" rx="0.8" fill="#0E0E0E" opacity="0.9" clip-path="url(#clip-crew-up)"/>
+  <rect x="18.5" y="30.5" width="4" height="1.5" fill="#5A5A5A" opacity="0.55" clip-path="url(#clip-crew-up)"/>
+  <rect x="25.5" y="30.5" width="4" height="1.5" fill="#5A5A5A" opacity="0.55" clip-path="url(#clip-crew-up)"/>
+  
+  <!-- Cape/Backpack (larger for back view) -->
   <rect x="18" y="16" width="12" height="12.5" rx="3" fill="#1A1A1A" stroke="#0E0E0E" stroke-width="2"/>
-  <!-- butt shading -->
-  <path d="M16 30 Q24 38 32 30 V38 H16 Z" fill="#2E2E2E" clip-path="url(#clip-bat-up)"/>
-  <path d="M18 32 Q24 40 30 32 V37 H18 Z" fill="#1F1F1F" clip-path="url(#clip-bat-up)"/>
-  <rect x="23" y="31" width="2" height="6.5" rx="1" fill="#141414" clip-path="url(#clip-bat-up)"/>
-  <!-- feet neutral -->
-  <rect x="18.5" y="37" width="4" height="2" fill="#1F1F1F" clip-path="url(#clip-bat-up)"/>
-  <rect x="25.5" y="37" width="4" height="2" fill="#1F1F1F" clip-path="url(#clip-bat-up)"/>
-  <use href="#bat-up" fill="none" stroke="#0E0E0E" stroke-width="3"/>
+  
+  <!-- Feet (inside outline) -->
+  <rect x="18.2" y="36" width="4.2" height="2" fill="#1F1F1F" clip-path="url(#clip-crew-up)"/>
+  <rect x="25.6" y="38" width="4.2" height="2" fill="#1F1F1F" clip-path="url(#clip-crew-up)"/>
+
+  <!-- Outline -->
+  <use href="#crew-body-up" fill="none" stroke="#0E0E0E" stroke-width="3" stroke-linejoin="round"/>
 </svg>

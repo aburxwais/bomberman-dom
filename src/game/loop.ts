@@ -26,7 +26,7 @@ let netAccumulator = 0;
 const NET_SEND_HZ = 60;
 
 // NEW: run animation timing
-const RUN_FRAME_DURATION = 350; // ms per frame
+const RUN_FRAME_DURATION = 420; // ms per frame
 
 export function startLoop() {
   if (Game.get().isRunning) return;

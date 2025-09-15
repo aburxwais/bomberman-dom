@@ -132,7 +132,6 @@ export function explodeBomb(
 
           player.invulnerableUntil = Date.now() + 3000;
 
-          console.log(`[explodeBomb] Respawning player ${playerID} at`, spawn);
 
           io.to(GAME_ROOM).emit("player:respawn", {
             id: playerID,

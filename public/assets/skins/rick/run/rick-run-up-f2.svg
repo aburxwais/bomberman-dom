@@ -1,47 +1,46 @@
 <svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
-  <g transform="skewX(-4)">
-    <defs>
-      <path id="crew-body-up"
-        d="M16 12
-           Q16 8 24 8
-           Q32 8 32 12
-           V35
-           L32 40
-           H28
-           L26 35
-           L22 35
-           L20 40
-           H16
-           L16 35
-           Z"/>
-      <clipPath id="clip-crew-up">
-        <use href="#crew-body-up"/>
-      </clipPath>
-    </defs>
+  <defs>
+    <path id="crew-body-up"
+      d="M16 12
+         Q16 8 24 8
+         Q32 8 32 12
+         V35
+         L32 40
+         H28
+         L26 35
+         L22 35
+         L20 40
+         H16
+         L16 35
+         Z"/>
+    <clipPath id="clip-crew-up">
+      <use href="#crew-body-up"/>
+    </clipPath>
+  </defs>
 
-    <!-- RICK HAIR -->
-    <path d="M21 12 L23 5 L25 12 Z" fill="#9ED0D0" stroke="#0E0E0E" stroke-width="2"/>
-    <path d="M23 12 L25 4 L27 12 Z" fill="#9ED0D0" stroke="#0E0E0E" stroke-width="2"/>
-    <path d="M25 12 L27 5 L29 12 Z" fill="#9ED0D0" stroke="#0E0E0E" stroke-width="2"/>
+  <!-- Rick Hair (3 centered spikes) -->
+  <path d="M21 12 L23 5 L25 12 Z" fill="#9ED0D0" stroke="#0E0E0E" stroke-width="2"/>
+  <path d="M23 12 L25 4 L27 12 Z" fill="#9ED0D0" stroke="#0E0E0E" stroke-width="2"/>
+  <path d="M25 12 L27 5 L29 12 Z" fill="#9ED0D0" stroke="#0E0E0E" stroke-width="2"/>
 
-    <!-- COAT -->
-    <use href="#crew-body-up" fill="#F5F5F5"/>
-    <rect x="16" y="28" width="16" height="12" fill="#E0E0E0" clip-path="url(#clip-crew-up)"/>
+  <!-- Coat (white) -->
+  <use href="#crew-body-up" fill="#F5F5F5"/>
+  <!-- Lower coat shading -->
+  <rect x="16" y="26" width="16" height="14" fill="#E0E0E0" clip-path="url(#clip-crew-up)"/>
 
-    <!-- BACKPACK -->
-    <rect x="18" y="16" width="12" height="12" rx="3"
-          fill="#CFD8DC" stroke="#0E0E0E" stroke-width="2"/>
+  <!-- Backpack (gray) -->
+  <rect x="18" y="16" width="12" height="12.5" rx="3"
+        fill="#CFD8DC" stroke="#0E0E0E" stroke-width="2"/>
 
-    <!-- BUTT shading -->
-    <path d="M16 30 H32 V38 H16 Z" fill="#E0E0E0" clip-path="url(#clip-crew-up)"/>
-    <path d="M18 32 H30 V36 H18 Z" fill="#BDBDBD" clip-path="url(#clip-crew-up)"/>
-    <rect x="23.5" y="31" width="1.5" height="6" rx="0.7" fill="#9E9E9E" clip-path="url(#clip-crew-up)"/>
+  <!-- Butt shading (exaggerated but still coat-colored) -->
+  <path d="M16 30 Q24 38 32 30 V38 H16 Z" fill="#E0E0E0" clip-path="url(#clip-crew-up)"/>
+  <path d="M18 32 Q24 40 30 32 V37 H18 Z" fill="#BDBDBD" clip-path="url(#clip-crew-up)"/>
+  <rect x="23" y="31" width="2" height="6.5" rx="1" fill="#9E9E9E" opacity="0.9" clip-path="url(#clip-crew-up)"/>
 
-    <!-- FEET staggered -->
-    <rect x="17.5" y="36" width="4" height="2" fill="#9E9E9E" clip-path="url(#clip-crew-up)"/>
-    <rect x="26.5" y="37" width="4" height="2" fill="#9E9E9E" clip-path="url(#clip-crew-up)"/>
+  <!-- Feet (gray shoes) -->
+  <rect x="18.2" y="37" width="4.2" height="2" fill="#9E9E9E" clip-path="url(#clip-crew-up)"/>
+  <rect x="25.6" y="37" width="4.2" height="2" fill="#9E9E9E" clip-path="url(#clip-crew-up)"/>
 
-    <!-- OUTLINE -->
-    <use href="#crew-body-up" fill="none" stroke="#0E0E0E" stroke-width="3"/>
-  </g>
+  <!-- Outline -->
+  <use href="#crew-body-up" fill="none" stroke="#0E0E0E" stroke-width="3" stroke-linejoin="round"/>
 </svg>

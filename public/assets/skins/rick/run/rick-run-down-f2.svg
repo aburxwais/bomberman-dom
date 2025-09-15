@@ -1,52 +1,51 @@
 <svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
-  <g transform="skewX(-4)">
-    <defs>
-      <path id="crew-body-down"
-        d="M16 12
-           Q16 8 24 8
-           Q32 8 32 12
-           V35
-           L32 40
-           H28
-           L26 35
-           L22 35
-           L20 40
-           H16
-           L16 35
-           Z"/>
-      <clipPath id="clip-crew-down">
-        <use href="#crew-body-down"/>
-      </clipPath>
-    </defs>
+  <defs>
+    <path id="crew-body-down"
+      d="M16 12
+         Q16 8 24 8
+         Q32 8 32 12
+         V35
+         L32 41
+         H28
+         L26 35
+         L22 35
+         L20 39
+         H16
+         L16 35
+         Z"/>
+    <clipPath id="clip-crew-down">
+      <use href="#crew-body-down"/>
+    </clipPath>
+  </defs>
 
-    <!-- RICK HAIR -->
-    <path d="M20 11 L22 4 L24 11 Z" fill="#9ED0D0" stroke="#0E0E0E" stroke-width="2"/>
-    <path d="M23 11 L25 3 L27 11 Z" fill="#9ED0D0" stroke="#0E0E0E" stroke-width="2"/>
-    <path d="M26 11 L28 4 L30 11 Z" fill="#9ED0D0" stroke="#0E0E0E" stroke-width="2"/>
+  <!-- RICK HAIR (three centered spikes only) -->
+  <path d="M20 11 L22 4 L24 11 Z" fill="#9ED0D0" stroke="#0E0E0E" stroke-width="2"/>
+  <path d="M23 11 L25 3 L27 11 Z" fill="#9ED0D0" stroke="#0E0E0E" stroke-width="2"/>
+  <path d="M26 11 L28 4 L30 11 Z" fill="#9ED0D0" stroke="#0E0E0E" stroke-width="2"/>
 
-    <!-- COAT -->
-    <use href="#crew-body-down" fill="#F5F5F5"/>
-    <rect x="16" y="26" width="16" height="14" fill="#E0E0E0" clip-path="url(#clip-crew-down)"/>
+  <!-- Coat -->
+  <use href="#crew-body-down" fill="#F5F5F5"/>
+  <rect x="16" y="26" width="16" height="15" fill="#E0E0E0" clip-path="url(#clip-crew-down)"/>
 
-    <!-- BACKPACK edge -->
-    <rect x="12" y="17" width="3.5" height="10.5" rx="1.8" fill="#CFD8DC" stroke="#0E0E0E" stroke-width="2"/>
+  <!-- Backpack edge -->
+  <rect x="12" y="17" width="3.5" height="10.5" rx="1.8"
+        fill="#CFD8DC" stroke="#0E0E0E" stroke-width="2"/>
 
-    <!-- FACE -->
-    <rect x="18" y="15.5" width="12" height="8" rx="3"
-          fill="#F7D7C4" stroke="#0E0E0E" stroke-width="2"/>
-    <rect x="20" y="16" width="8" height="1.4" fill="#2E2E2E"/>
-    <rect x="21" y="18.4" width="3" height="3" fill="#FFFFFF" stroke="#0E0E0E" stroke-width="0.8"/>
-    <rect x="25" y="18.4" width="3" height="3" fill="#FFFFFF" stroke="#0E0E0E" stroke-width="0.8"/>
-    <rect x="22" y="19.5" width="1" height="1" fill="#0E0E0E"/>
-    <rect x="26" y="19.5" width="1" height="1" fill="#0E0E0E"/>
-    <rect x="23" y="22" width="3" height="1.2" fill="#3A3A3A"/>
-    <rect x="26" y="22" width="1" height="3" fill="#8BC34A"/>
+  <!-- Face (visor as Rick) -->
+  <rect x="18" y="15.5" width="12" height="8" rx="3"
+        fill="#F7D7C4" stroke="#0E0E0E" stroke-width="2"/>
+  <rect x="20" y="16" width="8" height="1.4" fill="#2E2E2E"/>
+  <rect x="21" y="18.4" width="3" height="3" fill="#FFFFFF" stroke="#0E0E0E" stroke-width="0.8"/>
+  <rect x="25" y="18.4" width="3" height="3" fill="#FFFFFF" stroke="#0E0E0E" stroke-width="0.8"/>
+  <rect x="22" y="19.5" width="1" height="1" fill="#0E0E0E"/>
+  <rect x="26" y="19.5" width="1" height="1" fill="#0E0E0E"/>
+  <rect x="23" y="22" width="3" height="1.2" fill="#3A3A3A"/>
+  <rect x="26" y="22" width="1" height="3" fill="#8BC34A"/>
 
-    <!-- FEET staggered -->
-    <rect x="17.5" y="36" width="4.2" height="2" fill="#9E9E9E" clip-path="url(#clip-crew-down)"/>
-    <rect x="26.5" y="37" width="4.2" height="2" fill="#9E9E9E" clip-path="url(#clip-crew-down)"/>
+  <!-- Feet (inside outline) -->
+  <rect x="18.2" y="38" width="4.2" height="2" fill="#9E9E9E" clip-path="url(#clip-crew-down)"/>
+  <rect x="25.6" y="36" width="4.2" height="2" fill="#9E9E9E" clip-path="url(#clip-crew-down)"/>
 
-    <!-- OUTLINE -->
-    <use href="#crew-body-down" fill="none" stroke="#0E0E0E" stroke-width="3"/>
-  </g>
+  <!-- Outline -->
+  <use href="#crew-body-down" fill="none" stroke="#0E0E0E" stroke-width="3" stroke-linejoin="round"/>
 </svg>
