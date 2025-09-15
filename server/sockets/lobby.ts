@@ -165,12 +165,10 @@ export function registerLobby(io: TypedSocketServer) {
           let skin: Skin;
           const lobbyPlayer = lobbyPlayers.get(s.id);
           if (lobbyPlayer) {
-            skin = lobbyPlayer.skin; // Keep lobby skin
-            // Remove from lobby players since they're now in game
+            skin = lobbyPlayer.skin;
             lobbyPlayers.delete(s.id);
             usedLobbySkins.delete(lobbyPlayer.skin);
           } else {
-            // Fallback for players who weren't in lobby game area
             const usedGameSkins = new Set(Array.from(gamePlayers.values()).map(p => p.skin));
             skin = assignSkins(1, usedGameSkins)[0];
           }
@@ -282,11 +280,25 @@ export function registerLobby(io: TypedSocketServer) {
       position: addResult.position ?? undefined,
     });
 
-    // Spawn lobby player if they're active (not waiting)
+    // Handle lobby player spawning for active players
     if (addResult.status === "active") {
-      const spawnData = spawnLobbyPlayer(socket.id, socket.data.username);
+      let spawnData;
+      const wasAlreadySpawned = lobbyPlayers.has(socket.id);
       
-      // Send existing lobby players to the new player FIRST
+      if (!wasAlreadySpawned) {
+        // Player not yet spawned, create spawn data
+        spawnData = spawnLobbyPlayer(socket.id, socket.data.username);
+      } else {
+        // Player already spawned (likely from promotion), get existing data
+        const existingPlayer = lobbyPlayers.get(socket.id);
+        spawnData = {
+          x: existingPlayer!.x,
+          y: existingPlayer!.y,
+          skin: existingPlayer!.skin
+        };
+      }
+      
+      // Send existing lobby players to the player FIRST
       for (const [playerId, player] of lobbyPlayers) {
         if (playerId !== socket.id) {
           socket.emit("lobby:player:join", {
@@ -300,7 +312,7 @@ export function registerLobby(io: TypedSocketServer) {
         }
       }
 
-      // Send the new player's own data to themselves so they can see themselves immediately
+      // Send the player's own data to themselves so they can see themselves immediately
       socket.emit("lobby:player:join", {
         id: socket.id,
         username: socket.data.username,
@@ -310,15 +322,16 @@ export function registerLobby(io: TypedSocketServer) {
         facing: Direction.Down,
       });
       
-      // THEN notify all other lobby players about the new player
-      socket.to(LOBBY_ROOM).emit("lobby:player:join", {
-        id: socket.id,
-        username: socket.data.username,
-        skin: spawnData.skin,
-        x: spawnData.x,
-        y: spawnData.y,
-        facing: Direction.Down,
-      });
+      if (!wasAlreadySpawned) {
+        socket.to(LOBBY_ROOM).emit("lobby:player:join", {
+          id: socket.id,     
+          username: socket.data.username,
+          skin: spawnData.skin,
+          x: spawnData.x,
+          y: spawnData.y,
+          facing: Direction.Down,
+        });
+      }
     }
 
     attachSocket(socket.data.username, socket.id);
@@ -477,6 +490,46 @@ export function registerLobby(io: TypedSocketServer) {
         if (endResult.promotedPlayers?.length) {
           endResult.promotedPlayers.forEach((playerId) => {
             io.to(playerId).emit("lobby:promoted");
+            
+            // Spawn the promoted player in lobby game area
+            const promotedSocket = Array.from(io.sockets.sockets.values()).find(s => s.id === playerId);
+            if (promotedSocket && promotedSocket.data.username && !lobbyPlayers.has(playerId)) {
+              const spawnData = spawnLobbyPlayer(playerId, promotedSocket.data.username);
+              
+              // Send existing lobby players to the promoted player
+              for (const [existingPlayerId, player] of lobbyPlayers) {
+                if (existingPlayerId !== playerId) {
+                  promotedSocket.emit("lobby:player:join", {
+                    id: player.id,
+                    username: player.username,
+                    skin: player.skin,
+                    x: player.x,
+                    y: player.y,
+                    facing: player.facing,
+                  });
+                }
+              }
+
+              // Send the promoted player's data to themselves
+              promotedSocket.emit("lobby:player:join", {
+                id: playerId,
+                username: promotedSocket.data.username,
+                skin: spawnData.skin,
+                x: spawnData.x,
+                y: spawnData.y,
+                facing: Direction.Down,
+              });
+              
+              // Notify all other lobby players about the promoted player
+              promotedSocket.to(LOBBY_ROOM).emit("lobby:player:join", {
+                id: playerId,
+                username: promotedSocket.data.username,
+                skin: spawnData.skin,
+                x: spawnData.x,
+                y: spawnData.y,
+                facing: Direction.Down,
+              });
+            }
           });
         }
       }
