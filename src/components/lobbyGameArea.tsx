@@ -1,10 +1,12 @@
-import { createSignal, effect, on, initEvents } from "mini";
+import { createSignal, on, initEvents } from "mini";
 import { PLAYER_SIZE, PLAYER_SPEED, STEP } from "../game/constants";
 import { textures, bombTextures, explosionTextures } from "../game/textures";
 import { Direction } from "../game/types";
 import { getSprite, type Skin } from "../game/sprites";
 import { getSocket } from "../lib/socket";
-import { createBomb, Bomb, bombState } from "../game/bomb";
+import { bombState } from "../game/bomb";
+// Using lobby's local input system instead of game's input
+import type { Vec2 } from "../game/types";
 
 // SHARED LOBBY MAP - same for all players
 const LOBBY_COLS = 12;
@@ -24,7 +26,7 @@ const SHARED_LOBBY_MAP = [
 ];
 
 // Create a mutable copy for tile destruction
-let LOBBY_MAP_STATE: number[][] = SHARED_LOBBY_MAP.map(row => [...row]);
+const LOBBY_MAP_STATE: number[][] = SHARED_LOBBY_MAP.map(row => [...row]);
 
 function getLobbyTile(x: number, y: number): number {
   if (x < 0 || y < 0 || x >= LOBBY_COLS || y >= LOBBY_ROWS) return 2; // wall
@@ -121,8 +123,8 @@ const LobbyGameArea = () => {
       style={{
         width: `${LOBBY_WIDTH}px`,
         height: `${LOBBY_HEIGHT}px`,
+        outline: 'none',
       }}
-      tabIndex={0}
       id="lobby-game-area"
     />
   ) as HTMLElement;
@@ -177,7 +179,7 @@ const LobbyGameArea = () => {
         el.style.top = `${y * LOBBY_TILE_SIZE}px`;
         el.style.width = `${LOBBY_TILE_SIZE}px`;
         el.style.height = `${LOBBY_TILE_SIZE}px`;
-        el.style.backgroundImage = `url(${textures[t]})`;
+        el.style.backgroundImage = `url(${textures[t as keyof typeof textures]})`;
         el.style.backgroundSize = "100% 100%";
         el.style.imageRendering = "pixelated";
         el.dataset.tileX = x.toString();
@@ -230,41 +232,191 @@ const LobbyGameArea = () => {
     return holder;
   }
 
-  // Simple collision detection for lobby
-  function canMoveTo(x: number, y: number): boolean {
-    // Bounds check
-    if (x < 0 || y < 0 || x + LOBBY_PLAYER_SIZE > LOBBY_WIDTH || y + LOBBY_PLAYER_SIZE > LOBBY_HEIGHT) {
-      return false;
+
+  // Lobby collision system (adapted from game's collision.ts)
+  const LOBBY_HITBOX = Math.floor(LOBBY_TILE_SIZE * 0.7);
+  const LOBBY_HALF = LOBBY_HITBOX / 2;
+  
+  const lobbyPxToTile = (px: number) => Math.floor(px / LOBBY_TILE_SIZE);
+  const lobbyTileLeft = (tx: number) => tx * LOBBY_TILE_SIZE;
+  const lobbyTileRight = (tx: number) => (tx + 1) * LOBBY_TILE_SIZE;
+  const lobbyTileTop = (ty: number) => ty * LOBBY_TILE_SIZE;
+  const lobbyTileBot = (ty: number) => (ty + 1) * LOBBY_TILE_SIZE;
+  
+  const LOBBY_MIN_CX = LOBBY_HALF;
+  const LOBBY_MAX_CX = LOBBY_COLS * LOBBY_TILE_SIZE - LOBBY_HALF;
+  const LOBBY_MIN_CY = LOBBY_HALF;
+  const LOBBY_MAX_CY = LOBBY_ROWS * LOBBY_TILE_SIZE - LOBBY_HALF;
+  
+  function clamp(val: number, lo: number, hi: number) {
+    return Math.max(lo, Math.min(hi, val));
+  }
+  
+  function resolveLobbyGridCollisions(posTL: Vec2, vx: number, vy: number, dt: number): Vec2 {
+    if (vx === 0 && vy === 0) {
+      return { x: posTL.x, y: posTL.y };
     }
 
-    // Check tile collision at player center
-    const centerX = x + LOBBY_PLAYER_SIZE / 2;
-    const centerY = y + LOBBY_PLAYER_SIZE / 2;
-    const tileX = Math.floor(centerX / LOBBY_TILE_SIZE);
-    const tileY = Math.floor(centerY / LOBBY_TILE_SIZE);
+    // Convert to center space
+    let cx = posTL.x + LOBBY_TILE_SIZE / 2;
+    let cy = posTL.y + LOBBY_TILE_SIZE / 2;
 
-    return !isLobbySolid(tileX, tileY);
-  }
+    const dx = vx * dt;
+    const dy = vy * dt;
 
-  // Update player position
-  function updatePlayerPosition(player: LobbyPlayer, deltaTime: number) {
-    let newX = player.position.x + player.velocity.x * deltaTime;
-    let newY = player.position.y + player.velocity.y * deltaTime;
+    // X axis collision
+    if (dx !== 0) {
+      const nx = cx + dx;
+      const top = cy - LOBBY_HALF;
+      const bot = cy + LOBBY_HALF;
+      const minTy = lobbyPxToTile(top);
+      const maxTy = lobbyPxToTile(Math.max(top, bot - 1));
 
-    // Try to move in both directions
-    if (canMoveTo(newX, newY)) {
-      player.position.x = newX;
-      player.position.y = newY;
-    } else {
-      // Try horizontal movement only
-      if (canMoveTo(newX, player.position.y)) {
-        player.position.x = newX;
-      } 
-      // Try vertical movement only
-      if (canMoveTo(player.position.x, newY)) {
-        player.position.y = newY;
+      if (dx > 0) {
+        // moving right
+        const right = nx + LOBBY_HALF;
+        const tx = lobbyPxToTile(right);
+        
+        if (tx >= LOBBY_COLS) {
+          cx = LOBBY_MAX_CX;
+        } else {
+          let hasCollision = false;
+          for (let ty = minTy; ty <= maxTy && ty < LOBBY_ROWS; ty++) {
+            if (ty >= 0 && isLobbySolid(tx, ty)) {
+              hasCollision = true;
+              break;
+            }
+          }
+          
+          if (hasCollision) {
+            cx = lobbyTileLeft(tx) - LOBBY_HALF - 1;
+          } else {
+            cx = clamp(nx, LOBBY_MIN_CX, LOBBY_MAX_CX);
+          }
+        }
+      } else {
+        // moving left
+        const left = nx - LOBBY_HALF;
+        const tx = lobbyPxToTile(left);
+        
+        if (tx < 0) {
+          cx = LOBBY_MIN_CX;
+        } else {
+          let hasCollision = false;
+          for (let ty = minTy; ty <= maxTy && ty < LOBBY_ROWS; ty++) {
+            if (ty >= 0 && isLobbySolid(tx, ty)) {
+              hasCollision = true;
+              break;
+            }
+          }
+          
+          if (hasCollision) {
+            cx = lobbyTileRight(tx) + LOBBY_HALF + 1;
+          } else {
+            cx = clamp(nx, LOBBY_MIN_CX, LOBBY_MAX_CX);
+          }
+        }
       }
     }
+
+    // Y axis collision
+    if (dy !== 0) {
+      const ny = cy + dy;
+      const left = cx - LOBBY_HALF;
+      const right = cx + LOBBY_HALF;
+      const minTx = lobbyPxToTile(left);
+      const maxTx = lobbyPxToTile(Math.max(left, right - 1));
+
+      if (dy > 0) {
+        // moving down
+        const bottom = ny + LOBBY_HALF;
+        const ty = lobbyPxToTile(bottom);
+        
+        if (ty >= LOBBY_ROWS) {
+          cy = LOBBY_MAX_CY;
+        } else {
+          let hasCollision = false;
+          for (let tx = minTx; tx <= maxTx && tx < LOBBY_COLS; tx++) {
+            if (tx >= 0 && isLobbySolid(tx, ty)) {
+              hasCollision = true;
+              break;
+            }
+          }
+          
+          if (hasCollision) {
+            cy = lobbyTileTop(ty) - LOBBY_HALF - 1;
+          } else {
+            cy = clamp(ny, LOBBY_MIN_CY, LOBBY_MAX_CY);
+          }
+        }
+      } else {
+        // moving up
+        const top = ny - LOBBY_HALF;
+        const ty = lobbyPxToTile(top);
+        
+        if (ty < 0) {
+          cy = LOBBY_MIN_CY;
+        } else {
+          let hasCollision = false;
+          for (let tx = minTx; tx <= maxTx && tx < LOBBY_COLS; tx++) {
+            if (tx >= 0 && isLobbySolid(tx, ty)) {
+              hasCollision = true;
+              break;
+            }
+          }
+          
+          if (hasCollision) {
+            cy = lobbyTileBot(ty) + LOBBY_HALF + 1;
+          } else {
+            cy = clamp(ny, LOBBY_MIN_CY, LOBBY_MAX_CY);
+          }
+        }
+      }
+    }
+
+    // Convert back to top-left anchor
+    return {
+      x: cx - LOBBY_TILE_SIZE / 2,
+      y: cy - LOBBY_TILE_SIZE / 2
+    };
+  }
+  
+  // Game-like player update function for lobby
+  function updateLobbyPlayer(player: LobbyPlayer, dt: number): Partial<LobbyPlayer> {
+    let ax = 0, ay = 0;
+
+    // Use local pressed set instead of game's isDown
+    if (pressed.has("ArrowLeft") || pressed.has("a"))  ax -= 1;
+    if (pressed.has("ArrowRight") || pressed.has("d")) ax += 1;
+    if (pressed.has("ArrowUp") || pressed.has("w"))    ay -= 1;
+    if (pressed.has("ArrowDown") || pressed.has("s"))  ay += 1;
+
+    if (ax !== 0 && ay !== 0) { // normalize diagonal
+      const inv = 1 / Math.sqrt(2);
+      ax *= inv; ay *= inv;
+    }
+
+    const vx = ax * PLAYER_SPEED;
+    const vy = ay * PLAYER_SPEED;
+
+    // Use lobby collision system
+    const corrected = resolveLobbyGridCollisions(player.position, vx, vy, dt);
+
+    // Facing direction
+    let facing = player.facing;
+    if (vx !== 0 || vy !== 0) {
+      if (Math.abs(vx) >= Math.abs(vy)) {
+        facing = vx > 0 ? Direction.Right : Direction.Left;
+      } else {
+        facing = vy > 0 ? Direction.Down : Direction.Up;
+      }
+    }
+
+    return {
+      position: corrected,
+      velocity: { x: vx, y: vy },
+      facing,
+    };
   }
 
   // Bomb placement function
@@ -312,7 +464,7 @@ const LobbyGameArea = () => {
     lobbyBombs.set({ ...bombs, [bombId]: lobbyBomb });
 
     // Emit bomb placement to server for other players to see
-    (socket as any).emit("lobby:bomb:place", {
+    socket.emit("lobby:bomb:place", {
       id: playerId,
       bombId: bombId,
       x: tileX,
@@ -487,16 +639,17 @@ const LobbyGameArea = () => {
   }
 
   // Input handling
-  const handleKeyDown = (e: KeyboardEvent) => {
+  const handleKeyDown = (e: Event) => {
+    const ke = e as KeyboardEvent;
     if (!myId.get()) return;
     
-    const wasPressed = pressed.has(e.key);
-    pressed.add(e.key);
+    const wasPressed = pressed.has(ke.key);
+    pressed.add(ke.key);
     
     // Handle bomb placement
-    if (!wasPressed && keyToAction[e.key]) {
-      actionPressed.add(e.key);
-      if (e.key === " ") { // spacebar
+    if (!wasPressed && keyToAction[ke.key]) {
+      actionPressed.add(ke.key);
+      if (ke.key === " ") { // spacebar
         const now = Date.now();
         if (now - lastBombTime >= BOMB_COOLDOWN) {
           // Check if player already has a bomb before placing
@@ -510,14 +663,14 @@ const LobbyGameArea = () => {
           }
         }
         try {
-          e.preventDefault();
+          ke.preventDefault();
         } catch (err) {
           console.warn("preventDefault failed:", err);
         }
       }
     }
     
-    const direction = keyToFacing[e.key];
+    const direction = keyToFacing[ke.key];
     if (direction !== undefined) {
       const inputPlayers = lobbyPlayers.get();
       const me = inputPlayers[myId.get()];
@@ -534,7 +687,7 @@ const LobbyGameArea = () => {
         lobbyPlayers.set({ ...inputPlayers });
         
         // Emit to server (convert to server coordinates)
-        (socket as any).emit("lobby:player:move", {
+        socket.emit("lobby:player:move", {
           id: me.id,
           x: me.position.x,
           y: me.position.y,
@@ -544,20 +697,21 @@ const LobbyGameArea = () => {
       }
       
       try {
-        if (e.key.startsWith("Arrow")) e.preventDefault();
+        if (ke.key.startsWith("Arrow")) ke.preventDefault();
       } catch (err) {
         console.warn("preventDefault failed:", err);
       }
     }
   };
 
-  const handleKeyUp = (e: KeyboardEvent) => {
+  const handleKeyUp = (e: Event) => {
+    const ke = e as KeyboardEvent;
     if (!myId.get()) return;
     
-    pressed.delete(e.key);
-    actionPressed.delete(e.key);
+    pressed.delete(ke.key);
+    actionPressed.delete(ke.key);
     
-    const direction = keyToFacing[e.key];
+    const direction = keyToFacing[ke.key];
     if (direction !== undefined) {
       const keyupPlayers = lobbyPlayers.get();
       const me = keyupPlayers[myId.get()];
@@ -573,7 +727,7 @@ const LobbyGameArea = () => {
         lobbyPlayers.set({ ...keyupPlayers });
         
         // Emit to server
-        (socket as any).emit("lobby:player:move", {
+        socket.emit("lobby:player:move", {
           id: me.id,
           x: me.position.x,
           y: me.position.y,
@@ -584,15 +738,12 @@ const LobbyGameArea = () => {
     }
   };
 
-  // Focus handling
-  on("click", "#lobby-game-area", () => container.focus());
+  // Set up document-level event listeners using mini framework
+  on("keydown", "body", handleKeyDown);
+  on("keyup", "body", handleKeyUp);
   
-  // Auto-focus on mount
-  setTimeout(() => container.focus(), 100);
-
-  // Set up event listeners
-  container.addEventListener("keydown", handleKeyDown);
-  container.addEventListener("keyup", handleKeyUp);
+  // Initialize mini events
+  initEvents(document);
 
   // Initialize with current socket connection  
   if (socket.connected && socket.id) {
@@ -735,8 +886,9 @@ const LobbyGameArea = () => {
     const me = players[myId.get()];
     
     if (me) {
-      // Update local player position
-      updatePlayerPosition(me, deltaTime);
+      // Update local player using game-like movement system
+      const updated = updateLobbyPlayer(me, deltaTime);
+      Object.assign(me, updated);
     }
     
     // Update all player animations
@@ -774,8 +926,7 @@ const LobbyGameArea = () => {
   // Cleanup on unmount
   const cleanup = () => {
     cancelAnimationFrame(animationId);
-    container.removeEventListener("keydown", handleKeyDown);
-    container.removeEventListener("keyup", handleKeyUp);
+    // Event listeners are automatically cleaned up by mini framework
   };
 
   // Subscribe to player and bomb changes for rendering
