@@ -277,14 +277,19 @@ const LandingPage = () => {
   socket.on("lobby:timer", (data: { timeLeft: number; isActive: boolean }) => {
     timeLeft.set(data.timeLeft);
     timerActive.set(data.isActive);
-    // Don't toggle gameOngoing here; rely on explicit game events
-    if (!data.isActive && data.timeLeft !== 0) {
-      gameOngoing.set(false);
+    
+    // When timer becomes inactive, prepare for game start or end
+    if (!data.isActive) {
+      if (data.timeLeft <= 0) {
+        // Timer finished - game should be starting soon
+        timerActive.set(false);
+      }
     }
   });
 
   socket.on("game:start", () => {
     gameOngoing.set(true);
+    timerActive.set(false);
   });
 
   socket.on("game:end", () => {

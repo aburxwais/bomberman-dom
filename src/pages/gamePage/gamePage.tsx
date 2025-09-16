@@ -10,8 +10,7 @@ import { getSprite, type Skin, preloadSprites } from "../../game/sprites";
 import { initInput } from "../../game/input";
 import { Direction, killFeedEntry } from "../../game/types";
 import { getSocket } from "../../lib/socket";
-import { loadChatHistory, rerenderChat } from "../../utils/chatUtils";
-import { ChatMsg } from "server/sockets/types";
+import ChatPanel from "../../components/chatPanel";
 import {
   createFloorLayer,
   createSolidLayer,
@@ -33,9 +32,6 @@ function toDir(val: number | Direction): Direction {
 const GamePage = () => {
   const socket = getSocket();
 
-  const chatInput = createSignal("");
-  const isLoadingHistory = createSignal(true);
-  const Chat = createSignal<ChatMsg[]>([]);
   const killFeed = createSignal<killFeedEntry[]>([]);
 
   preloadSprites();
@@ -115,76 +111,13 @@ killFeed.subscribe((entries) => {
 });
 
 
-  const chatPanel = (
-    <aside
-      className="flex flex-col font-mono text-white bg-gray-900/70 border border-gray-700 justify-between rounded-lg w-[320px]"
-      style={{ height: `${ROWS * TILE_SIZE}px` }}
-    >
-      <div
-        id="chat-list"
-        className="rounded p-3 custom-scrollbar mb-3 h-full overflow-auto"
-      >
-        <div className="text-center text-gray-500 py-4">
-          Loading chat history...
-        </div>
-      </div>
-
-      <form
-        className="flex justify-center gap-2 p-2"
-        onSubmit={(e: SubmitEvent) => {
-          e.preventDefault();
-          focusGame();
-          const text = chatInput.get().trim();
-          if (!text || !socket.connected) return;
-          socket.emit("chat", text);
-          chatInput.set("");
-          const inputEl = document.getElementById(
-            "chat-input"
-          ) as HTMLInputElement | null;
-          if (inputEl) inputEl.value = "";
-        }}
-      >
-        <input
-          id="chat-input"
-          className="flex-1 border border-gray-400 rounded-2xl outline-none px-2 py-1 text-sm h-8"
-          placeholder="Chat here..."
-          autoComplete="off"
-          value={chatInput.get()}
-          onInput={(e) => chatInput.set((e.target as HTMLInputElement).value)}
-        />
-        <button
-          id="send-button"
-          className="border border-gray-400 text-xs hover:cursor-pointer hover:bg-gray-800 transition-all rounded-2xl px-3 py-1 disabled:opacity-50"
-          style={"font-family: 'Space Nova';"}
-          type="submit"
-        >
-          Send
-        </button>
-      </form>
-    </aside>
-  ) as HTMLElement;
+  const chatPanel = ChatPanel({ 
+    height: `${ROWS * TILE_SIZE}px`, 
+    width: "320px",
+    onSubmit: () => focusGame()
+  });
 
   contentRow.append(gameShell, chatPanel);
-
-  Chat.subscribe(() => {
-    rerenderChat({
-      host: chatPanel.querySelector("#chat-list") as HTMLElement,
-      chat: Chat,
-      isLoadingHistory,
-    });
-  });
-
-  isLoadingHistory.subscribe(() => {
-    rerenderChat({
-      host: chatPanel.querySelector("#chat-list") as HTMLElement,
-      chat: Chat,
-      isLoadingHistory,
-    });
-  });
-
-  socket.on("chat", (m: ChatMsg) => {
-    Chat.set([...Chat.get(), m]);
-  });
 
   container.appendChild(contentRow);
 
@@ -201,8 +134,7 @@ killFeed.subscribe((entries) => {
       />
     ) as HTMLElement;
 
-    const sprite = document.createElement("div");
-    sprite.className = "w-full h-full";
+    const sprite = (<div className="w-full h-full" />) as HTMLElement;
 
     const url = getSprite(p.skin as Skin, p.facing);
     sprite.style.backgroundImage = url ? `url("${url}")` : "";
@@ -259,13 +191,18 @@ killFeed.subscribe((entries) => {
     const bombSize = 48;
     const offset = (TILE_SIZE - bombSize) / 2;
     for (const b of Object.values(bombs)) {
-      const el = document.createElement("div");
-      el.className = "absolute";
-      el.style.left = `${b.x * TILE_SIZE + offset}px`;
-      el.style.top = `${b.y * TILE_SIZE + offset}px`;
-      el.style.width = `${bombSize}px`;
-      el.style.height = `${bombSize}px`;
-      el.style.imageRendering = "pixelated";
+      const el = (
+        <div
+          className="absolute"
+          style={{
+            left: `${b.x * TILE_SIZE + offset}px`,
+            top: `${b.y * TILE_SIZE + offset}px`,
+            width: `${bombSize}px`,
+            height: `${bombSize}px`,
+            imageRendering: "pixelated",
+          }}
+        />
+      ) as HTMLElement;
 
       if (b.state === bombState.Planted) {
         const progress = (Date.now() - b.placedAt) / (b.explodeAt - b.placedAt);
@@ -291,16 +228,21 @@ killFeed.subscribe((entries) => {
     texture: string
   ) {
     // because we have different textures for different parts of the explosion
-    const el = document.createElement("div");
-    el.className = "absolute";
-    el.style.left = `${x * TILE_SIZE}px`;
-    el.style.top = `${y * TILE_SIZE}px`;
-    el.style.width = `${TILE_SIZE}px`;
-    el.style.height = `${TILE_SIZE}px`;
-    el.style.backgroundImage = `url(${texture})`;
-    el.style.backgroundSize = "cover";
-    el.style.backgroundRepeat = "no-repeat";
-    el.style.imageRendering = "pixelated";
+    const el = (
+      <div
+        className="absolute"
+        style={{
+          left: `${x * TILE_SIZE}px`,
+          top: `${y * TILE_SIZE}px`,
+          width: `${TILE_SIZE}px`,
+          height: `${TILE_SIZE}px`,
+          backgroundImage: `url(${texture})`,
+          backgroundSize: "cover",
+          backgroundRepeat: "no-repeat",
+          imageRendering: "pixelated",
+        }}
+      />
+    ) as HTMLElement;
     layer.appendChild(el);
   }
 
@@ -504,12 +446,6 @@ killFeed.subscribe((entries) => {
 
   initInput(container);
   startLoop();
-  loadChatHistory({ isLoadingHistory, Chat });
-  rerenderChat({
-    host: chatPanel.querySelector("#chat-list") as HTMLElement,
-    chat: Chat,
-    isLoadingHistory,
-  });
 
   return container;
 };

@@ -73,9 +73,13 @@ export function initInput(root: HTMLElement | Document = document) {
             console.log("action pressed:", ke.key, keyToAction[ke.key]); // Debug log
         }
 
+        // Check if chat input is focused to avoid interfering with typing
+        const chatInput = document.querySelector("#chat-input") as HTMLInputElement;
+        const isChatFocused = chatInput && document.activeElement === chatInput;
+
         // movement
         const direction = keyToFacing[ke.key];
-        if (direction !== undefined) {
+        if (direction !== undefined && !isChatFocused) {
             setMyFacing(direction);
             try {
                 if (ke.key.startsWith("Arrow")) ke.preventDefault();
@@ -86,16 +90,24 @@ export function initInput(root: HTMLElement | Document = document) {
 
         // actions
         if (keyToAction[ke.key]) {
-            try {
-                ke.preventDefault(); // Prevent default for action keys
-            } catch (err) {
-                // Silently ignore preventDefault errors on passive listeners
+            if (ke.key === "Enter") {
+                // Always allow Enter to open chat input
+                focusChat();
+                try {
+                    ke.preventDefault();
+                } catch (err) {
+                    // Silently ignore preventDefault errors on passive listeners
+                }
+                return;
             }
             
-            if (ke.key === "Enter") {
-                // open chat input
-                focusChat();
-                return;
+            // For other action keys (like space), only prevent default if chat is not focused
+            if (!isChatFocused) {
+                try {
+                    ke.preventDefault(); // Prevent default for action keys
+                } catch (err) {
+                    // Silently ignore preventDefault errors on passive listeners
+                }
             }
         }
     };

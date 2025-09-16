@@ -22,6 +22,7 @@ const canAccessGame = (): boolean => {
   return socket.connected && !isUserWaiting();
 };
 
+
 addRoute("/", () => {
   root.render(<LandingPage />);
 });
@@ -36,10 +37,11 @@ addRoute("/lobby", () => {
 });
 
 addRoute("/game", () => {
-  // if (!canAccessGame()) {
-  //   navigate("/");
-  //   return;
-  // }
+  if (!canAccessGame()) {
+    navigate("/");
+    root.render(<LandingPage />);
+    return;
+  }
   root.render(<GamePage />);
 });
 
