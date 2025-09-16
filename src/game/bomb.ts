@@ -63,6 +63,7 @@ export function explodeBomb(
       lives: number;
       invulnerableUntil?: number;
       spawn: { x: number; y: number };
+      spectator: boolean;
     }
   >,
   bombId: string,
@@ -124,7 +125,7 @@ export function explodeBomb(
           lives: player.lives,
         });
 
-        // respawn after 1s
+        // respawn after 3s
         setTimeout(() => {
           const spawn = player.spawn;
           player.x = spawn.x;
@@ -142,7 +143,7 @@ export function explodeBomb(
             facing: facingTowardCenter(player.x, player.y),
             lives: player.lives,
           });
-        }, 1000);
+        }, 3000);
       }
     }
   }
@@ -216,7 +217,7 @@ export function explodeBomb(
               lives: player.lives,
             });
 
-            // respawn after 1s
+            // respawn after 3s
             setTimeout(() => {
               const spawn = player.spawn;
               player.x = spawn.x;
@@ -234,7 +235,7 @@ export function explodeBomb(
                 facing: facingTowardCenter(player.x, player.y),
                 lives: player.lives,
               });
-            }, 1000);
+            }, 3000);
           }
         } 
       }

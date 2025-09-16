@@ -22,6 +22,7 @@ export interface ServerToClientEvents {
   "lobby:waiting-list": (p: WaitingListUpdate) => void;
   "lobby:promoted": () => void;
   "lobby:timer": (p: { timeLeft: number; isActive: boolean }) => void;
+  "game:timer": (p: { timeLeft: number; isActive: boolean }) => void;
   "game:start": () => void;
   "game:end": () => void;
 

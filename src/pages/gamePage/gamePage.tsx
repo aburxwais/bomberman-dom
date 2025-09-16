@@ -34,6 +34,9 @@ const GamePage = () => {
 
   const killFeed = createSignal<killFeedEntry[]>([]);
 
+  const gameStartTimerActive = createSignal(false);
+  const gameStartTimeLeft = createSignal(0);
+
   preloadSprites();
 
   const container = (
@@ -60,6 +63,40 @@ const GamePage = () => {
       aria-label="Game canvas"
     />
   ) as HTMLElement;
+
+  const gameStartOverlay = (
+    <div
+      id="game-start-overlay"
+      style={{
+        display: gameStartTimerActive.get() ? "flex" : "none",
+        position: "absolute",
+        top: 0,
+        left: 0,
+        width: "100%",
+        height: "100%",
+        background: "rgba(0,0,0,0.7)",
+        alignItems: "center",
+        justifyContent: "center",
+        zIndex: 1000,
+        color: "#fff",
+        fontSize: "3rem",
+        fontWeight: "bold",
+        flexDirection: "column",
+      }}
+    >
+      <div>Game starts in</div>
+      <div>{gameStartTimeLeft.get()}s</div>
+    </div>
+  ) as HTMLElement;
+
+  container.appendChild(gameStartOverlay);
+
+  gameStartTimerActive.subscribe(() => {
+    gameStartOverlay.style.display = gameStartTimerActive.get() ? "flex" : "none";
+  });
+  gameStartTimeLeft.subscribe(() => {
+    gameStartOverlay.querySelector("div:last-child")!.textContent = `${gameStartTimeLeft.get()}s`;
+  });
 
   const root = (
     <div
@@ -90,29 +127,29 @@ const GamePage = () => {
   gameShell.appendChild(root);
   gameShell.appendChild(fpsEl);
 
-killFeed.subscribe((entries) => {
-  killFeedLayer.innerHTML = "";
-  for (const e of entries) {
-    const killerSkinUrl = getSprite(e.killerSkin as Skin, Direction.Down) ?? "";
-    const victimSkinUrl = getSprite(e.victimSkin as Skin, Direction.Down) ?? "";
+  killFeed.subscribe((entries) => {
+    killFeedLayer.innerHTML = "";
+    for (const e of entries) {
+      const killerSkinUrl = getSprite(e.killerSkin as Skin, Direction.Down) ?? "";
+      const victimSkinUrl = getSprite(e.victimSkin as Skin, Direction.Down) ?? "";
 
-    const el = (
-      <div className="bg-black/60 text-white px-3 py-1 rounded-lg flex items-center gap-2"
-           style="font-family: 'Space Nova', sans-serif; font-size: 14px; image-rendering: pixelated;">
-        <img src={killerSkinUrl} alt="Killer" className="w-8 h-8" />
-        <span className="text-gray-400">killed</span>
-        <img src={victimSkinUrl} alt="Victim" className="w-8 h-8" />
-        {e.isElimination && <span className="text-red-400 ml-2">(eliminated)</span>}
-      </div>
-    ) as HTMLElement;
+      const el = (
+        <div className="bg-black/60 text-white px-3 py-1 rounded-lg flex items-center gap-2"
+          style="font-family: 'Space Nova', sans-serif; font-size: 14px; image-rendering: pixelated;">
+          <img src={killerSkinUrl} alt="Killer" className="w-8 h-8" />
+          <span className="text-gray-400">killed</span>
+          <img src={victimSkinUrl} alt="Victim" className="w-8 h-8" />
+          {e.isElimination && <span className="text-red-400 ml-2">(eliminated)</span>}
+        </div>
+      ) as HTMLElement;
 
-    killFeedLayer.appendChild(el);
-  }
-});
+      killFeedLayer.appendChild(el);
+    }
+  });
 
 
-  const chatPanel = ChatPanel({ 
-    height: `${ROWS * TILE_SIZE}px`, 
+  const chatPanel = ChatPanel({
+    height: `${ROWS * TILE_SIZE}px`,
     width: "320px",
     onSubmit: () => focusGame()
   });
@@ -164,6 +201,16 @@ killFeed.subscribe((entries) => {
   function renderPlayers(players: Record<string, Player>) {
     for (const id in players) {
       const p = players[id];
+      if (p.spectator) {
+        // Remove element if player is now a spectator
+        const el = playerElements.get(id);
+        if (el) {
+          el.remove();
+          playerElements.delete(id);
+        }
+        continue; // Skip rendering
+      }
+
       const holder = playerElements.get(id) ?? createPlayerElement(p);
 
       const offset = (TILE_SIZE - PLAYER_SIZE) / 2;
@@ -409,29 +456,50 @@ killFeed.subscribe((entries) => {
         isElimination,
         at: Date.now(),
       };
+
       killFeed.set([...killFeed.get(), entry]); // add to kill feed
+
+      if (Game.get().players[victimId]) {
+        Game.get().players[victimId].spectator = true;
+      }
+
+      if(isElimination) {
+        const g = Game.get();
+        const newPlayers = { ...g.players };
+        delete newPlayers[victimId];
+        Game.set({ ...g, players: newPlayers });
+      }
+
       setTimeout(() => {
         killFeed.set(killFeed.get().filter((e) => e.id !== entry.id));
       }, 5000);
 
-    
+
     }
   );
 
   socket.on("player:respawn", ({ id, x, y, facing, lives }) => {
     console.log("[client] player:respawn", { id, x, y, facing, lives });
-  
+
     patchPlayer(id, {
       position: { x, y },
       velocity: { x: 0, y: 0 },
       facing: toDir(facing ?? Direction.Down),
       lives,
+      spectator: false,
     });
   });
 
+
+  socket.on("game:timer", ({ timeLeft, isActive }) => {
+    gameStartTimeLeft.set(timeLeft);
+    gameStartTimerActive.set(isActive);
+  });
+
+
   socket.on("game:winner", ({ id, username, skin }) => {
-    alert(`${username} has won the game!`);
-  })
+    setTimeout(() => alert(`${username} has won the game!`), 1000);
+  });
 
   onWindow("beforeunload", () => {
     if (socket.connected) {
@@ -439,8 +507,11 @@ killFeed.subscribe((entries) => {
     }
   });
 
-  initInput(container);
-  startLoop();
+  setTimeout(() => {
+    initInput(container);
+    startLoop();
+  }, 5000);
+
 
   return container;
 };

@@ -117,6 +117,7 @@ const LobbyPage = () => {
   socket.on("game:start", () => {
     gameOngoing.set(true);
     timerActive.set(false);
+    gameArea.cleanup();
     navigate("/game");
   });
 

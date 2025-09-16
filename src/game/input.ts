@@ -61,7 +61,7 @@ export function isActionPressed(action: string) {
   return false;
 }
 
-export function initInput(root: HTMLElement | Document = document) {
+export function initInput(root: HTMLElement | Document = document, timerActive: boolean = false) {
     const handleKeyDown = (e: Event) => {
         const ke = e as KeyboardEvent;
         const wasPressed = pressed.has(ke.key);
@@ -107,6 +107,8 @@ export function initInput(root: HTMLElement | Document = document) {
     };
 
     // Use mini's on function
+
+
     on("keydown", "#game-shell", handleKeyDown);
     on("keyup", "#game-shell", handleKeyUp);
 

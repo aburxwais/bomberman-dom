@@ -37,6 +37,7 @@ export function registerLobby(io: TypedSocketServer) {
       lives: number;
       invulnerableUntil?: number; // after being hit, the time until you can be hit again
       spawn: { x: number; y: number }; // so we can know where to respawn them instead of random corner
+      spectator: boolean;
     }
   >();
 
@@ -152,6 +153,8 @@ export function registerLobby(io: TypedSocketServer) {
         // mark game active
         lobbyService.startGame();
 
+
+
         // select up to 4 players from lobby
         const lobbySockets = await io.in(LOBBY_ROOM).fetchSockets();
         const selected = lobbySockets.slice(0, 4);
@@ -181,6 +184,7 @@ export function registerLobby(io: TypedSocketServer) {
             lives: 3,
             x: pos.x,
             y: pos.y,
+            spectator: false,
             facing: facingTowardCenter(pos.x, pos.y),
             spawn: { x: pos.x, y: pos.y },
           });
@@ -220,6 +224,22 @@ export function registerLobby(io: TypedSocketServer) {
         io.to(LOBBY_ROOM).emit("game:start");
         io.to(PUBLIC_ROOM).emit("game:start");
         io.to(GAME_ROOM).emit("game:init", { players });
+
+        let gameStartCountdown = 5;
+        io.to(GAME_ROOM).emit("game:timer", { timeLeft: gameStartCountdown, isActive: true });
+
+        const gameStartInterval = setInterval(() => {
+          gameStartCountdown--;
+          if (gameStartCountdown > 0) {
+            io.to(GAME_ROOM).emit("game:timer", { timeLeft: gameStartCountdown, isActive: true });
+            console.log(gameStartCountdown);
+            
+          } else {
+            io.to(GAME_ROOM).emit("game:timer", { timeLeft: 0, isActive: false });
+            clearInterval(gameStartInterval);
+            // Now allow movement and bomb placement (client will handle)
+          }
+        }, 1000);
       } else {
         timeLeft--;
         broadcastTimer();
@@ -246,10 +266,12 @@ export function registerLobby(io: TypedSocketServer) {
       return;
     }
 
+
+    // changed the timers to save time
     if (playerCount >= 4) {
-      if (!timerActive || timeLeft > 10) startTimer(10);
+      if (!timerActive || timeLeft > 10) startTimer(1);
     } else if (playerCount >= 2) {
-      if (!timerActive) startTimer(20);
+      if (!timerActive) startTimer(5);
     } else {
       if (timerActive) stopTimer();
     }

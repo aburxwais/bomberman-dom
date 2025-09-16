@@ -21,6 +21,8 @@ export interface Player {
   hasBomb: boolean; // true = show bomb on idle
   animFrame: number; // which run frame
   animTime: number; // accumulator for timing
+
+  spectator: boolean; // true if player is a spectator
 }
 
 export function createPlayer(id: string, skin: Skin, startPos: Vec2): Player {
@@ -35,5 +37,6 @@ export function createPlayer(id: string, skin: Skin, startPos: Vec2): Player {
     hasBomb: false,
     animFrame: 0,
     animTime: 0,
+    spectator: false,
   };
 }
