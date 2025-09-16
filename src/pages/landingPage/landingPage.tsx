@@ -2,6 +2,7 @@
 import { createSignal, navigate, onWindow } from "mini";
 import { getSocket } from "../../lib/socket";
 import { setUserWaiting, isUserWaiting } from "../../index";
+import FallingSkins from "../../components/fallingSkins";
 
 const LandingPage = () => {
   const Username = createSignal("");
@@ -17,7 +18,9 @@ const LandingPage = () => {
 
   const handleSubmit = async (e: SubmitEvent) => {
     e.preventDefault();
-    const inputEl = document.getElementById("username") as HTMLInputElement | null;
+    const inputEl = document.getElementById(
+      "username"
+    ) as HTMLInputElement | null;
     const username = (inputEl?.value || Username.get()).trim();
     if (!username) return;
 
@@ -50,9 +53,16 @@ const LandingPage = () => {
 
     socket.once(
       "auth:ok",
-      (authData: { youId: string; nick: string; status: "active" | "waiting"; position?: number }) => {
+      (authData: {
+        youId: string;
+        nick: string;
+        status: "active" | "waiting";
+        position?: number;
+      }) => {
         isConnecting.set(false);
-        const usernameInput = document.getElementById("username") as HTMLInputElement | null;
+        const usernameInput = document.getElementById(
+          "username"
+        ) as HTMLInputElement | null;
         if (usernameInput) usernameInput.value = "";
         Username.set("");
 
@@ -64,7 +74,10 @@ const LandingPage = () => {
         } else {
           setUserWaiting(true);
           isWaiting.set(true);
-          socket.emit("chat", `${username} joined the waiting list (position ${authData.position})`);
+          socket.emit(
+            "chat",
+            `${username} joined the waiting list (position ${authData.position})`
+          );
           socket.on("lobby:promoted", () => {
             setUserWaiting(false);
             isWaiting.set(false);
@@ -94,17 +107,27 @@ const LandingPage = () => {
 
   const view = (
     <div className="h-[100vh] flex items-center justify-end gap-30 relative">
+      <div className="absolute top-0 left-[5%]">{FallingSkins()}</div>
       {/* Left column: title + form */}
-      <div className="h-full flex flex-col items-center justify-center gap-18">
+      <div className="h-full z-10 flex flex-col items-center justify-center gap-18">
         <h1 className="text-7xl text-white">AMONGUS-DOM</h1>
 
-        <form className="flex flex-col items-center justify-center gap-8" onSubmit={handleSubmit}>
-          <div id="error-container" className="hidden bg-red-500 text-white p-3 rounded w-100 text-center" />
+        <form
+          className="flex flex-col items-center justify-center gap-8"
+          onSubmit={handleSubmit}
+        >
+          <div
+            id="error-container"
+            className="hidden bg-red-500 text-white p-3 rounded w-100 text-center"
+          />
 
           <div
             id="timer-container"
             className="timer-container text-center w-150"
-            style={{ display: timerActive.get() || gameOngoing.get() ? "block" : "none" }}
+            style={{
+              display:
+                timerActive.get() || gameOngoing.get() ? "block" : "none",
+            }}
           >
             {/* Filled by updateTimer() */}
           </div>
@@ -122,7 +145,11 @@ const LandingPage = () => {
 
           <button id="join-btn" type="submit" className="button">
             <span id="join-btn-label">
-              {isConnecting.get() ? "Connecting..." : isWaiting.get() ? "Waiting..." : "Join Game"}
+              {isConnecting.get()
+                ? "Connecting..."
+                : isWaiting.get()
+                ? "Waiting..."
+                : "Join Game"}
             </span>
           </button>
         </form>
@@ -138,7 +165,10 @@ const LandingPage = () => {
               <h1>
                 Active Players (<span id="active-count">0</span> / 4)
               </h1>
-              <div id="no-active" className="text-gray-400 text-sm text-center py-2">
+              <div
+                id="no-active"
+                className="text-gray-400 text-sm text-center py-2"
+              >
                 No active players
               </div>
             </div>
@@ -148,8 +178,14 @@ const LandingPage = () => {
             <h1 className="mb-2">
               Waiting List (<span id="waiting-count">0</span>)
             </h1>
-            <div id="waiting-list" className="space-y-1 overflow-y-auto h-full max-h-154 custom-scrollbar pr-2">
-              <div id="no-waiting" className="text-gray-400 text-sm text-center py-2">
+            <div
+              id="waiting-list"
+              className="space-y-1 overflow-y-auto h-full max-h-154 custom-scrollbar pr-2"
+            >
+              <div
+                id="no-waiting"
+                className="text-gray-400 text-sm text-center py-2"
+              >
                 No players waiting
               </div>
             </div>
@@ -181,19 +217,29 @@ const LandingPage = () => {
     if (inputEl) inputEl.disabled = connecting || waiting;
     if (btnEl) btnEl.disabled = connecting || waiting;
     if (labelEl) {
-      labelEl.textContent = connecting ? "Connecting..." : waiting ? "Waiting..." : "Join Game";
+      labelEl.textContent = connecting
+        ? "Connecting..."
+        : waiting
+        ? "Waiting..."
+        : "Join Game";
     }
   };
   isConnecting.subscribe(updateConnecting);
   isWaiting.subscribe(updateConnecting);
 
   const updateGameStatus = () => {
-    const activeCountEl = view.querySelector("#active-count") as HTMLElement | null;
-    const waitingCountEl = view.querySelector("#waiting-count") as HTMLElement | null;
+    const activeCountEl = view.querySelector(
+      "#active-count"
+    ) as HTMLElement | null;
+    const waitingCountEl = view.querySelector(
+      "#waiting-count"
+    ) as HTMLElement | null;
     const noActiveEl = view.querySelector("#no-active") as HTMLElement | null;
 
-    if (activeCountEl) activeCountEl.textContent = String(ActivePlayerCount.get());
-    if (waitingCountEl) waitingCountEl.textContent = String(WaitingPlayerCount.get());
+    if (activeCountEl)
+      activeCountEl.textContent = String(ActivePlayerCount.get());
+    if (waitingCountEl)
+      waitingCountEl.textContent = String(WaitingPlayerCount.get());
     if (noActiveEl) {
       noActiveEl.style.display = ActivePlayerCount.get() > 0 ? "none" : "block";
     }
@@ -230,7 +276,9 @@ const LandingPage = () => {
   WaitingPlayers.subscribe(updateWaitingList);
 
   const updateTimer = () => {
-    const timerContainer = view.querySelector("#timer-container") as HTMLElement | null;
+    const timerContainer = view.querySelector(
+      "#timer-container"
+    ) as HTMLElement | null;
     if (!timerContainer) return;
 
     const show = timerActive.get() || gameOngoing.get();
@@ -264,20 +312,26 @@ const LandingPage = () => {
   // WebSocket listeners for real-time updates
   const socket = getSocket();
 
-  socket.on("lobby:counter", (data: { count: number; waitingCount: number }) => {
-    ActivePlayerCount.set(data.count);
-    WaitingPlayerCount.set(data.waitingCount);
-  });
+  socket.on(
+    "lobby:counter",
+    (data: { count: number; waitingCount: number }) => {
+      ActivePlayerCount.set(data.count);
+      WaitingPlayerCount.set(data.waitingCount);
+    }
+  );
 
-  socket.on("lobby:waiting-list", (data: { waitingPlayers: string[]; position?: number }) => {
-    WaitingPlayers.set(data.waitingPlayers);
-    WaitingPlayerCount.set(data.waitingPlayers.length);
-  });
+  socket.on(
+    "lobby:waiting-list",
+    (data: { waitingPlayers: string[]; position?: number }) => {
+      WaitingPlayers.set(data.waitingPlayers);
+      WaitingPlayerCount.set(data.waitingPlayers.length);
+    }
+  );
 
   socket.on("lobby:timer", (data: { timeLeft: number; isActive: boolean }) => {
     timeLeft.set(data.timeLeft);
     timerActive.set(data.isActive);
-    
+
     // When timer becomes inactive, prepare for game start or end
     if (!data.isActive) {
       if (data.timeLeft <= 0) {
