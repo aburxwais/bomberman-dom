@@ -89,29 +89,16 @@ export function createSolidLayer(): HTMLElement {
 
 //  Create player layer (empty container, filled later by players.ts)
 export function createPlayerLayer(): HTMLElement {
-<<<<<<< HEAD
   return <div className="absolute inset-0" /> as HTMLElement;
-=======
-  const playerLayer = (
-    <div className="absolute inset-0" />
-  ) as HTMLElement;
-  
-  return playerLayer;
->>>>>>> main
 }
 
 //  Create FPS display element
 export function createFpsElement(): HTMLElement {
-<<<<<<< HEAD
   return (
-=======
-  const fpsEl = (
->>>>>>> main
     <div className="absolute bottom-2 right-2 text-green-400 text-xs font-mono z-50 bg-black/60 px-2 py-1 rounded">
       FPS: 0
     </div>
   ) as HTMLElement;
-<<<<<<< HEAD
 }
 
 export function createBombLayer(): HTMLElement {
@@ -185,35 +172,3 @@ export function createWinnerOverlay(username: string, skin: string, time: number
     </div>
   ) as HTMLElement;
 }
-=======
-  
-  return fpsEl;
-}
-
-export function createBombLayer(): HTMLElement {
-  const bombLayer = (
-    <div className="absolute inset-0" />
-  ) as HTMLElement;
-  
-  return bombLayer;
-}
-
-export function createExplosionLayer(): HTMLElement {
-  const explosionLayer = (
-    <div className="absolute inset-0" />
-  ) as HTMLElement;
-  
-  return explosionLayer;
-}
-
-export function createKillFeedLayer(): HTMLElement {
-  const killFeedLayer = (
-    <div 
-      id="killfeed" 
-      className="absolute top-2 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-1 pointer-events-none"
-    />
-  ) as HTMLElement;
-  
-  return killFeedLayer;
-}
->>>>>>> main
