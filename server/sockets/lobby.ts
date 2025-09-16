@@ -306,7 +306,7 @@ export function registerLobby(io: TypedSocketServer) {
 
     // Handle lobby player spawning for active players
     if (addResult.status === "active") {
-      let spawnData;
+      let spawnData: { x: number; y: number; skin: Skin };
       const wasAlreadySpawned = lobbyPlayers.has(socket.id);
       
       if (!wasAlreadySpawned) {

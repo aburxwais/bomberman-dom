@@ -69,6 +69,7 @@ export function navigate(path: string): void {
   }
 }
 
+
 /**
  * Starts the router by listening to browser navigation events.
  * This handles back/forward button clicks.
