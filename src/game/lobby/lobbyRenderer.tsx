@@ -77,7 +77,7 @@ function renderExplosionTile(
   y: number,
   texture: string
 ) {
-  // Same as main game's renderExplosionTile function
+  // Same as main game's renderExplosionTile function but using JSX
   const el = (
     <div
       className="absolute"

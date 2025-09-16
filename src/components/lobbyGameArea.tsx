@@ -28,12 +28,14 @@ const LobbyGameArea = () => {
 
 
   // Create player layer
-  const playerLayer = document.createElement("div");
-  playerLayer.className = "absolute inset-0";
+  const playerLayer = (
+    <div className="absolute inset-0" />
+  ) as HTMLElement;
 
   // Create bomb layer
-  const bombLayer = document.createElement("div");
-  bombLayer.className = "absolute inset-0";
+  const bombLayer = (
+    <div className="absolute inset-0" />
+  ) as HTMLElement;
 
   // Add layers to container
   const floorLayer = createFloorLayer();
@@ -45,26 +47,32 @@ const LobbyGameArea = () => {
 
   // Create player element
   function createPlayerElement(player: LobbyPlayer): HTMLElement {
-    const holder = document.createElement("div");
-    holder.className = "absolute will-change-transform";
     const playerSize = lobbyManager.getLobbyPlayerSize();
-    holder.style.width = `${playerSize}px`;
-    holder.style.height = `${playerSize}px`;
-    holder.style.imageRendering = "pixelated";
-
-    const sprite = document.createElement("div");
-    sprite.className = "w-full h-full";
     const url = getSprite(player.skin, player.facing);
-    sprite.style.backgroundImage = url ? `url("${url}")` : "";
-    sprite.style.backgroundSize = "contain";
-    sprite.style.backgroundRepeat = "no-repeat";
+    
+    const holder = (
+      <div
+        className="absolute will-change-transform"
+        style={{
+          width: `${playerSize}px`,
+          height: `${playerSize}px`,
+          imageRendering: "pixelated",
+        }}
+      >
+        <div
+          className="w-full h-full"
+          style={{
+            backgroundImage: url ? `url("${url}")` : "",
+            backgroundSize: "contain",
+            backgroundRepeat: "no-repeat",
+          }}
+        />
+        <div className="absolute -top-5 left-1/2 transform -translate-x-1/2 text-xs text-white bg-black/60 px-1 rounded whitespace-nowrap">
+          {player.username}
+        </div>
+      </div>
+    ) as HTMLElement;
 
-    // Add username label
-    const nameLabel = document.createElement("div");
-    nameLabel.className = "absolute -top-5 left-1/2 transform -translate-x-1/2 text-xs text-white bg-black/60 px-1 rounded whitespace-nowrap";
-    nameLabel.textContent = player.username;
-
-    holder.append(sprite, nameLabel);
     playerLayer.appendChild(holder);
     playerElements.set(player.id, holder);
 
