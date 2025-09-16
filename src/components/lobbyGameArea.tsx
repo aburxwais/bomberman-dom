@@ -91,10 +91,12 @@ const LobbyGameArea = () => {
     for (const player of Object.values(renderPlayersData)) {
       const element = playerElements.get(player.id) ?? createPlayerElement(player);
       
-      // Update position
-      element.style.transform = `translate3d(${player.position.x}px, ${player.position.y}px, 0)`;
+      // Update position with rounded values for smoother rendering
+      const x = Math.round(player.position.x);
+      const y = Math.round(player.position.y);
+      element.style.transform = `translate3d(${x}px, ${y}px, 0)`;
 
-      // Update sprite (don't use hasBomb to avoid skin issues)
+      // Update sprite with conditional update to avoid unnecessary DOM changes
       const sprite = element.firstElementChild as HTMLElement;
       const isMoving = Math.abs(player.velocity.x) + Math.abs(player.velocity.y) > 0;
       const url = getSprite(player.skin, player.facing, {
@@ -125,12 +127,33 @@ const LobbyGameArea = () => {
     lastTime = currentTime;
 
     const players = lobbyManager.lobbyPlayers.get();
-    const me = players[lobbyManager.myId.get()];
+    const myId = lobbyManager.myId.get();
+    const me = players[myId];
     
     if (me) {
       // Update local player using game-like movement system
       const updated = lobbyManager.updateLobbyPlayer(me, deltaTime);
       Object.assign(me, updated);
+    }
+    
+    // Update other players with client-side prediction for smooth movement
+    for (const player of Object.values(players)) {
+      if (player.id !== myId && player.velocity) {
+        // Apply velocity to other players for smooth interpolation
+        const speed = Math.sqrt(player.velocity.x ** 2 + player.velocity.y ** 2);
+        if (speed > 0) {
+          // Apply the same collision resolution as used for local player
+          const newPos = lobbyManager.resolveLobbyCollision(
+            player.position, 
+            player.velocity.x, 
+            player.velocity.y, 
+            deltaTime
+          );
+          
+          player.position.x = newPos.x;
+          player.position.y = newPos.y;
+        }
+      }
     }
     
     // Update all player animations

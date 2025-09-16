@@ -134,8 +134,7 @@ killFeed.subscribe((entries) => {
       />
     ) as HTMLElement;
 
-    const sprite = document.createElement("div");
-    sprite.className = "w-full h-full";
+    const sprite = (<div className="w-full h-full" />) as HTMLElement;
 
     const url = getSprite(p.skin as Skin, p.facing);
     sprite.style.backgroundImage = url ? `url("${url}")` : "";
@@ -192,13 +191,18 @@ killFeed.subscribe((entries) => {
     const bombSize = 48;
     const offset = (TILE_SIZE - bombSize) / 2;
     for (const b of Object.values(bombs)) {
-      const el = document.createElement("div");
-      el.className = "absolute";
-      el.style.left = `${b.x * TILE_SIZE + offset}px`;
-      el.style.top = `${b.y * TILE_SIZE + offset}px`;
-      el.style.width = `${bombSize}px`;
-      el.style.height = `${bombSize}px`;
-      el.style.imageRendering = "pixelated";
+      const el = (
+        <div
+          className="absolute"
+          style={{
+            left: `${b.x * TILE_SIZE + offset}px`,
+            top: `${b.y * TILE_SIZE + offset}px`,
+            width: `${bombSize}px`,
+            height: `${bombSize}px`,
+            imageRendering: "pixelated",
+          }}
+        />
+      ) as HTMLElement;
 
       if (b.state === bombState.Planted) {
         const progress = (Date.now() - b.placedAt) / (b.explodeAt - b.placedAt);
@@ -224,16 +228,21 @@ killFeed.subscribe((entries) => {
     texture: string
   ) {
     // because we have different textures for different parts of the explosion
-    const el = document.createElement("div");
-    el.className = "absolute";
-    el.style.left = `${x * TILE_SIZE}px`;
-    el.style.top = `${y * TILE_SIZE}px`;
-    el.style.width = `${TILE_SIZE}px`;
-    el.style.height = `${TILE_SIZE}px`;
-    el.style.backgroundImage = `url(${texture})`;
-    el.style.backgroundSize = "cover";
-    el.style.backgroundRepeat = "no-repeat";
-    el.style.imageRendering = "pixelated";
+    const el = (
+      <div
+        className="absolute"
+        style={{
+          left: `${x * TILE_SIZE}px`,
+          top: `${y * TILE_SIZE}px`,
+          width: `${TILE_SIZE}px`,
+          height: `${TILE_SIZE}px`,
+          backgroundImage: `url(${texture})`,
+          backgroundSize: "cover",
+          backgroundRepeat: "no-repeat",
+          imageRendering: "pixelated",
+        }}
+      />
+    ) as HTMLElement;
     layer.appendChild(el);
   }
 

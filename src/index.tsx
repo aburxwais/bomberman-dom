@@ -22,6 +22,7 @@ const canAccessGame = (): boolean => {
   return socket.connected && !isUserWaiting();
 };
 
+
 addRoute("/", () => {
   root.render(<LandingPage />);
 });

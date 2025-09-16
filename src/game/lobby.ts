@@ -184,6 +184,11 @@ export class LobbyManager {
     };
   }
 
+  // Lightweight collision resolution for other players
+  public resolveLobbyCollision(position: { x: number, y: number }, vx: number, vy: number, dt: number) {
+    return resolveLobbyGridCollisions(position, vx, vy, dt);
+  }
+
   public placeLobbyBomb(playerId: string) {
     const bombPlayers = this.lobbyPlayers.get();
     const player = bombPlayers[playerId];

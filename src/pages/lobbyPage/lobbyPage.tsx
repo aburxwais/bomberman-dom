@@ -5,6 +5,8 @@ import LobbyGameArea from "../../components/lobbyGameArea";
 import LobbyHowToPlay from "../../components/lobbyHowToPlay";
 
 const LobbyPage = () => {
+  const socket = getSocket();
+  
   const Count = createSignal(1);
   const timerActive = createSignal(false);
   const timeLeft = createSignal(0);
@@ -95,12 +97,9 @@ const LobbyPage = () => {
   timeLeft.subscribe(rerenderTimer);
   gameOngoing.subscribe(rerenderTimer);
 
-  const socket = getSocket();
-
   socket.on("lobby:counter", (p: { count: number; waitingCount: number }) => {
     Count.set(p.count);
   });
-
 
   socket.on("lobby:timer", (p: { timeLeft: number; isActive: boolean }) => {
     timeLeft.set(p.timeLeft);

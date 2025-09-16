@@ -2,7 +2,7 @@ const LobbyHowToPlay = () => {
     return (
          <div className="flex flex-col items-start justify-center gap-4 text-white max-w-xs">
           <div className="bg-gray-800 p-4 rounded-lg border border-gray-600">
-            <h2 className="text-xl mb-3 text-yellow-400">🎮 How to Play</h2>
+            <h2 className="text-xl mb-3 flex justify-center w-full text-yellow-400">🎮 How to Play</h2>
             
             <div className="space-y-3 text-sm">
               <div>
