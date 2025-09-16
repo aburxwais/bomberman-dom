@@ -1,8 +1,7 @@
 // this is just the actual map layout
-
 import {COLS, ROWS } from './constants';
 
-export type Tile = 0 | 1 | 2; // 0 = empty, 1 = destructible wall, 2 = wall
+export type Tile = 0 | 1 | 2  // 0 = empty, 1 = destructible wall, 2 = wall 
 
 const map: Tile[][] = [
 

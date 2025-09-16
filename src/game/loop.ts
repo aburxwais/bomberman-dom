@@ -4,7 +4,6 @@ import { getSocket } from "../lib/socket";
 import { Direction } from "./types";
 import { createSignal } from "mini";
 import { isActionPressed } from "./input";
-import { bombState } from "./bomb";
 
 export const fpsSignal = createSignal(0);
 
@@ -26,7 +25,7 @@ let netAccumulator = 0;
 const NET_SEND_HZ = 60;
 
 // NEW: run animation timing
-const RUN_FRAME_DURATION = 420; // ms per frame
+const RUN_FRAME_DURATION = 200; // ms per frame
 
 export function startLoop() {
   if (Game.get().isRunning) return;
@@ -94,6 +93,7 @@ function step(dt: number) {
   // when u press the bomb key, it checks if enough time has passed since the last bomb placement
   // if yes, it places a bomb and updates the lastBombTime to current time
   // if no, it ignores the bomb placement request
+
   const now = performance.now()
   if (isActionPressed("placeBomb") && now - lastBombTime >= BOMB_COOLDOWN) {
     placeBomb(me.id);

@@ -13,14 +13,14 @@ import {
   updatePoseFromSocket,
   detachSocket,
 } from "../api/userApi";
-import { bombState, explodeBomb } from "../../src/game/bomb";
-import { createBomb, Bomb } from "../../src/game/bomb";
+import { explodeBomb } from "../../src/game/bomb";
+import { createBomb } from "../../src/game/bomb";
 import { facingTowardCenter } from "../../src/game/constants";
 
 import { assignSkins, type Skin } from "../../src/shared/skins";
-import { MAP_HEIGHT, MAP_WIDTH } from "../../src/game/constants";
 import { Direction } from "../../src/game/types";
-const bombs = new Map<string, Bomb>();
+import { gamePlayers, bombs } from "../gameState";
+import { tryPickupPowerup } from "../../src/game/collision";
 
 export function registerLobby(io: TypedSocketServer) {
   //  map/game constants
@@ -28,18 +28,26 @@ export function registerLobby(io: TypedSocketServer) {
   const COLS = 17;
   const ROWS = 12;
 
-  const gamePlayers = new Map<
-    string,
-    {
-      skin: Skin;
-      x: number;
-      y: number;
-      facing: Direction;
-      lives: number;
-      invulnerableUntil?: number; // after being hit, the time until you can be hit again
-      spawn: { x: number; y: number }; // so we can know where to respawn them instead of random corner
-    }
-  >();
+  // const gamePlayers = new Map< // moved to server/gameState.ts
+  //   string,
+  //   {
+  //     skin: Skin;
+  //     x: number;
+  //     y: number;
+  //     facing: Direction;
+  //     lives: number;
+  //     invulnerableUntil?: number; // after being hit, the time until you can be hit again
+  //     // Powerups:
+  //     extraBomb: boolean; // can place an additional bomb (within 3 seconds of placing the first one otherwise u lose the extra bomb)
+  //     extraRange: boolean; // bombs have +2 range
+  //     speed: boolean; // increased movement speed
+  //     extraLife: boolean; // extra life (max 3)
+  //     Detonator: boolean; // can detonate bombs manually
+  //     passWall: boolean; // can walk through walls
+  //     passBomb: boolean; // can walk through bombs
+  //     spawn: { x: number; y: number }; // so we can know where to respawn them instead of random corner
+  //   }
+  // >();
 
   const GAME_ROOM = "game";
   const LOBBY_ROOM = "lobby";
@@ -51,7 +59,6 @@ export function registerLobby(io: TypedSocketServer) {
     { x: 1, y: ROWS - 2 }, // bottom-left
     { x: COLS - 2, y: ROWS - 2 }, // bottom-right
   ];
-
 
   function tilesToPixels(tx: number, ty: number) {
     return { x: tx * TILE_SIZE, y: ty * TILE_SIZE };
@@ -116,12 +123,20 @@ export function registerLobby(io: TypedSocketServer) {
 
           // added lives, spawn point, and skin management
           gamePlayers.set(s.id, {
+            id: s.id,
             skin,
             lives: 3,
             x: pos.x,
             y: pos.y,
             facing: facingTowardCenter(pos.x, pos.y),
             spawn: { x: pos.x, y: pos.y },
+            extraBomb: false,
+            extraRange: false,
+            speed: false,
+            extraLife: false,
+            detonator: false,
+            passWall: false,
+            passBomb: false,
           });
 
           const snap: PlayerSnapshot = {
@@ -243,25 +258,34 @@ export function registerLobby(io: TypedSocketServer) {
 
     socket.on("player:move", (data) => {
       const serverSkin = gamePlayers.get(socket.id)?.skin;
-    
+
       const payload = { id: socket.id, ...data, skin: serverSkin };
       socket.to(GAME_ROOM).emit("player:move", payload);
 
       updatePoseFromSocket(socket.id, data.x, data.y, data.facing);
-    
-      // NEW: update server-authoritative positions used by bomb hit detection
+
+      // update server-authoritative positions used by bomb hit detection
       const gp = gamePlayers.get(socket.id);
       if (gp) {
-        const before = { x: gp.x, y: gp.y, facing: gp.facing };
-        gp.x = data.x;     // pixels
-        gp.y = data.y;     // pixels
+        // const before = { x: gp.x, y: gp.y, facing: gp.facing };
+        gp.x = data.x; // pixels
+        gp.y = data.y; // pixels
         gp.facing = (data.facing ?? Direction.Down) as Direction;
-    
-        console.log("[server] player:move -> update gamePlayers", {
-          id: socket.id,
-          before,
-          after: { x: gp.x, y: gp.y, facing: gp.facing }
-        });
+
+        // Powerup pickup test
+        const tileX = Math.floor(data.x / TILE_SIZE);
+        const tileY = Math.floor(data.y / TILE_SIZE);
+
+        const pickup = tryPickupPowerup(socket.id, tileX, tileY);
+        if (pickup) {
+          io.to(GAME_ROOM).emit("player:powerup", { id: pickup.id, type: pickup.type });
+        }
+
+        // console.log("[server] player:move -> update gamePlayers", {
+        //   id: socket.id,
+        //   before,  
+        //   after: { x: gp.x, y: gp.y, facing: gp.facing }
+        // });
       }
     });
     socket.on("player:placeBomb", ({ id, bombId, x, y }) => {
@@ -280,8 +304,7 @@ export function registerLobby(io: TypedSocketServer) {
       if (bombExists) return; // don't place another bomb here
 
       // Create and store the bomb
-      const bomb = createBomb(id, x, y, 1, {id: bombId}); // default range 1 for now, can be modified later with powerups
-
+      const bomb = createBomb(id, x, y, 1, { id: bombId }); // default range 1 for now, can be modified later with powerups
 
       bombs.set(bombId, bomb);
 
@@ -290,14 +313,7 @@ export function registerLobby(io: TypedSocketServer) {
 
       // Schedule explosion
       setTimeout(
-        () =>
-          explodeBomb(
-            io,
-            bombs,
-            gamePlayers,
-            bombId,
-            GAME_ROOM,
-          ),
+        () => explodeBomb(io, bombs, gamePlayers, bombId, GAME_ROOM),
         3000
       );
     });

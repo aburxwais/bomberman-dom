@@ -48,6 +48,7 @@ export interface ServerToClientEvents {
   "player:respawn": (p: { id: string; x: number; y: number; facing: Direction; lives: number }) => void; // tells clients a player has respawned
   "player:eliminated": (p: { id: string }) => void; // tells clients a player has been eliminated
   "game:winner": (p: { id: string; username: string; skin: Skin }) => void; // tells clients who won the game, not handled yet but adding it for convenience
+  "player:powerup": (p: { id: string; type: string }) => void; // tells clients a player picked up a powerup
 }
 
 

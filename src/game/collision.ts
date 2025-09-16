@@ -2,6 +2,7 @@
 import { COLS, ROWS, TILE_SIZE } from "./constants";
 import { isSolid } from "./map";
 import type { Vec2 } from "./types";
+import {gamePlayers, powerupItems, bombs} from "../../server/gameState"
 
 export const HITBOX = Math.floor(TILE_SIZE * 0.7);
 const HALF = HITBOX / 2;
@@ -42,9 +43,9 @@ export function resolveGridCollisions(posTL: Vec2, vx: number, vy: number, dt: n
   const dx = vx * dt;
   const dy = vy * dt;
 
-  // Store original for comparison
-  const originalCx = cx;
-  const originalCy = cy;
+  // // Store original for comparison
+  // const originalCx = cx;
+  // const originalCy = cy;
 
   // ---- X axis collision
   if (dx !== 0) {
@@ -173,4 +174,42 @@ export function resolveGridCollisions(posTL: Vec2, vx: number, vy: number, dt: n
   tempResult.y = cy - TILE_SIZE / 2;
   
   return tempResult;
+}
+
+
+
+export function isBlocked(x: number, y: number, playerId: string): boolean {
+  if (isSolid(x, y)) return true;
+
+  const bomb = Array.from(bombs.values()).find(b => b.x === x && b.y === y);
+  if (bomb) {
+    if (bomb.state === "exploding") return true;
+    const player = gamePlayers.get(playerId);
+    return !player?.passBomb;
+  }
+
+  return false;
+}
+
+export function tryPickupPowerup(playerId: string, x: number, y: number) {
+  const item = Array.from(powerupItems.values()).find(p => p.x === x && p.y === y);
+  if (!item) return null; // nothing to pickup
+
+  const player = gamePlayers.get(playerId);
+  if (!player) return null;
+
+  // Apply effect locally
+  switch (item.type) {
+    case "extraBomb":  player.extraBomb   = true; break;
+    case "extraRange": player.extraRange  = true; break;
+    case "speed":      player.speed       = true; break;
+    case "extraLife":  player.lives       = Math.min(player.lives + 1, 3); break; // add life but max 3
+    case "detonator":  player.detonator   = true; break;
+    case "passWall":   player.passWall    = true; break;
+    case "passBomb":   player.passBomb    = true; break;
+  }
+
+  powerupItems.delete(item.id);
+
+  return { id: playerId, type: item.type }; // return so lobby.ts can emit
 }
