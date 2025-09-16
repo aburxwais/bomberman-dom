@@ -1,14 +1,20 @@
 // src/game/bomb.ts
 import { getTile, setTile } from "./map";
-import { INVULNERABLE_TIME, PLAYER_SIZE, RESPAWN_TIME, TILE_SIZE } from "./constants";
+import {
+  INVULNERABLE_TIME,
+  PLAYER_SIZE,
+  RESPAWN_TIME,
+  TILE_SIZE,
+} from "./constants";
 import type { TypedSocketServer } from "../../server/sockets/types";
 import { Direction } from "./types";
 import { facingTowardCenter } from "./constants";
+import { chatService } from "../../server/services/chatService";
 
 export enum bombState {
-  Planted = "planted",     // just planted, waiting to explode
+  Planted = "planted", // just planted, waiting to explode
   Exploding = "exploding", // explosion active
-  Exploded = "exploded",   // finished, can be removed
+  Exploded = "exploded", // finished, can be removed
 }
 
 export interface Bomb {
@@ -67,7 +73,7 @@ export function explodeBomb(
     }
   >,
   bombId: string,
-  GAME_ROOM: string,
+  GAME_ROOM: string
 ) {
   const bomb = bombs.get(bombId);
   if (!bomb) return;
@@ -78,15 +84,15 @@ export function explodeBomb(
     range: bomb.range,
   });
 
-  bomb.state = bombState.Exploding;    // mark as exploding so the damage only occurs for the explosion part of the animation
+  bomb.state = bombState.Exploding; // mark as exploding so the damage only occurs for the explosion part of the animation
   io.to(GAME_ROOM).emit("bomb:explode", { bombId });
 
   const hitPlayers = new Set<string>(); // track players already hit by this bomb
 
   const dirs = [
     { dx: 0, dy: -1 }, // up
-    { dx: 1, dy: 0 },  // right
-    { dx: 0, dy: 1 },  // down
+    { dx: 1, dy: 0 }, // right
+    { dx: 0, dy: 1 }, // down
     { dx: -1, dy: 0 }, // left
   ];
 
@@ -98,12 +104,16 @@ export function explodeBomb(
 
       const now = Date.now();
       if (player.invulnerableUntil && now < player.invulnerableUntil) {
-        console.log(`[explodeBomb] Player ${playerID} is invulnerable until ${player.invulnerableUntil}`);
+        console.log(
+          `[explodeBomb] Player ${playerID} is invulnerable until ${player.invulnerableUntil}`
+        );
         continue;
       }
 
       player.lives -= 1;
-      console.log(`[explodeBomb] Player ${playerID} now has ${player.lives} lives`);
+      console.log(
+        `[explodeBomb] Player ${playerID} now has ${player.lives} lives`
+      );
 
       const isElimination = player.lives <= 0;
       io.to(GAME_ROOM).emit("game:kill", {
@@ -118,12 +128,28 @@ export function explodeBomb(
         console.log(`[explodeBomb] Player ${playerID} eliminated`);
         io.to(GAME_ROOM).emit("player:eliminated", { id: playerID });
         gamePlayers.delete(playerID);
+
+        const chatMessage = chatService.addMessage(
+          "Killing",
+          `Player ${player.username} was ELIMINATED by ${
+            gamePlayers.get(bomb.ownerId)?.username || "Unknown"
+          }`
+        );
+        io.to(GAME_ROOM).emit("chat", chatMessage);
       } else {
         io.to(GAME_ROOM).emit("player:hit", {
           id: playerID,
           by: { bombId: bomb.id, ownerId: bomb.ownerId },
           lives: player.lives,
         });
+
+        const chatMessage = chatService.addMessage(
+          "Killing",
+          `Player ${player.username} was killed by ${
+            gamePlayers.get(bomb.ownerId)?.username || "Unknown"
+          }`
+        );
+        io.to(GAME_ROOM).emit("chat", chatMessage);
 
         // respawn after 3s
         setTimeout(() => {
@@ -154,7 +180,12 @@ export function explodeBomb(
       const tx = bomb.x + dx * step;
       const ty = bomb.y + dy * step;
 
-      console.log(`[explodeBomb] Checking tile`, { tx, ty, step, dir: { dx, dy } });
+      console.log(`[explodeBomb] Checking tile`, {
+        tx,
+        ty,
+        step,
+        dir: { dx, dy },
+      });
 
       const tile = getTile(tx, ty);
       if (tile === 2) {
@@ -186,16 +217,22 @@ export function explodeBomb(
 
         if (overlapsTile(player.x, player.y, tx, ty)) {
           hitPlayers.add(playerID);
-          console.log(`[explodeBomb] Player ${playerID} overlaps explosion tile (${tx},${ty})`);
+          console.log(
+            `[explodeBomb] Player ${playerID} overlaps explosion tile (${tx},${ty})`
+          );
 
           const now = Date.now();
           if (player.invulnerableUntil && now < player.invulnerableUntil) {
-            console.log(`[explodeBomb] Player ${playerID} is invulnerable until ${player.invulnerableUntil}`);
+            console.log(
+              `[explodeBomb] Player ${playerID} is invulnerable until ${player.invulnerableUntil}`
+            );
             continue;
           }
 
           player.lives -= 1;
-          console.log(`[explodeBomb] Player ${playerID} now has ${player.lives} lives`);
+          console.log(
+            `[explodeBomb] Player ${playerID} now has ${player.lives} lives`
+          );
 
           const isElimination = player.lives <= 0;
           io.to(GAME_ROOM).emit("game:kill", {
@@ -210,12 +247,29 @@ export function explodeBomb(
             console.log(`[explodeBomb] Player ${playerID} eliminated`);
             io.to(GAME_ROOM).emit("player:eliminated", { id: playerID });
             gamePlayers.delete(playerID);
+
+            const chatMessage = chatService.addMessage(
+              "Killing",
+              `Player ${player.username} was ELIMINATED by ${
+                gamePlayers.get(bomb.ownerId)?.username || "Unknown"
+              }`
+            );
+            io.to(GAME_ROOM).emit("chat", chatMessage);
           } else {
             io.to(GAME_ROOM).emit("player:hit", {
               id: playerID,
               by: { bombId: bomb.id, ownerId: bomb.ownerId },
               lives: player.lives,
             });
+
+            const chatMessage = chatService.addMessage(
+              "Killing",
+              `Player ${player.username} was killed by ${
+                gamePlayers.get(bomb.ownerId)?.username || "Unknown"
+              }`
+            );
+
+            io.to(GAME_ROOM).emit("chat", chatMessage);
 
             // respawn after 3s
             setTimeout(() => {
@@ -226,7 +280,10 @@ export function explodeBomb(
 
               player.invulnerableUntil = Date.now() + INVULNERABLE_TIME;
 
-              console.log(`[explodeBomb] Respawning player ${playerID} at`, spawn);
+              console.log(
+                `[explodeBomb] Respawning player ${playerID} at`,
+                spawn
+              );
 
               io.to(GAME_ROOM).emit("player:respawn", {
                 id: playerID,
@@ -237,7 +294,7 @@ export function explodeBomb(
               });
             }, RESPAWN_TIME);
           }
-        } 
+        }
       }
     }
   }
@@ -265,15 +322,20 @@ export function explodeBomb(
 }
 
 // --- helper: check if player sprite overlaps a tile ---
-function overlapsTile(playerX: number, playerY: number, tileX: number, tileY: number): boolean {
-  const tileLeft   = tileX * TILE_SIZE;
-  const tileRight  = tileLeft + TILE_SIZE;
-  const tileTop    = tileY * TILE_SIZE;
+function overlapsTile(
+  playerX: number,
+  playerY: number,
+  tileX: number,
+  tileY: number
+): boolean {
+  const tileLeft = tileX * TILE_SIZE;
+  const tileRight = tileLeft + TILE_SIZE;
+  const tileTop = tileY * TILE_SIZE;
   const tileBottom = tileTop + TILE_SIZE;
 
-  const playerLeft   = playerX;
-  const playerRight  = playerX + PLAYER_SIZE;
-  const playerTop    = playerY;
+  const playerLeft = playerX;
+  const playerRight = playerX + PLAYER_SIZE;
+  const playerTop = playerY;
   const playerBottom = playerY + PLAYER_SIZE;
 
   return (

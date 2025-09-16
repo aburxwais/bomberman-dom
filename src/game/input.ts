@@ -95,7 +95,7 @@ export function initInput(root: HTMLElement | Document = document, timerActive: 
                 focusChat();
                 try {
                     ke.preventDefault();
-                } catch (err) {
+                } catch {
                     // Silently ignore preventDefault errors on passive listeners
                 }
                 return;
@@ -105,7 +105,7 @@ export function initInput(root: HTMLElement | Document = document, timerActive: 
             if (!isChatFocused) {
                 try {
                     ke.preventDefault(); // Prevent default for action keys
-                } catch (err) {
+                } catch {
                     // Silently ignore preventDefault errors on passive listeners
                 }
             }

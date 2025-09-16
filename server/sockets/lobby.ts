@@ -491,6 +491,8 @@ export function registerLobby(io: TypedSocketServer) {
     socket.on("disconnect", () => {
       detachSocket(socket.id);
       gamePlayers.delete(socket.id);
+
+      socket.to([GAME_ROOM, LOBBY_ROOM]).emit("player:leave", { id: socket.id });
       
       // Remove from lobby players and notify others
       if (lobbyPlayers.has(socket.id)) {

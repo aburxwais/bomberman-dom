@@ -1,4 +1,10 @@
-import { COLS, INVULNERABLE_TIME, PLAYER_SIZE, ROWS, TILE_SIZE } from "../../game/constants";
+import {
+  COLS,
+  INVULNERABLE_TIME,
+  PLAYER_SIZE,
+  ROWS,
+  TILE_SIZE,
+} from "../../game/constants";
 import { destroyTile, getTile } from "../../game/map";
 import { bombTextures, explosionTextures } from "../../game/textures";
 import { createSignal, effect, on, onWindow } from "mini";
@@ -67,15 +73,22 @@ const GamePage = () => {
     />
   ) as HTMLElement;
 
-  const gameStartOverlay = createGameStartOverlay(gameStartTimerActive, gameStartTimeLeft);
+  const gameStartOverlay = createGameStartOverlay(
+    gameStartTimerActive,
+    gameStartTimeLeft
+  );
 
   container.appendChild(gameStartOverlay);
 
   gameStartTimerActive.subscribe(() => {
-    gameStartOverlay.style.display = gameStartTimerActive.get() ? "flex" : "none";
+    gameStartOverlay.style.display = gameStartTimerActive.get()
+      ? "flex"
+      : "none";
   });
   gameStartTimeLeft.subscribe(() => {
-    gameStartOverlay.querySelector("div:last-child")!.textContent = `${gameStartTimeLeft.get()}s`;
+    gameStartOverlay.querySelector(
+      "div:last-child"
+    )!.textContent = `${gameStartTimeLeft.get()}s`;
   });
 
   const root = (
@@ -96,29 +109,29 @@ const GamePage = () => {
   const killFeedLayer = createKillFeedLayer();
   const fpsEl = createFpsElement();
 
-  root.append(
-    floorLayer,
-    solidLayer,
-    playerLayer,
-    bombLayer,
-    explosionLayer,
-  );
+  root.append(floorLayer, solidLayer, playerLayer, bombLayer, explosionLayer);
   gameShell.appendChild(root);
   container.append(killFeedLayer, fpsEl);
 
   killFeed.subscribe((entries) => {
     killFeedLayer.innerHTML = "";
     for (const e of entries) {
-      const killerSkinUrl = getSprite(e.killerSkin as Skin, Direction.Down) ?? "";
-      const victimSkinUrl = getSprite(e.victimSkin as Skin, Direction.Down) ?? "";
+      const killerSkinUrl =
+        getSprite(e.killerSkin as Skin, Direction.Down) ?? "";
+      const victimSkinUrl =
+        getSprite(e.victimSkin as Skin, Direction.Down) ?? "";
 
       const el = (
-        <div className="bg-black/60 text-white px-3 py-1 rounded-lg flex items-center gap-2"
-          style="font-family: 'Space Nova', sans-serif; font-size: 14px; image-rendering: pixelated;">
+        <div
+          className="bg-black/60 text-white px-3 py-1 rounded-lg flex items-center gap-2"
+          style="font-family: 'Space Nova', sans-serif; font-size: 14px; image-rendering: pixelated;"
+        >
           <img src={killerSkinUrl} alt="Killer" className="w-8 h-8" />
           <span className="text-gray-400">killed</span>
           <img src={victimSkinUrl} alt="Victim" className="w-8 h-8" />
-          {e.isElimination && <span className="text-red-400 ml-2">(eliminated)</span>}
+          {e.isElimination && (
+            <span className="text-red-400 ml-2">(eliminated)</span>
+          )}
         </div>
       ) as HTMLElement;
 
@@ -126,11 +139,10 @@ const GamePage = () => {
     }
   });
 
-
   const chatPanel = ChatPanel({
     height: `${ROWS * TILE_SIZE}px`,
     width: "320px",
-    onSubmit: () => focusGame()
+    onSubmit: () => focusGame(),
   });
 
   contentRow.append(gameShell, chatPanel);
@@ -167,16 +179,14 @@ const GamePage = () => {
   on("click", "#game-shell", () => gameShell.focus());
   setTimeout(() => gameShell.focus(), 0);
 
-  function removePlayerElements(currentPlayers: Record<string, Player>) {
+  function renderPlayers(players: Record<string, Player>) {
     for (const [id, el] of playerElements) {
-      if (!currentPlayers[id]) {
+      if (!players[id]) {
         el.remove();
         playerElements.delete(id);
       }
     }
-  }
 
-  function renderPlayers(players: Record<string, Player>) {
     for (const id in players) {
       const p = players[id];
       if (p.spectator) {
@@ -206,8 +216,6 @@ const GamePage = () => {
         sprite.style.backgroundImage = `url("${url}")`;
       }
     }
-
-    removePlayerElements(players);
   }
 
   function renderBombs(bombs: Record<string, Bomb>) {
@@ -432,6 +440,13 @@ const GamePage = () => {
     if (el) el.remove();
   });
 
+  socket.on("player:leave", ({ id }) => {
+    const g = Game.get();
+    const newPlayers = { ...g.players };
+    delete newPlayers[id];
+    Game.set({ ...g, players: newPlayers });
+  });
+
   socket.on(
     "game:kill",
     ({ killerId, killerSkin, victimId, victimSkin, isElimination }) => {
@@ -458,7 +473,9 @@ const GamePage = () => {
         container.appendChild(respawnOverlayElement);
 
         let timeLeft = 3;
-        const timerEl = respawnOverlayElement.querySelector("#respawn-timer") as HTMLElement;
+        const timerEl = respawnOverlayElement.querySelector(
+          "#respawn-timer"
+        ) as HTMLElement;
         const interval = setInterval(() => {
           timeLeft--;
           timerEl.textContent = `${timeLeft}s`;
@@ -479,8 +496,6 @@ const GamePage = () => {
       setTimeout(() => {
         killFeed.set(killFeed.get().filter((e) => e.id !== entry.id));
       }, 5000);
-
-
     }
   );
 
@@ -496,18 +511,19 @@ const GamePage = () => {
     });
 
     setTimeout(() => playerElements.get(id)?.classList.add("pulse"), 0);
-    setTimeout(() => playerElements.get(id)?.classList.remove("pulse"), INVULNERABLE_TIME);
+    setTimeout(
+      () => playerElements.get(id)?.classList.remove("pulse"),
+      INVULNERABLE_TIME
+    );
   });
-
 
   socket.on("game:timer", ({ timeLeft, isActive }) => {
     gameStartTimeLeft.set(timeLeft);
     gameStartTimerActive.set(isActive);
   });
 
-
-  socket.on("game:winner", ({ id, username, skin }) => {
-    const winnerLayer = createWinnerOverlay(username, skin);
+  socket.on("game:winner", ({ username, skin }) => {
+    const winnerLayer = createWinnerOverlay(username, skin, 15);
     setTimeout(() => container.appendChild(winnerLayer), 500);
   });
 
@@ -521,7 +537,6 @@ const GamePage = () => {
     initInput(container);
     startLoop();
   }, 5000);
-
 
   return container;
 };
