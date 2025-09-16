@@ -1,4 +1,4 @@
-import { COLS, PLAYER_SIZE, ROWS, TILE_SIZE } from "../../game/constants";
+import { COLS, INVULNERABLE_TIME, PLAYER_SIZE, ROWS, TILE_SIZE } from "../../game/constants";
 import { destroyTile, getTile } from "../../game/map";
 import { bombTextures, explosionTextures } from "../../game/textures";
 import { createSignal, effect, on, onWindow } from "mini";
@@ -19,6 +19,9 @@ import {
   createBombLayer,
   createExplosionLayer,
   createKillFeedLayer,
+  createRespawnOverlay,
+  createWinnerOverlay,
+  createGameStartOverlay,
 } from "./layers";
 import { focusGame } from "./focus";
 import { Bomb } from "../../game/bomb";
@@ -64,30 +67,7 @@ const GamePage = () => {
     />
   ) as HTMLElement;
 
-  const gameStartOverlay = (
-    <div
-      id="game-start-overlay"
-      style={{
-        display: gameStartTimerActive.get() ? "flex" : "none",
-        position: "absolute",
-        top: 0,
-        left: 0,
-        width: "100%",
-        height: "100%",
-        background: "rgba(0,0,0,0.7)",
-        alignItems: "center",
-        justifyContent: "center",
-        zIndex: 1000,
-        color: "#fff",
-        fontSize: "3rem",
-        fontWeight: "bold",
-        flexDirection: "column",
-      }}
-    >
-      <div>Game starts in</div>
-      <div>{gameStartTimeLeft.get()}s</div>
-    </div>
-  ) as HTMLElement;
+  const gameStartOverlay = createGameStartOverlay(gameStartTimerActive, gameStartTimeLeft);
 
   container.appendChild(gameStartOverlay);
 
@@ -122,10 +102,9 @@ const GamePage = () => {
     playerLayer,
     bombLayer,
     explosionLayer,
-    killFeedLayer
   );
   gameShell.appendChild(root);
-  gameShell.appendChild(fpsEl);
+  container.append(killFeedLayer, fpsEl);
 
   killFeed.subscribe((entries) => {
     killFeedLayer.innerHTML = "";
@@ -463,7 +442,25 @@ const GamePage = () => {
         Game.get().players[victimId].spectator = true;
       }
 
-      if(isElimination) {
+      if (Game.get().meId === victimId && !isElimination) {
+        // respawning counter
+        const respawnOverlayElement = createRespawnOverlay();
+
+        container.appendChild(respawnOverlayElement);
+
+        let timeLeft = 3;
+        const timerEl = respawnOverlayElement.querySelector("#respawn-timer") as HTMLElement;
+        const interval = setInterval(() => {
+          timeLeft--;
+          timerEl.textContent = `${timeLeft}s`;
+          if (timeLeft <= 0) {
+            clearInterval(interval);
+            respawnOverlayElement.remove();
+          }
+        }, 1000);
+      }
+
+      if (isElimination) {
         const g = Game.get();
         const newPlayers = { ...g.players };
         delete newPlayers[victimId];
@@ -488,6 +485,9 @@ const GamePage = () => {
       lives,
       spectator: false,
     });
+
+    setTimeout(() => playerElements.get(id)?.classList.add("pulse"), 0);
+    setTimeout(() => playerElements.get(id)?.classList.remove("pulse"), INVULNERABLE_TIME);
   });
 
 
@@ -498,7 +498,8 @@ const GamePage = () => {
 
 
   socket.on("game:winner", ({ id, username, skin }) => {
-    setTimeout(() => alert(`${username} has won the game!`), 1000);
+    const winnerLayer = createWinnerOverlay(username, skin);
+    setTimeout(() => container.appendChild(winnerLayer), 500);
   });
 
   onWindow("beforeunload", () => {

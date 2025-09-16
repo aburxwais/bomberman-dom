@@ -1,6 +1,6 @@
 // src/game/bomb.ts
 import { getTile, setTile } from "./map";
-import { PLAYER_SIZE, TILE_SIZE } from "./constants";
+import { INVULNERABLE_TIME, PLAYER_SIZE, RESPAWN_TIME, TILE_SIZE } from "./constants";
 import type { TypedSocketServer } from "../../server/sockets/types";
 import { Direction } from "./types";
 import { facingTowardCenter } from "./constants";
@@ -132,7 +132,7 @@ export function explodeBomb(
           player.y = spawn.y;
           player.facing = facingTowardCenter(spawn.x, spawn.y);
 
-          player.invulnerableUntil = Date.now() + 3000;
+          player.invulnerableUntil = Date.now() + INVULNERABLE_TIME;
 
           console.log(`[explodeBomb] Respawning player ${playerID} at`, spawn);
 
@@ -143,7 +143,7 @@ export function explodeBomb(
             facing: facingTowardCenter(player.x, player.y),
             lives: player.lives,
           });
-        }, 3000);
+        }, RESPAWN_TIME);
       }
     }
   }
@@ -224,7 +224,7 @@ export function explodeBomb(
               player.y = spawn.y;
               player.facing = facingTowardCenter(spawn.x, spawn.y);
 
-              player.invulnerableUntil = Date.now() + 3000;
+              player.invulnerableUntil = Date.now() + INVULNERABLE_TIME;
 
               console.log(`[explodeBomb] Respawning player ${playerID} at`, spawn);
 
@@ -235,7 +235,7 @@ export function explodeBomb(
                 facing: facingTowardCenter(player.x, player.y),
                 lives: player.lives,
               });
-            }, 3000);
+            }, RESPAWN_TIME);
           }
         } 
       }
