@@ -21,6 +21,9 @@ export interface Player {
   hasBomb: boolean; // true = show bomb on idle
   animFrame: number; // which run frame
   animTime: number; // accumulator for timing
+
+  // powerups (these are all server authoritative, but client needs to know for display)
+  speedUntil?: number; // ms timestamp
 }
 
 export function createPlayer(id: string, skin: Skin, startPos: Vec2): Player {

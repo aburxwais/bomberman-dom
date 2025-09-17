@@ -73,8 +73,8 @@ export function updatePlayer(p: Player, dt: number): Partial<Player> {
   if (!me) return {}; // should never happen
   const now = Date.now();
   const hasSpeed = me.speedUntil && me.speedUntil > now;
-  if(p.speedUntil && p.speedUntil > Date.now()) {
-    // speed powerup active
+  if (hasSpeed) {
+    console.log("[updatePlayer] speed boost active");
     ax *= 1.5;
     ay *= 1.5;
   }

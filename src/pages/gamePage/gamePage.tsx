@@ -1,6 +1,11 @@
 import { COLS, PLAYER_SIZE, ROWS, TILE_SIZE } from "../../game/constants";
 import { destroyTile, getTile } from "../../game/map";
-import { bombTextures, explosionTextures } from "../../game/textures";
+import {
+  bombTextures,
+  explosionTextures,
+  powerupTextures,
+  getPowerupTexture,
+} from "../../game/textures";
 import { createSignal, effect, on, onWindow } from "mini";
 import { createPlayer } from "../../game/player";
 import { Game, insertPlayer, patchPlayer } from "../../game/state";
@@ -20,11 +25,19 @@ import {
   createBombLayer,
   createExplosionLayer,
   createKillFeedLayer,
+  createPowerupLayer,
 } from "./layers";
 import { focusGame } from "./focus";
 import { Bomb } from "../../game/bomb";
 import { bombState } from "../../game/bomb";
-import { tryPickupPowerup, overlapsBomb } from "../../game/collision";
+
+type PowerupState = {
+  id: string;
+  type: string;
+  x: number;
+  y: number;
+};
+const powerups: Record<string, PowerupState> = {};
 
 const NUM_TO_DIR = ["up", "right", "down", "left"] as const;
 function toDir(val: number | Direction): Direction {
@@ -83,6 +96,7 @@ const GamePage = () => {
   const explosionLayer = createExplosionLayer();
   const killFeedLayer = createKillFeedLayer();
   const fpsEl = createFpsElement();
+  const powerupLayer = createPowerupLayer();
 
   root.append(
     floorLayer,
@@ -90,31 +104,37 @@ const GamePage = () => {
     playerLayer,
     bombLayer,
     explosionLayer,
-    killFeedLayer
+    killFeedLayer,
+    powerupLayer
   );
   gameShell.appendChild(root);
   gameShell.appendChild(fpsEl);
 
-killFeed.subscribe((entries) => {
-  killFeedLayer.innerHTML = "";
-  for (const e of entries) {
-    const killerSkinUrl = getSprite(e.killerSkin as Skin, Direction.Down) ?? "";
-    const victimSkinUrl = getSprite(e.victimSkin as Skin, Direction.Down) ?? "";
+  killFeed.subscribe((entries) => {
+    killFeedLayer.innerHTML = "";
+    for (const e of entries) {
+      const killerSkinUrl =
+        getSprite(e.killerSkin as Skin, Direction.Down) ?? "";
+      const victimSkinUrl =
+        getSprite(e.victimSkin as Skin, Direction.Down) ?? "";
 
-    const el = (
-      <div className="bg-black/60 text-white px-3 py-1 rounded-lg flex items-center gap-2"
-           style="font-family: 'Space Nova', sans-serif; font-size: 14px; image-rendering: pixelated;">
-        <img src={killerSkinUrl} alt="Killer" className="w-8 h-8" />
-        <span className="text-gray-400">killed</span>
-        <img src={victimSkinUrl} alt="Victim" className="w-8 h-8" />
-        {e.isElimination && <span className="text-red-400 ml-2">(eliminated)</span>}
-      </div>
-    ) as HTMLElement;
+      const el = (
+        <div
+          className="bg-black/60 text-white px-3 py-1 rounded-lg flex items-center gap-2"
+          style="font-family: 'Space Nova', sans-serif; font-size: 14px; image-rendering: pixelated;"
+        >
+          <img src={killerSkinUrl} alt="Killer" className="w-8 h-8" />
+          <span className="text-gray-400">killed</span>
+          <img src={victimSkinUrl} alt="Victim" className="w-8 h-8" />
+          {e.isElimination && (
+            <span className="text-red-400 ml-2">(eliminated)</span>
+          )}
+        </div>
+      ) as HTMLElement;
 
-    killFeedLayer.appendChild(el);
-  }
-});
-
+      killFeedLayer.appendChild(el);
+    }
+  });
 
   const chatPanel = (
     <aside
@@ -189,8 +209,24 @@ killFeed.subscribe((entries) => {
 
   container.appendChild(contentRow);
 
+  /*
+  RENDER START
+*/
+
   const playerElements = new Map<string, HTMLElement>();
   function createPlayerElement(p: Player): HTMLElement {
+    const url = getSprite(p.skin as Skin, p.facing);
+    const sprite = (
+      <div
+        className="w-full h-full"
+        style={{
+          backgroundImage: url ? `url("${url}")` : "",
+          backgroundSize: "contain",
+          backgroundRepeat: "no-repeat",
+        }}
+      />
+    ) as HTMLElement;
+
     const holder = (
       <div
         className="absolute will-change-transform"
@@ -199,18 +235,11 @@ killFeed.subscribe((entries) => {
           height: `${PLAYER_SIZE}px`,
           imageRendering: "pixelated",
         }}
-      />
+      >
+        {sprite}
+      </div>
     ) as HTMLElement;
 
-    const sprite = document.createElement("div");
-    sprite.className = "w-full h-full";
-
-    const url = getSprite(p.skin as Skin, p.facing);
-    sprite.style.backgroundImage = url ? `url("${url}")` : "";
-    sprite.style.backgroundSize = "contain";
-    sprite.style.backgroundRepeat = "no-repeat";
-
-    holder.appendChild(sprite);
     playerLayer.appendChild(holder);
     playerElements.set(p.id, holder);
 
@@ -253,57 +282,80 @@ killFeed.subscribe((entries) => {
     removePlayerElements(players);
   }
 
-  function renderBombs(bombs: Record<string, Bomb>) {
-    if (!bombLayer) return;
-    bombLayer.innerHTML = "";
+function renderBombs(bombs: Record<string, Bomb>) {
+  if (!bombLayer) return;
 
-    const bombSize = 48;
-    const offset = (TILE_SIZE - bombSize) / 2;
-    for (const b of Object.values(bombs)) {
-      const el = document.createElement("div");
-      el.className = "absolute";
-      el.style.left = `${b.x * TILE_SIZE + offset}px`;
-      el.style.top = `${b.y * TILE_SIZE + offset}px`;
-      el.style.width = `${bombSize}px`;
-      el.style.height = `${bombSize}px`;
-      el.style.imageRendering = "pixelated";
+  const bombSize = 48;
+  const offset = (TILE_SIZE - bombSize) / 2;
 
-      if (b.state === bombState.Planted) {
-        const progress = (Date.now() - b.placedAt) / (b.explodeAt - b.placedAt);
+  const bombEls = Object.values(bombs).map((b) => {
+    let backgroundImage = "";
+    let backgroundSize = "";
+    let backgroundPosition = "";
+    let backgroundRepeat = "";
 
-        let frame = 1;
-        if (progress > 0.66) frame = 3;
-        else if (progress > 0.33) frame = 2;
+    if (b.state === bombState.Planted) {
+      const progress = (Date.now() - b.placedAt) / (b.explodeAt - b.placedAt);
 
-        const frameKey = `frame${frame}` as keyof typeof bombTextures;
-        el.style.backgroundImage = `url(${bombTextures[frameKey]})`;
-        el.style.backgroundSize = "cover";
-        el.style.backgroundPosition = "center";
-        el.style.backgroundRepeat = "no-repeat";
-      }
-      bombLayer.appendChild(el);
+      let frame = 1;
+      if (progress > 0.66) frame = 3;
+      else if (progress > 0.33) frame = 2;
+
+      const frameKey = `frame${frame}` as keyof typeof bombTextures;
+      backgroundImage = `url(${bombTextures[frameKey]})`;
+      backgroundSize = "cover";
+      backgroundPosition = "center";
+      backgroundRepeat = "no-repeat";
     }
-  }
 
-  function renderExplosionTile(
-    layer: HTMLElement,
-    x: number,
-    y: number,
-    texture: string
-  ) {
-    // because we have different textures for different parts of the explosion
-    const el = document.createElement("div");
-    el.className = "absolute";
-    el.style.left = `${x * TILE_SIZE}px`;
-    el.style.top = `${y * TILE_SIZE}px`;
-    el.style.width = `${TILE_SIZE}px`;
-    el.style.height = `${TILE_SIZE}px`;
-    el.style.backgroundImage = `url(${texture})`;
-    el.style.backgroundSize = "cover";
-    el.style.backgroundRepeat = "no-repeat";
-    el.style.imageRendering = "pixelated";
-    layer.appendChild(el);
-  }
+    return (
+      <div
+        className="absolute"
+        style={{
+          left: `${b.x * TILE_SIZE + offset}px`,
+          top: `${b.y * TILE_SIZE + offset}px`,
+          width: `${bombSize}px`,
+          height: `${bombSize}px`,
+          imageRendering: "pixelated",
+          backgroundImage,
+          backgroundSize,
+          backgroundPosition,
+          backgroundRepeat,
+        }}
+      />
+    ) as HTMLElement;
+  });
+
+  // Reset and append bombs
+  bombLayer.innerHTML = "";
+  bombEls.forEach((el) => bombLayer.appendChild(el));
+}
+
+
+ function renderExplosionTile(
+  layer: HTMLElement,
+  x: number,
+  y: number,
+  texture: string
+) {
+  const el = (
+    <div
+      className="absolute"
+      style={{
+        left: `${x * TILE_SIZE}px`,
+        top: `${y * TILE_SIZE}px`,
+        width: `${TILE_SIZE}px`,
+        height: `${TILE_SIZE}px`,
+        backgroundImage: `url(${texture})`,
+        backgroundSize: "cover",
+        backgroundRepeat: "no-repeat",
+        imageRendering: "pixelated",
+      }}
+    />
+  ) as HTMLElement;
+
+  layer.appendChild(el);
+}
 
   function renderExplosions(bombs: Record<string, Bomb>) {
     if (!explosionLayer) return;
@@ -368,10 +420,43 @@ killFeed.subscribe((entries) => {
     }
   }
 
+  function renderPowerups() {
+    powerupLayer.innerHTML = "";
+    const size = 32;
+    const offset = (TILE_SIZE - size) / 2;
+
+    for (const p of Object.values(powerups)) {
+      const el = (
+        <div
+          className="absolute"
+          style={{
+            left: `${p.x * TILE_SIZE + offset}px`,
+            top: `${p.y * TILE_SIZE + offset}px`,
+            width: `${size}px`,
+            height: `${size}px`,
+            backgroundImage: `url(${getPowerupTexture(
+              p.type as keyof typeof powerupTextures
+            )})`,
+            backgroundSize: "contain",
+            backgroundRepeat: "no-repeat",
+            imageRendering: "pixelated",
+          }}
+        />
+      ) as HTMLElement;
+
+      powerupLayer.appendChild(el);
+    }
+  }
+
+  /*
+RENDER END
+*/
+
   effect(() => {
     renderPlayers(Game.get().players);
     renderBombs(Game.get().bombs);
     renderExplosions(Game.get().bombs);
+    renderPowerups();
     fpsEl.textContent = `FPS: ${fpsSignal.get()}`;
   });
 
@@ -481,14 +566,12 @@ killFeed.subscribe((entries) => {
       setTimeout(() => {
         killFeed.set(killFeed.get().filter((e) => e.id !== entry.id));
       }, 5000);
-
-    
     }
   );
 
   socket.on("player:respawn", ({ id, x, y, facing, lives }) => {
     console.log("[client] player:respawn", { id, x, y, facing, lives });
-  
+
     patchPlayer(id, {
       position: { x, y },
       velocity: { x: 0, y: 0 },
@@ -507,6 +590,36 @@ killFeed.subscribe((entries) => {
       ...g,
       bombs: { ...g.bombs, [bombId]: updated },
     });
+  });
+
+  socket.on("powerup:spawn", (p) => {
+    powerups[p.id] = p;
+    renderPowerups();
+  });
+
+  socket.on("powerup:despawn", ({ id }) => {
+    delete powerups[id];
+    renderPowerups();
+  });
+
+  socket.on("player:powerup", ({ id, type }) => {
+    console.log("[client] player:powerup", { id, type });
+    const player = Game.get().players[id];
+    if (!player) {
+      console.warn("[client] powerup event for unknown id:", id);
+      console.log("Known IDs:", Object.keys(Game.get().players));
+      return;
+    }
+
+    const now = Date.now();
+    switch (type) {
+      case "speed":
+        patchPlayer(id, { speedUntil: now + 5000 });
+        break;
+      case "extraLife":
+        patchPlayer(id, { lives: player.lives + 1 });
+        break;
+    }
   });
 
   onWindow("beforeunload", () => {

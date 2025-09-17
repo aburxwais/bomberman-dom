@@ -1,6 +1,6 @@
 // this file is used to store the skins for the game, its just naming not the actual images
 
-export const SKIN_IDS = ["rick", "bat",  "defaultRed", "viking"] as const;
+export const SKIN_IDS = ["rick", "bat",  "defaultRed", "viking", "walt", "jason", "solaire"] as const;
 
 export type Skin = typeof SKIN_IDS[number];
 

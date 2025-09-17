@@ -1,22 +1,35 @@
 <svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
   <defs>
-    <path id="crew-body"
-      d="M32 12 Q32 8 28 8 H20 Q16 8 16 12 V35 L16 39 H22 L24 35 L26 41 H32 L32 35 Z"/>
+    <path id="crew-body" d="M32 12 Q32 8 28 8 H20 Q16 8 16 12 V35 L16 39 H22 L24 35 L26 41 H32 L32 35 Z"/>
     <clipPath id="clip-crew"><use href="#crew-body"/></clipPath>
   </defs>
+
+  <!-- Bald head -->
   <rect x="20" y="8" width="8" height="4" fill="#F7D7C4" stroke="#0E0E0E" stroke-width="2"/>
+
+  <!-- Suit -->
   <use href="#crew-body" fill="#FFD700"/>
   <rect x="16" y="26" width="16" height="15" fill="#FFC107" clip-path="url(#clip-crew)"/>
+
+  <!-- Backpack -->
   <rect x="11" y="16.5" width="6" height="12" rx="2" fill="#C0C0C0" stroke="#0E0E0E" stroke-width="2"/>
   <rect x="12" y="18" width="4" height="1" fill="#808080"/>
   <rect x="12" y="20" width="4" height="1" fill="#808080"/>
+
+  <!-- Mask -->
   <rect x="22" y="15.5" width="12" height="8" rx="3" fill="#2F2F2F" stroke="#0E0E0E" stroke-width="2"/>
   <ellipse cx="25" cy="18" rx="2" ry="2" fill="#FFD700" stroke="#0E0E0E" stroke-width="1"/>
   <ellipse cx="30" cy="18" rx="2" ry="2" fill="#FFD700" stroke="#0E0E0E" stroke-width="1"/>
   <rect x="32" y="20" width="3" height="2" fill="#696969" stroke="#0E0E0E" stroke-width="1"/>
+
+  <!-- Suit details -->
   <rect x="20" y="22" width="8" height="1" fill="#E6B800" clip-path="url(#clip-crew)"/>
   <rect x="20" y="28" width="8" height="1" fill="#E6B800" clip-path="url(#clip-crew)"/>
+
+  <!-- Boots -->
   <rect x="18.2" y="36" width="4.2" height="2" fill="#E6B800" clip-path="url(#clip-crew)"/>
   <rect x="25.6" y="38" width="4.2" height="2" fill="#E6B800" clip-path="url(#clip-crew)"/>
+
+  <!-- Outline -->
   <use href="#crew-body" fill="none" stroke="#0E0E0E" stroke-width="3" stroke-linejoin="round"/>
 </svg>

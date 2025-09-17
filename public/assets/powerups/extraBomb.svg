@@ -1,0 +1,21 @@
+<svg width="32" height="32" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+  <!-- Box base -->
+  <rect width="32" height="32" fill="#8B4513" stroke="#654321" stroke-width="2"/>
+  <rect x="2" y="2" width="28" height="28" fill="#A0522D"/>
+  
+  <!-- Box highlights/shadows -->
+  <rect x="2" y="2" width="28" height="2" fill="#D2B48C"/>
+  <rect x="2" y="2" width="2" height="28" fill="#D2B48C"/>
+  <rect x="2" y="28" width="28" height="2" fill="#654321"/>
+  <rect x="28" y="2" width="2" height="28" fill="#654321"/>
+  
+  <!-- Inner border -->
+  <rect x="4" y="4" width="24" height="24" fill="none" stroke="#8B4513" stroke-width="1"/>
+  
+  <!-- Bomb icon (scaled up from 16x16) -->
+  <g transform="translate(8, 6) scale(1)">
+    <circle cx="8" cy="10" r="5" fill="#1C1C1C" stroke="#0E0E0E" stroke-width="1.5"/>
+    <rect x="7" y="4" width="2" height="1" fill="#555" stroke="#0E0E0E" stroke-width="0.5"/>
+    <circle cx="8" cy="3" r="1" fill="#FF3D00" stroke="#BF360C" stroke-width="0.5"/>
+  </g>
+</svg>

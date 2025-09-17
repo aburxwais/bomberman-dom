@@ -4,8 +4,9 @@ import { PLAYER_HITBOX_H, PLAYER_HITBOX_W, PLAYER_SIZE, TILE_SIZE } from "./cons
 import type { TypedSocketServer } from "../../server/sockets/types";
 import { Direction } from "./types";
 import { facingTowardCenter } from "./constants";
+import { randomPowerupType, spawnPowerup } from "./powerups";
 
-export enum bombState {
+export enum bombState {    
   Planted = "planted",     // just planted, waiting to explode
   Exploding = "exploding", // explosion active
   Exploded = "exploded",   // finished, can be removed
@@ -58,7 +59,7 @@ export function explodeBomb(
       x: number;
       y: number;
       facing: Direction;
-      lives: number;
+      lives: number;e
       invulnerableUntil?: number;
       spawn: { x: number; y: number };
     }
@@ -69,11 +70,7 @@ export function explodeBomb(
   const bomb = bombs.get(bombId);
   if (!bomb) return;
 
-  console.log(`[explodeBomb] Bomb triggered`, {
-    bombId,
-    bombTile: { x: bomb.x, y: bomb.y },
-    range: bomb.range,
-  });
+
 
   bomb.state = bombState.Exploding;    // mark as exploding so the damage only occurs for the explosion part of the animation
   io.to(GAME_ROOM).emit("bomb:explode", { bombId });
@@ -95,12 +92,10 @@ export function explodeBomb(
 
       const now = Date.now();
       if (player.invulnerableUntil && now < player.invulnerableUntil) {
-        console.log(`[explodeBomb] Player ${playerID} is invulnerable until ${player.invulnerableUntil}`);
         continue;
       }
 
       player.lives -= 1;
-      console.log(`[explodeBomb] Player ${playerID} now has ${player.lives} lives`);
 
       const isElimination = player.lives <= 0;
       io.to(GAME_ROOM).emit("game:kill", {
@@ -112,7 +107,6 @@ export function explodeBomb(
       });
 
       if (isElimination) {
-        console.log(`[explodeBomb] Player ${playerID} eliminated`);
         io.to(GAME_ROOM).emit("player:eliminated", { id: playerID });
         gamePlayers.delete(playerID);
       } else {
@@ -158,6 +152,10 @@ export function explodeBomb(
       if (tile === 1) {
         setTile(tx, ty, 0);
         io.to(GAME_ROOM).emit("tile:destroy", { x: tx, y: ty });
+
+        spawnPowerup(io, tx, ty);
+        // if a soft tile is destroyed, there is a chance to spawn a powerup
+        
         break;
       }
 

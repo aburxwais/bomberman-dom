@@ -1,21 +1,11 @@
 // src/game/sprites.ts
 
-/* Heavily changing this to accomodate different states of players
-1. new skin for when character is in moving state (all directions)
-2. new skin for when character is idle and has bomb (basically u have a max amount of bombs u can place at once then a timer until the bomb explodes, so im just gonna make a skin with and without bomb)
-3. We could add a skin for when player has bomb and is moving but im thinking we can just use the moving skin for that state as well to keep it simple
-*/
-
-/* Below i kept four frames for the running state even though we are only using 2 frames for now
-This is to keep it consistent and allow for easy addition of more frames in the future if we want to make the running animation smoother
-*/
-
 import { Direction } from "./types";
 
-export type Skin = "rick" | "bat" | "defaultRed" | "viking";
+export type Skin = "rick" | "bat" | "defaultRed" | "viking" | "walt" | "jason" | "solaire";
+
 type SpriteSet = {
   idle: Record<Direction, string>;
-  idleBomb: Record<Direction, string>;
   run: Record<Direction, string[]>;
 };
 
@@ -27,36 +17,26 @@ const SPRITE_SETS: Record<Skin, SpriteSet> = {
       [Direction.Down]:  "/assets/skins/default/idle/red-idle-down.svg",
       [Direction.Up]:    "/assets/skins/default/idle/red-idle-up.svg",
     },
-    idleBomb: {
-      [Direction.Right]: "/assets/skins/default/bomb/red-bomb-idle-right.svg",
-      [Direction.Left]:  "/assets/skins/default/bomb/red-bomb-idle-left.svg",
-      [Direction.Down]:  "/assets/skins/default/bomb/red-bomb-idle-down.svg",
-      [Direction.Up]:    "/assets/skins/default/bomb/red-bomb-idle-up.svg",
-    },
     run: {
       [Direction.Right]: [
         "/assets/skins/default/run/red-run-right-f1.svg",
         "/assets/skins/default/run/red-run-right-f2.svg",
         "/assets/skins/default/run/red-run-right-f3.svg",
-        "/assets/skins/default/run/red-run-right-f4.svg",
       ],
       [Direction.Left]: [
         "/assets/skins/default/run/red-run-left-f1.svg",
         "/assets/skins/default/run/red-run-left-f2.svg",
         "/assets/skins/default/run/red-run-left-f3.svg",
-        "/assets/skins/default/run/red-run-left-f4.svg",
       ],
       [Direction.Down]: [
         "/assets/skins/default/run/red-run-down-f1.svg",
         "/assets/skins/default/run/red-run-down-f2.svg",
         "/assets/skins/default/run/red-run-down-f3.svg",
-        "/assets/skins/default/run/red-run-down-f4.svg",
       ],
       [Direction.Up]: [
         "/assets/skins/default/run/red-run-up-f1.svg",
         "/assets/skins/default/run/red-run-up-f2.svg",
         "/assets/skins/default/run/red-run-up-f3.svg",
-        "/assets/skins/default/run/red-run-up-f4.svg",
       ],
     },
   },
@@ -68,36 +48,26 @@ const SPRITE_SETS: Record<Skin, SpriteSet> = {
       [Direction.Down]:  "/assets/skins/rick/idle/rick-idle-down.svg",
       [Direction.Up]:    "/assets/skins/rick/idle/rick-idle-up.svg",
     },
-    idleBomb: {
-      [Direction.Right]: "/assets/skins/rick/bomb/rick-bomb-idle-right.svg",
-      [Direction.Left]:  "/assets/skins/rick/bomb/rick-bomb-idle-left.svg",
-      [Direction.Down]:  "/assets/skins/rick/bomb/rick-bomb-idle-down.svg",
-      [Direction.Up]:    "/assets/skins/rick/bomb/rick-bomb-idle-up.svg",
-    },
     run: {
       [Direction.Right]: [
         "/assets/skins/rick/run/rick-run-right-f1.svg",
         "/assets/skins/rick/run/rick-run-right-f2.svg",
         "/assets/skins/rick/run/rick-run-right-f3.svg",
-        "/assets/skins/rick/run/rick-run-right-f4.svg",
       ],
       [Direction.Left]: [
         "/assets/skins/rick/run/rick-run-left-f1.svg",
         "/assets/skins/rick/run/rick-run-left-f2.svg",
         "/assets/skins/rick/run/rick-run-left-f3.svg",
-        "/assets/skins/rick/run/rick-run-left-f4.svg",
       ],
       [Direction.Down]: [
         "/assets/skins/rick/run/rick-run-down-f1.svg",
         "/assets/skins/rick/run/rick-run-down-f2.svg",
         "/assets/skins/rick/run/rick-run-down-f3.svg",
-        "/assets/skins/rick/run/rick-run-down-f4.svg",
       ],
       [Direction.Up]: [
         "/assets/skins/rick/run/rick-run-up-f1.svg",
         "/assets/skins/rick/run/rick-run-up-f2.svg",
         "/assets/skins/rick/run/rick-run-up-f3.svg",
-        "/assets/skins/rick/run/rick-run-up-f4.svg",
       ],
     },
   },
@@ -109,36 +79,26 @@ const SPRITE_SETS: Record<Skin, SpriteSet> = {
       [Direction.Down]:  "/assets/skins/bat/idle/batman-idle-down.svg",
       [Direction.Up]:    "/assets/skins/bat/idle/batman-idle-up.svg",
     },
-    idleBomb: {
-      [Direction.Right]: "/assets/skins/bat/bomb/batman-bomb-idle-right.svg",
-      [Direction.Left]:  "/assets/skins/bat/bomb/batman-bomb-idle-left.svg",
-      [Direction.Down]:  "/assets/skins/bat/bomb/batman-bomb-idle-down.svg",
-      [Direction.Up]:    "/assets/skins/bat/bomb/batman-bomb-idle-up.svg",
-    },
     run: {
       [Direction.Right]: [
         "/assets/skins/bat/run/batman-run-right-f1.svg",
         "/assets/skins/bat/run/batman-run-right-f2.svg",
         "/assets/skins/bat/run/batman-run-right-f3.svg",
-        "/assets/skins/bat/run/batman-run-right-f4.svg",
       ],
       [Direction.Left]: [
         "/assets/skins/bat/run/batman-run-left-f1.svg",
         "/assets/skins/bat/run/batman-run-left-f2.svg",
         "/assets/skins/bat/run/batman-run-left-f3.svg",
-        "/assets/skins/bat/run/batman-run-left-f4.svg",
       ],
       [Direction.Down]: [
         "/assets/skins/bat/run/batman-run-down-f1.svg",
         "/assets/skins/bat/run/batman-run-down-f2.svg",
         "/assets/skins/bat/run/batman-run-down-f3.svg",
-        "/assets/skins/bat/run/batman-run-down-f4.svg",
       ],
       [Direction.Up]: [
         "/assets/skins/bat/run/batman-run-up-f1.svg",
         "/assets/skins/bat/run/batman-run-up-f2.svg",
         "/assets/skins/bat/run/batman-run-up-f3.svg",
-        "/assets/skins/bat/run/batman-run-up-f4.svg",
       ],
     },
   },
@@ -150,36 +110,119 @@ const SPRITE_SETS: Record<Skin, SpriteSet> = {
       [Direction.Down]:  "/assets/skins/viking/idle/viking-idle-down.svg",
       [Direction.Up]:    "/assets/skins/viking/idle/viking-idle-up.svg",
     },
-    idleBomb: {
-      [Direction.Right]: "/assets/skins/viking/bomb/viking-bomb-idle-right.svg",
-      [Direction.Left]:  "/assets/skins/viking/bomb/viking-bomb-idle-left.svg",
-      [Direction.Down]:  "/assets/skins/viking/bomb/viking-bomb-idle-down.svg",
-      [Direction.Up]:    "/assets/skins/viking/bomb/viking-bomb-idle-up.svg",
-    },
     run: {
       [Direction.Right]: [
         "/assets/skins/viking/run/viking-run-right-f1.svg",
         "/assets/skins/viking/run/viking-run-right-f2.svg",
         "/assets/skins/viking/run/viking-run-right-f3.svg",
-        "/assets/skins/viking/run/viking-run-right-f4.svg",
       ],
       [Direction.Left]: [
         "/assets/skins/viking/run/viking-run-left-f1.svg",
         "/assets/skins/viking/run/viking-run-left-f2.svg",
         "/assets/skins/viking/run/viking-run-left-f3.svg",
-        "/assets/skins/viking/run/viking-run-left-f4.svg",
       ],
       [Direction.Down]: [
         "/assets/skins/viking/run/viking-run-down-f1.svg",
         "/assets/skins/viking/run/viking-run-down-f2.svg",
         "/assets/skins/viking/run/viking-run-down-f3.svg",
-        "/assets/skins/viking/run/viking-run-down-f4.svg",
       ],
       [Direction.Up]: [
         "/assets/skins/viking/run/viking-run-up-f1.svg",
         "/assets/skins/viking/run/viking-run-up-f2.svg",
         "/assets/skins/viking/run/viking-run-up-f3.svg",
-        "/assets/skins/viking/run/viking-run-up-f4.svg",
+      ],
+    },
+  },
+
+  walt: {
+    idle: {
+      [Direction.Right]: "/assets/skins/walt/idle/walt-idle-right.svg",
+      [Direction.Left]:  "/assets/skins/walt/idle/walt-idle-left.svg",
+      [Direction.Down]:  "/assets/skins/walt/idle/walt-idle-down.svg",
+      [Direction.Up]:    "/assets/skins/walt/idle/walt-idle-up.svg",
+    },
+    run: {
+      [Direction.Right]: [
+        "/assets/skins/walt/run/walt-run-right-f1.svg",
+        "/assets/skins/walt/run/walt-run-right-f2.svg",
+        "/assets/skins/walt/run/walt-run-right-f3.svg",
+      ],
+      [Direction.Left]: [
+        "/assets/skins/walt/run/walt-run-left-f1.svg",
+        "/assets/skins/walt/run/walt-run-left-f2.svg",
+        "/assets/skins/walt/run/walt-run-left-f3.svg",
+      ],
+      [Direction.Down]: [
+        "/assets/skins/walt/run/walt-run-down-f1.svg",
+        "/assets/skins/walt/run/walt-run-down-f2.svg",
+        "/assets/skins/walt/run/walt-run-down-f3.svg",
+      ],
+      [Direction.Up]: [
+        "/assets/skins/walt/run/walt-run-up-f1.svg",
+        "/assets/skins/walt/run/walt-run-up-f2.svg",
+        "/assets/skins/walt/run/walt-run-up-f3.svg",
+      ],
+    },
+  },
+
+  jason: {
+    idle: {
+      [Direction.Right]: "/assets/skins/jason/idle/jason-idle-right.svg",
+      [Direction.Left]:  "/assets/skins/jason/idle/jason-idle-left.svg",
+      [Direction.Down]:  "/assets/skins/jason/idle/jason-idle-down.svg",
+      [Direction.Up]:    "/assets/skins/jason/idle/jason-idle-up.svg",
+    },
+    run: {
+      [Direction.Right]: [
+        "/assets/skins/jason/run/jason-run-right-f1.svg",
+        "/assets/skins/jason/run/jason-run-right-f2.svg",
+        "/assets/skins/jason/run/jason-run-right-f3.svg",
+      ],
+      [Direction.Left]: [
+        "/assets/skins/jason/run/jason-run-left-f1.svg",
+        "/assets/skins/jason/run/jason-run-left-f2.svg",
+        "/assets/skins/jason/run/jason-run-left-f3.svg",
+      ],
+      [Direction.Down]: [
+        "/assets/skins/jason/run/jason-run-down-f1.svg",
+        "/assets/skins/jason/run/jason-run-down-f2.svg",
+        "/assets/skins/jason/run/jason-run-down-f3.svg",
+      ],
+      [Direction.Up]: [
+        "/assets/skins/jason/run/jason-run-up-f1.svg",
+        "/assets/skins/jason/run/jason-run-up-f2.svg",
+        "/assets/skins/jason/run/jason-run-up-f3.svg",
+      ],
+    },
+  },
+
+  solaire: {
+    idle: {
+      [Direction.Right]: "/assets/skins/solaire/idle/solaire-idle-right.svg",
+      [Direction.Left]:  "/assets/skins/solaire/idle/solaire-idle-left.svg",
+      [Direction.Down]:  "/assets/skins/solaire/idle/solaire-idle-down.svg",
+      [Direction.Up]:    "/assets/skins/solaire/idle/solaire-idle-up.svg",
+    },
+    run: {
+      [Direction.Right]: [
+        "/assets/skins/solaire/run/solaire-run-right-f1.svg",
+        "/assets/skins/solaire/run/solaire-run-right-f2.svg",
+        "/assets/skins/solaire/run/solaire-run-right-f3.svg",
+      ],
+      [Direction.Left]: [
+        "/assets/skins/solaire/run/solaire-run-left-f1.svg",
+        "/assets/skins/solaire/run/solaire-run-left-f2.svg",
+        "/assets/skins/solaire/run/solaire-run-left-f3.svg",
+      ],
+      [Direction.Down]: [
+        "/assets/skins/solaire/run/solaire-run-down-f1.svg",
+        "/assets/skins/solaire/run/solaire-run-down-f2.svg",
+        "/assets/skins/solaire/run/solaire-run-down-f3.svg",
+      ],
+      [Direction.Up]: [
+        "/assets/skins/solaire/run/solaire-run-up-f1.svg",
+        "/assets/skins/solaire/run/solaire-run-up-f2.svg",
+        "/assets/skins/solaire/run/solaire-run-up-f3.svg",
       ],
     },
   },
@@ -193,17 +236,16 @@ export default SPRITE_SETS;
 export function getSprite(
   skin: Skin,
   dir: Direction,
-  opts?: { hasBomb?: boolean; isRunning?: boolean; frame?: number }
+  opts?: { isRunning?: boolean; frame?: number }
 ): string {
   const set = SPRITE_SETS[skin] ?? SPRITE_SETS.defaultRed;
-  const { hasBomb = false, isRunning = false, frame = 0 } = opts ?? {};
+  const { isRunning = false, frame = 0 } = opts ?? {};
 
   if (isRunning) {
-    // Ignore bomb while running
     const frames = set.run[dir];
     return frames[frame % frames.length] ?? "";
   } else {
-    return hasBomb ? set.idleBomb[dir] : set.idle[dir];
+    return set.idle[dir];
   }
 }
 
@@ -218,10 +260,8 @@ export function getAllSpriteUrlsForSkin(skin: Skin): string[] {
   const set = SPRITE_SETS[skin] ?? SPRITE_SETS.defaultRed;
   const urls: string[] = [];
 
-  // idle
   for (const dir of Object.values(Direction)) {
     urls.push(set.idle[dir]);
-    urls.push(set.idleBomb[dir]);
     urls.push(...set.run[dir]);
   }
 

@@ -19,9 +19,13 @@ import { facingTowardCenter, PLAYER_SIZE } from "../../src/game/constants";
 
 import { assignSkins, type Skin } from "../../src/shared/skins";
 import { Direction } from "../../src/game/types";
-import { gamePlayers, bombs } from "../gameState";
-import {playerOverlapsBomb } from "../../src/game/collision";
-import { checkPowerupPickup } from "../../src/game/powerups";
+import { gamePlayers, bombs, PlayerState } from "../gameState";
+import { playerOverlapsBomb } from "../../src/game/collision";
+import { checkPowerupPickup, randomPowerupType } from "../../src/game/powerups";
+
+
+let firstPlayer: PlayerState | null = null;
+
 
 export function registerLobby(io: TypedSocketServer) {
   //  map/game constants
@@ -123,7 +127,7 @@ export function registerLobby(io: TypedSocketServer) {
           const skin: Skin = skins[i];
 
           // added lives, spawn point, and skin management
-          gamePlayers.set(s.id, {
+          const ps: PlayerState = {
             id: s.id,
             skin,
             lives: 3,
@@ -138,16 +142,14 @@ export function registerLobby(io: TypedSocketServer) {
             detonator: false,
             passWall: false,
             passBomb: false,
-          });
+          };
+          gamePlayers.set(s.id, ps);
 
           // TESTING: gonna give first player a specific powerup to see if they work
           if (i === 0) {
-            const player = gamePlayers.get(s.id);
-            if (!player) throw new Error("wtf");
-            player.speedUntil = Date.now() + 10000; // 10 seconds of speed boost
+            ps.speedUntil = Date.now() + 10000; // give speed
+            firstPlayer = ps;
           }
-
-
           const snap: PlayerSnapshot = {
             id: s.id,
             username: s.data.username || "Player",
@@ -182,6 +184,12 @@ export function registerLobby(io: TypedSocketServer) {
 
         io.to(LOBBY_ROOM).emit("game:start");
         io.to(GAME_ROOM).emit("game:init", { players });
+        if (firstPlayer) {
+          io.to(GAME_ROOM).emit("player:powerup", {
+            id: firstPlayer.id,
+            type: "speed",
+          });
+        }
       } else {
         timeLeft--;
         broadcastTimer();
@@ -294,7 +302,10 @@ export function registerLobby(io: TypedSocketServer) {
             } else {
               console.log("[server] revoke pass", { bombId: b.id });
               b.allowOwnerPass = false;
-              io.to(GAME_ROOM).emit("bomb:update", { bombId: b.id, allowOwnerPass: false });
+              io.to(GAME_ROOM).emit("bomb:update", {
+                bombId: b.id,
+                allowOwnerPass: false,
+              });
             }
           }
         });
@@ -303,14 +314,14 @@ export function registerLobby(io: TypedSocketServer) {
 
         // Powerup pickup test
 
-        const pickup = checkPowerupPickup(socket.id, tileX, tileY);
+        const pickup = checkPowerupPickup(socket.id, tileX, tileY, io);
         if (pickup) {
           io.to(GAME_ROOM).emit("player:powerup", {
             id: pickup.id,
             type: pickup.type,
           });
         }
-
+      
         // console.log("[server] player:move -> update gamePlayers", {
         //   id: socket.id,
         //   before,
@@ -318,6 +329,7 @@ export function registerLobby(io: TypedSocketServer) {
         // });
       }
     });
+
     socket.on("player:placeBomb", ({ id, bombId, x, y }) => {
       // sanity check for if the requesting socket matches the player ID
       if (socket.id !== id) {
