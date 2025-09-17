@@ -5,6 +5,7 @@ import type { Skin } from "src/shared/skins";
 export type LobbyCounter = { count: number; waitingCount: number };
 export type ChatMsg = { id: string; from: string; text: string; at: number };
 export type WaitingListUpdate = { waitingPlayers: string[]; position?: number };
+export type ActivePlayersUpdate = { players: { id: string; username: string; skin: Skin }[] };
 
 export type PlayerSnapshot = {
   id: string;
@@ -20,6 +21,7 @@ export interface ServerToClientEvents {
   "auth:error": (message: string) => void;
   "lobby:counter": (p: LobbyCounter) => void;
   "lobby:waiting-list": (p: WaitingListUpdate) => void;
+  "lobby:active-players": (p: ActivePlayersUpdate) => void;
   "lobby:promoted": () => void;
   "lobby:timer": (p: { timeLeft: number; isActive: boolean }) => void;
   "game:start": () => void;
