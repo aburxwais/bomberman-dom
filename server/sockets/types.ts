@@ -49,6 +49,7 @@ export interface ServerToClientEvents {
   "player:eliminated": (p: { id: string }) => void; // tells clients a player has been eliminated
   "game:winner": (p: { id: string; username: string; skin: Skin }) => void; // tells clients who won the game, not handled yet but adding it for convenience
   "player:powerup": (p: { id: string; type: string }) => void; // tells clients a player picked up a powerup
+  "bomb:update": (p: { bombId: string; allowOwnerPass: boolean }) => void; // so owners can stop passing through their own bombs after a short time
 }
 
 

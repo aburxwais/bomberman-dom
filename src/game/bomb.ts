@@ -1,6 +1,6 @@
 // src/game/bomb.ts
 import { getTile, setTile } from "./map";
-import { PLAYER_SIZE, TILE_SIZE } from "./constants";
+import { PLAYER_HITBOX_H, PLAYER_HITBOX_W, PLAYER_SIZE, TILE_SIZE } from "./constants";
 import type { TypedSocketServer } from "../../server/sockets/types";
 import { Direction } from "./types";
 import { facingTowardCenter } from "./constants";
@@ -20,7 +20,7 @@ export interface Bomb {
   explodeAt: number;
   range: number;
   state: bombState;
-  chainTriggered: boolean;
+  allowOwnerPass?: boolean; // can the owner walk through this bomb (for a short time after placing it)
 }
 
 export function createBomb(
@@ -40,7 +40,6 @@ export function createBomb(
     explodeAt: now + 3000, // default 3s fuse
     range,
     state: bombState.Planted,
-    chainTriggered: false,
     ...overrides,
   };
 }
@@ -268,10 +267,17 @@ function overlapsTile(playerX: number, playerY: number, tileX: number, tileY: nu
   const tileTop    = tileY * TILE_SIZE;
   const tileBottom = tileTop + TILE_SIZE;
 
-  const playerLeft   = playerX;
-  const playerRight  = playerX + PLAYER_SIZE;
-  const playerTop    = playerY;
-  const playerBottom = playerY + PLAYER_SIZE;
+  // Center of the rendered sprite (which is 58x58)
+  const centerX = playerX + PLAYER_SIZE / 2;
+  const centerY = playerY + PLAYER_SIZE / 2;
+
+  // Build a smaller AABB (hitbox) centered on the sprite
+  const HALF_H = PLAYER_HITBOX_H / 2;
+  const HALF_W = PLAYER_HITBOX_W / 2;
+  const playerLeft   = centerX - HALF_W;
+  const playerRight  = centerX + HALF_W;
+  const playerTop    = centerY - HALF_H;
+  const playerBottom = centerY + HALF_H;
 
   return (
     playerRight > tileLeft &&

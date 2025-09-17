@@ -15,12 +15,12 @@ import {
 } from "../api/userApi";
 import { explodeBomb } from "../../src/game/bomb";
 import { createBomb } from "../../src/game/bomb";
-import { facingTowardCenter } from "../../src/game/constants";
+import { facingTowardCenter, PLAYER_SIZE } from "../../src/game/constants";
 
 import { assignSkins, type Skin } from "../../src/shared/skins";
 import { Direction } from "../../src/game/types";
 import { gamePlayers, bombs } from "../gameState";
-import { tryPickupPowerup } from "../../src/game/collision";
+import { tryPickupPowerup, playerOverlapsBomb } from "../../src/game/collision";
 
 export function registerLobby(io: TypedSocketServer) {
   //  map/game constants
@@ -202,7 +202,7 @@ export function registerLobby(io: TypedSocketServer) {
     if (playerCount >= 4) {
       if (!timerActive || timeLeft > 10) startTimer(10);
     } else if (playerCount >= 2) {
-      if (!timerActive) startTimer(20);
+      if (!timerActive) startTimer(3);
     } else {
       if (timerActive) stopTimer();
     }
@@ -272,18 +272,40 @@ export function registerLobby(io: TypedSocketServer) {
         gp.y = data.y; // pixels
         gp.facing = (data.facing ?? Direction.Down) as Direction;
 
+        // player hitbox center
+        const centerx = gp.x + TILE_SIZE / 2;
+        const centery = gp.y + TILE_SIZE / 2;
+        const tileX = Math.floor(centerx / TILE_SIZE);
+        const tileY = Math.floor(centery / TILE_SIZE);
+        let stillInsideOwnBomb = false;
+
+        bombs.forEach((b) => {
+          if (b.ownerId === socket.id && b.allowOwnerPass) {
+            if (playerOverlapsBomb(gp.x, gp.y, b.x, b.y)) {
+              // still inside bomb
+            } else {
+              console.log("[server] revoke pass", { bombId: b.id });
+              b.allowOwnerPass = false;
+              io.to(GAME_ROOM).emit("bomb:update", { bombId: b.id, allowOwnerPass: false });
+            }
+          }
+        });
+
+        // Bomb collision detection + owner pass-through
+
         // Powerup pickup test
-        const tileX = Math.floor(data.x / TILE_SIZE);
-        const tileY = Math.floor(data.y / TILE_SIZE);
 
         const pickup = tryPickupPowerup(socket.id, tileX, tileY);
         if (pickup) {
-          io.to(GAME_ROOM).emit("player:powerup", { id: pickup.id, type: pickup.type });
+          io.to(GAME_ROOM).emit("player:powerup", {
+            id: pickup.id,
+            type: pickup.type,
+          });
         }
 
         // console.log("[server] player:move -> update gamePlayers", {
         //   id: socket.id,
-        //   before,  
+        //   before,
         //   after: { x: gp.x, y: gp.y, facing: gp.facing }
         // });
       }
@@ -305,7 +327,7 @@ export function registerLobby(io: TypedSocketServer) {
 
       // Create and store the bomb
       const bomb = createBomb(id, x, y, 1, { id: bombId }); // default range 1 for now, can be modified later with powerups
-
+      bomb.allowOwnerPass = true; // allow owner to pass through for a short time
       bombs.set(bombId, bomb);
 
       // Tell all clients to render the new bomb

@@ -24,6 +24,7 @@ import {
 import { focusGame } from "./focus";
 import { Bomb } from "../../game/bomb";
 import { bombState } from "../../game/bomb";
+import { tryPickupPowerup, overlapsBomb } from "../../game/collision";
 
 const NUM_TO_DIR = ["up", "right", "down", "left"] as const;
 function toDir(val: number | Direction): Direction {
@@ -427,7 +428,7 @@ killFeed.subscribe((entries) => {
       explodeAt: Date.now() + 3000,
       range: 1,
       state: bombState.Planted,
-      chainTriggered: false,
+      allowOwnerPass: true, // allow owner to pass for a short
     };
 
     Game.set({ ...g, bombs: { ...g.bombs, [bombId]: bomb } });
@@ -493,6 +494,18 @@ killFeed.subscribe((entries) => {
       velocity: { x: 0, y: 0 },
       facing: toDir(facing ?? Direction.Down),
       lives,
+    });
+  });
+
+  socket.on("bomb:update", ({ bombId, allowOwnerPass }) => {
+    const g = Game.get();
+    const bomb = g.bombs[bombId];
+    if (!bomb) return;
+
+    const updated = { ...bomb, allowOwnerPass };
+    Game.set({
+      ...g,
+      bombs: { ...g.bombs, [bombId]: updated },
     });
   });
 

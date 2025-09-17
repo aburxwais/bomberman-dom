@@ -1,13 +1,13 @@
 <svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
   <defs>
     <path id="crew-body-up"
-      d="M16 12 Q16 8 24 8 Q32 8 32 12 V35 L32 40 H28 L26 35 L22 35 L20 40 H16 L16 35 Z"/>
+      d="M16 12 Q16 8 24 8 Q32 8 32 12 V35 L32 39 H28 L26 35 L22 35 L20 41 H16 L16 35 Z"/>
     <clipPath id="clip-up"><use href="#crew-body-up"/></clipPath>
   </defs>
 
   <!-- Armor -->
   <use href="#crew-body-up" fill="#6B6B6B"/>
-  <rect x="16" y="26" width="16" height="14" fill="#4B4B4B" clip-path="url(#clip-up)"/>
+  <rect x="16" y="26" width="16" height="15" fill="#4B4B4B" clip-path="url(#clip-up)"/>
 
   <!-- Butt shading (rugged Viking bulk) -->
   <path d="M16 30 H32 V38 H16 Z" fill="#555" opacity="0.9" clip-path="url(#clip-up)"/>
@@ -15,21 +15,17 @@
 
   <!-- Shield on back -->
   <g clip-path="url(#clip-up)">
-    <!-- outer rim -->
     <circle cx="24" cy="22" r="7.2" fill="#7A828A" stroke="#0E0E0E" stroke-width="1.6"/>
-    <!-- wood face -->
     <circle cx="24" cy="22" r="5.6" fill="#5B3C2D"/>
-    <!-- wood planks -->
     <rect x="22.9" y="16.6" width="2.2" height="10.8" fill="#4A2F23"/>
     <rect x="20.2" y="17.2" width="1.8" height="9.6" fill="#4A2F23" opacity="0.9"/>
     <rect x="26.0" y="17.2" width="1.8" height="9.6" fill="#4A2F23" opacity="0.9"/>
-    <!-- shield boss -->
     <circle cx="24" cy="22" r="1.8" fill="#B7BDC4" stroke="#0E0E0E" stroke-width="0.8"/>
   </g>
 
   <!-- Feet -->
-  <rect x="18.2" y="37" width="4.2" height="2" fill="#2F2F2F" clip-path="url(#clip-up)"/>
-  <rect x="25.6" y="37" width="4.2" height="2" fill="#2F2F2F" clip-path="url(#clip-up)"/>
+  <rect x="18.2" y="36" width="4.2" height="2" fill="#2F2F2F" clip-path="url(#clip-up)"/>
+  <rect x="25.6" y="38" width="4.2" height="2" fill="#2F2F2F" clip-path="url(#clip-up)"/>
 
   <!-- Outline -->
   <use href="#crew-body-up" fill="none" stroke="#0E0E0E" stroke-width="3"/>

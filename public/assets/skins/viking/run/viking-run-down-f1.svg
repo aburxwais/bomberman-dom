@@ -5,11 +5,11 @@
          Q16 8 24 8
          Q32 8 32 12
          V35
-         L32 40
+         L32 39
          H28
          L26 35
          L22 35
-         L20 40
+         L20 41
          H16
          L16 35
          Z"/>
@@ -20,7 +20,7 @@
 
   <!-- ARMOR / SUIT (ashen steel) -->
   <use href="#crew-body-down" fill="#6B6B6B"/>
-  <rect x="16" y="26" width="16" height="14" fill="#4B4B4B" clip-path="url(#clip-crew-down)"/>
+  <rect x="16" y="26" width="16" height="15" fill="#4B4B4B" clip-path="url(#clip-crew-down)"/>
 
   <!-- Leather chest strap (diagonal down view) -->
   <path d="M16 20 L32 36" stroke="#6D4C41" stroke-width="3" clip-path="url(#clip-crew-down)"/>
@@ -31,7 +31,7 @@
   <path d="M12 17 L13 15.5 L14 17 L15 15.8 L15.5 17"
         fill="#8D6E63" stroke="#0E0E0E" stroke-width="1"/>
 
-  <!-- Visor as Ragnar’s face -->
+  <!-- Visor as Ragnar's face -->
   <rect x="18" y="15.5" width="12" height="8" rx="3" fill="#D7B199" stroke="#0E0E0E" stroke-width="2"/>
   <!-- Brow -->
   <rect x="19.5" y="16.5" width="9" height="1.2" fill="#2B2B2B"/>
@@ -46,8 +46,8 @@
   <rect x="23.5" y="18.2" width="1" height="2.6" fill="#C9A78D" opacity="0.8"/>
 
   <!-- Feet -->
-  <rect x="18.2" y="37" width="4.2" height="2" fill="#2F2F2F" clip-path="url(#clip-crew-down)"/>
-  <rect x="25.6" y="37" width="4.2" height="2" fill="#2F2F2F" clip-path="url(#clip-crew-down)"/>
+  <rect x="18.2" y="36" width="4.2" height="2" fill="#2F2F2F" clip-path="url(#clip-crew-down)"/>
+  <rect x="25.6" y="38" width="4.2" height="2" fill="#2F2F2F" clip-path="url(#clip-crew-down)"/>
 
   <!-- Outline -->
   <use href="#crew-body-down" fill="none" stroke="#0E0E0E" stroke-width="3" stroke-linejoin="round"/>

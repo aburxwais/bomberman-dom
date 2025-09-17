@@ -71,11 +71,20 @@ export function updatePlayer(p: Player, dt: number): Partial<Player> {
   const vx = ax * PLAYER_SPEED;
   const vy = ay * PLAYER_SPEED;
 
+  // Current tile position before movement
+  const oldTileX = Math.floor((p.position.x + TILE_SIZE / 2) / TILE_SIZE);
+  const oldTileY = Math.floor((p.position.y + TILE_SIZE / 2) / TILE_SIZE);
+
+  // New tile position after movement
+  const corrected = resolveGridCollisions(p.position, vx, vy, dt, p.id);
+  
+  const newTileX = Math.floor((corrected.x + vx * dt + TILE_SIZE / 2) / TILE_SIZE);
+  const newTileY = Math.floor((corrected.y + vy * dt + TILE_SIZE / 2) / TILE_SIZE);
+
   // proposed position (without collisions)
   // const proposed = { x: p.position.x + vx * dt, y: p.position.y + vy * dt };
 
-  // NEW: collide with grid -> corrected top-left anchor
-  const corrected = resolveGridCollisions(p.position, vx, vy, dt);
+
 
   // facing
   let facing = p.facing;
@@ -121,7 +130,8 @@ export function placeBomb(playerId: string) {
 
 
   const bomb = createBomb(playerId, playerTileX, playerTileY, 1); // default range 1 for now, can be modified later with powerups
-
+  // add short delay before owner can walk through their own bomb
+  bomb.allowOwnerPass = true;
     // insert locally (so you see it immediately)
     Game.set({
       ...game,
