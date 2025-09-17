@@ -279,9 +279,9 @@ export function registerLobby(io: TypedSocketServer) {
 
     // changed the timers to save time
     if (playerCount >= 4) {
-      if (!timerActive || timeLeft > 10) startTimer(1);
+      if (!timerActive || timeLeft > 10) startTimer(10);
     } else if (playerCount >= 2) {
-      if (!timerActive) startTimer(10);
+      if (!timerActive) startTimer(20);
     } else {
       if (timerActive) stopTimer();
     }
