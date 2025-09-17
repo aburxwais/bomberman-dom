@@ -173,28 +173,30 @@ const GamePage = () => {
       const isMe = p.id === meId;
       // If eliminated, show name in red and mark eliminated
       const isEliminated = !!p.eliminated;
-      const nameColor = isEliminated ? "text-red-400" : "text-white";
+      const nameColor = isEliminated ? "text-red-500" : "text-white";
       const el = (
         <div className="flex items-center gap-3 bg-black/30 rounded-xl px-2 py-1">
           <img
             src={skinUrl}
             alt={p.username ?? p.id}
-            className="w-11 h-11"
+            className="w-10 h-10"
             style={{ imageRendering: "pixelated" }}
           />
           <span className={`font-bold text-sm ${nameColor}`}>
             {p.username ?? p.id}
             {isMe && <span className="ml-2 text-xs text-green-400">(you)</span>}
             {!isMe && p.spectator && !isEliminated && (
-              <span className="ml-2 text-gray-400">(spectating)</span>
+              <span className="ml-2 text-gray-400">(Spectating)</span>
+            )}
+            {!isMe && p.spectator && isEliminated && (
+              <span className="ml-2 text-red-500">(Eliminated)</span>
             )}
           </span>
           {!p.spectator && !isEliminated && (
-            <div className="ml-auto flex items-center gap-1">
-              {[0, 1, 2].map((i) => {
-                const heart = (<img src="/assets/heart.svg" width="24" height="24" />);
-                let heart = document.getElementById("Subtract");
-              })}
+            <div className="flex justify-end items-center gap-[2px]">
+              {[0, 1, 2].map((i) => (
+                <img src={`/assets/${p.lives > i ? "redHeart" : "grayHeart"}.svg`} width={10} />
+              ))}
             </div>
           )}
         </div>
@@ -425,7 +427,7 @@ const GamePage = () => {
     const tx = 1,
       ty = 1;
     const startPos = { x: tx * TILE_SIZE, y: ty * TILE_SIZE };
-    insertPlayer(createPlayer("p1", "Player 1", "bat", startPos));
+    insertPlayer(createPlayer("p1", "Playerplayerpla", "bat", startPos));
     Game.set({ ...Game.get(), meId: "p1" });
   }
 

@@ -281,7 +281,7 @@ export function registerLobby(io: TypedSocketServer) {
     if (playerCount >= 4) {
       if (!timerActive || timeLeft > 10) startTimer(1);
     } else if (playerCount >= 2) {
-      if (!timerActive) startTimer(5);
+      if (!timerActive) startTimer(10);
     } else {
       if (timerActive) stopTimer();
     }
@@ -510,9 +510,7 @@ export function registerLobby(io: TypedSocketServer) {
       gamePlayers.delete(socket.id);
 
       // for the front end to remove the player element from game
-      socket
-        .to(GAME_ROOM)
-        .emit("player:leave", { id: socket.id });
+      socket.to(GAME_ROOM).emit("player:leave", { id: socket.id });
 
       // Remove from lobby players and notify others
       if (lobbyPlayers.has(socket.id)) {
@@ -522,7 +520,7 @@ export function registerLobby(io: TypedSocketServer) {
         }
         lobbyPlayers.delete(socket.id);
         socket.to(LOBBY_ROOM).emit("lobby:player:leave", { id: socket.id });
-      } else if (lobbyPlayers.size <= 0 ) {
+      } else if (lobbyPlayers.size <= 0) {
         chatService.clear(); // clear chat if no lobby players remain
       }
 
@@ -531,6 +529,21 @@ export function registerLobby(io: TypedSocketServer) {
 
       const gameActive = lobbyService.isGameActive();
       const playerCount = lobbyService.count();
+
+      if (gameActive) {
+        const msg = chatService.addMessage(
+          "System",
+          `${socket.data.username} has left the game`
+        );
+        io.to(LOBBY_ROOM).emit("chat", msg);
+      } else {
+        const msg = chatService.addMessage(
+          "System",
+          `${socket.data.username} has left the lobby`
+        );
+        io.to(LOBBY_ROOM).emit("chat", msg);
+      }
+
       if (lobbyService.isGameActive() && gamePlayers.size === 1) {
         const [winnerId, winner] = Array.from(gamePlayers.entries())[0];
         io.to(GAME_ROOM).emit("game:winner", {
@@ -606,20 +619,6 @@ export function registerLobby(io: TypedSocketServer) {
             });
           }
         }
-      }
-
-      if (gameActive) {
-        const msg = chatService.addMessage(
-          "System",
-          `${socket.data.username} has left the game`
-        );
-        io.to(LOBBY_ROOM).emit("chat", msg);
-      } else {
-        const msg = chatService.addMessage(
-          "System",
-          `${socket.data.username} has left the lobby`
-        );
-        io.to(LOBBY_ROOM).emit("chat", msg);
       }
 
       if (removeResult.promotedPlayer) {

@@ -86,7 +86,6 @@ export class LobbyService {
     endGame() {
         console.log("[LobbyService] Ending game - marking as inactive");
         this.gameActive = false;
-        chatService.clear();
         
         // Promote waiting players to fill the lobby when game ends
         const promotedPlayers: string[] = [];
@@ -99,6 +98,9 @@ export class LobbyService {
                 console.log(`[LobbyService] Promoted ${nextPlayer} from waiting to active`);
             }
         }
+
+        chatService.clear();
+
         
         return { promotedPlayers };
     }
