@@ -315,6 +315,8 @@ export function explodeBomb(
       username: winner.username, // TODO: pass real username
       skin: winner.skin as "defaultRed" | "rick" | "bat" | "viking",
     });
+
+    
   } else if (gamePlayers.size === 0) {
     console.log(`[explodeBomb] No players left, game end`);
     io.to(GAME_ROOM).emit("game:end");

@@ -38,9 +38,12 @@ export class LobbyService {
         
         if (wasActive && this.waitingList.size > 0 && !this.gameActive) {
             const nextPlayer = this.waitingList.values().next().value;
-            this.waitingList.delete(nextPlayer);
-            this.members.add(nextPlayer);
-            return { promotedPlayer: nextPlayer };
+            if (typeof nextPlayer === "string") {
+                this.waitingList.delete(nextPlayer);
+                this.members.add(nextPlayer);
+                return { promotedPlayer: nextPlayer };
+            }
+            return { promotedPlayer: null };
         }
         return { promotedPlayer: null };
     }
@@ -89,10 +92,12 @@ export class LobbyService {
         const promotedPlayers: string[] = [];
         while (this.members.size < this.MAX_ACTIVE_PLAYERS && this.waitingList.size > 0) {
             const nextPlayer = this.waitingList.values().next().value;
-            this.waitingList.delete(nextPlayer);
-            this.members.add(nextPlayer);
-            promotedPlayers.push(nextPlayer);
-            console.log(`[LobbyService] Promoted ${nextPlayer} from waiting to active`);
+            if (typeof nextPlayer === "string") {
+                this.waitingList.delete(nextPlayer);
+                this.members.add(nextPlayer);
+                promotedPlayers.push(nextPlayer);
+                console.log(`[LobbyService] Promoted ${nextPlayer} from waiting to active`);
+            }
         }
         
         return { promotedPlayers };
@@ -109,6 +114,7 @@ export class LobbyService {
         this.socketToUsername.clear();
         this.usernameToSocket.clear();
         this.gameActive = false;
+        chatService.clear();
     }
 }
 

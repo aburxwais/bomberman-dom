@@ -8,6 +8,7 @@ import { destroyLobbyTile, respawnLobbyTile, getLobbyTile, LOBBY_TILE_SIZE } fro
 import { renderSolidLayer } from "./lobby/lobbyRenderer";
 import type { LobbyPlayer, LobbyBomb } from "../types/lobby";
 import type { Skin } from "./sprites";
+import { chatService } from "../../server/services/chatService";
 
 // Lobby constants
 const LOBBY_PLAYER_SIZE = PLAYER_SIZE * 0.8;
@@ -74,6 +75,16 @@ export class LobbyManager {
       
       if (data.id === this.socket.id) {
         this.myId.set(data.id);
+      }
+    });
+
+    this.socket.on("lobby:player:leave", (data: { id: string }) => {
+      const leavePlayers = this.lobbyPlayers.get();
+      delete leavePlayers[data.id];
+      this.lobbyPlayers.set({ ...leavePlayers });
+
+      if (Object.keys(this.lobbyPlayers.get()).length <= 0 ) {
+        chatService.clear(); // clear chat if no lobby players remain
       }
     });
 

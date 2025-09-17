@@ -52,8 +52,8 @@ export function createRespawnOverlay(): HTMLElement {
         flexDirection: "column",
       }}
     >
-      <div>You will respawn in</div>
-      <div id="respawn-timer">3s</div>
+      <div>Respawning in..</div>
+      <div id="respawn-timer" className="font-light">3s</div>
     </div>
   ) as HTMLElement
 };
@@ -95,7 +95,7 @@ export function createPlayerLayer(): HTMLElement {
 //  Create FPS display element
 export function createFpsElement(): HTMLElement {
   return (
-    <div className="absolute bottom-2 right-2 text-green-400 text-xs font-mono z-50 bg-black/60 px-2 py-1 rounded">
+    <div className="absolute top-2 left-2 text-green-400 text-xs font-mono z-50 bg-black/60 px-2 py-1 rounded">
       FPS: 0
     </div>
   ) as HTMLElement;
@@ -113,7 +113,7 @@ export function createKillFeedLayer(): HTMLElement {
   return (
     <div
       id="killfeed"
-      className="absolute bottom-4 left-27 -translate-x-1/2 z-50 flex flex-col items-center gap-1 pointer-events-none"
+      className="absolute bottom-4 left-30 -translate-x-1/2 z-50 flex flex-col items-center gap-1 pointer-events-none"
     />
   ) as HTMLElement;
 }
@@ -167,8 +167,8 @@ export function createWinnerOverlay(username: string, skin: string, time: number
         flexDirection: "column",
       }}
     >
-      <div id="winner-text">Player <img src={spriteUrl} alt="Killer" className="w-8 h-8" /> {username} wins!</div>
-      <div style={{ fontSize: "1.5rem", marginTop: "1rem" }}>Returning to lobby in <span id="winner-timer">{time}s</span></div>
+      <div className="flex items-center"><img src={spriteUrl} alt="Winner" className="w-30 h-30" />{username} is the winner!</div>
+      <div className="text-[1em] m-[1em]">Returning to lobby in <span id="winner-timer" className="font-light">{time}s</span></div>
     </div>
   ) as HTMLElement;
 }

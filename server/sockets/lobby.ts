@@ -66,7 +66,6 @@ export function registerLobby(io: TypedSocketServer) {
     { x: COLS - 2, y: ROWS - 2 }, // bottom-right
   ];
 
-
   function tilesToPixels(tx: number, ty: number) {
     return { x: tx * TILE_SIZE, y: ty * TILE_SIZE };
   }
@@ -75,27 +74,31 @@ export function registerLobby(io: TypedSocketServer) {
   const usedLobbySkins = new Set<Skin>();
 
   // Spawn a lobby player at a random safe location (using lobby coordinates)
-  function spawnLobbyPlayer(socketId: string, username: string): { x: number; y: number; skin: Skin } {
+  function spawnLobbyPlayer(
+    socketId: string,
+    username: string
+  ): { x: number; y: number; skin: Skin } {
     // Safe spawn locations in the lobby map (floor tiles)
     const availableSpots = [
-      { x: 1, y: 1 },   // Top-left corner
-      { x: 10, y: 1 },  // Top-right corner
-      { x: 1, y: 6 },   // Bottom-left corner  
-      { x: 10, y: 6 },  // Bottom-right corner
-      { x: 5, y: 3 },   // Center-left area
-      { x: 7, y: 3 },   // Center-right area
-      { x: 2, y: 3 },   // Left area
-      { x: 9, y: 3 },   // Right area
+      { x: 1, y: 1 }, // Top-left corner
+      { x: 10, y: 1 }, // Top-right corner
+      { x: 1, y: 6 }, // Bottom-left corner
+      { x: 10, y: 6 }, // Bottom-right corner
+      { x: 5, y: 3 }, // Center-left area
+      { x: 7, y: 3 }, // Center-right area
+      { x: 2, y: 3 }, // Left area
+      { x: 9, y: 3 }, // Right area
     ];
-    
-    const spot = availableSpots[Math.floor(Math.random() * availableSpots.length)];
+
+    const spot =
+      availableSpots[Math.floor(Math.random() * availableSpots.length)];
     // Use lobby tile size (40px) to match client
     const position = { x: spot.x * 40, y: spot.y * 40 };
-    
+
     // Assign a unique skin that's not already in use
     const skin = assignSkins(1, usedLobbySkins)[0];
     usedLobbySkins.add(skin);
-    
+
     const lobbyPlayer = {
       id: socketId,
       username,
@@ -105,7 +108,7 @@ export function registerLobby(io: TypedSocketServer) {
       facing: Direction.Down,
       velocity: { x: 0, y: 0 },
     };
-    
+
     lobbyPlayers.set(socketId, lobbyPlayer);
     return { x: position.x, y: position.y, skin };
   }
@@ -153,8 +156,6 @@ export function registerLobby(io: TypedSocketServer) {
         // mark game active
         lobbyService.startGame();
 
-
-
         // select up to 4 players from lobby
         const lobbySockets = await io.in(LOBBY_ROOM).fetchSockets();
         const selected = lobbySockets.slice(0, 4);
@@ -164,7 +165,7 @@ export function registerLobby(io: TypedSocketServer) {
           s.join(GAME_ROOM);
           const t = cornerTiles[i] ?? cornerTiles[0];
           const pos = tilesToPixels(t.x, t.y);
-          
+
           // Use the skin from lobby if available, otherwise assign a new one
           let skin: Skin;
           const lobbyPlayer = lobbyPlayers.get(s.id);
@@ -173,7 +174,9 @@ export function registerLobby(io: TypedSocketServer) {
             lobbyPlayers.delete(s.id);
             usedLobbySkins.delete(lobbyPlayer.skin);
           } else {
-            const usedGameSkins = new Set(Array.from(gamePlayers.values()).map(p => p.skin));
+            const usedGameSkins = new Set(
+              Array.from(gamePlayers.values()).map((p) => p.skin)
+            );
             skin = assignSkins(1, usedGameSkins)[0];
           }
 
@@ -226,16 +229,24 @@ export function registerLobby(io: TypedSocketServer) {
         io.to(GAME_ROOM).emit("game:init", { players });
 
         let gameStartCountdown = 5;
-        io.to(GAME_ROOM).emit("game:timer", { timeLeft: gameStartCountdown, isActive: true });
+        io.to(GAME_ROOM).emit("game:timer", {
+          timeLeft: gameStartCountdown,
+          isActive: true,
+        });
 
         const gameStartInterval = setInterval(() => {
           gameStartCountdown--;
           if (gameStartCountdown > 0) {
-            io.to(GAME_ROOM).emit("game:timer", { timeLeft: gameStartCountdown, isActive: true });
+            io.to(GAME_ROOM).emit("game:timer", {
+              timeLeft: gameStartCountdown,
+              isActive: true,
+            });
             console.log(gameStartCountdown);
-            
           } else {
-            io.to(GAME_ROOM).emit("game:timer", { timeLeft: 0, isActive: false });
+            io.to(GAME_ROOM).emit("game:timer", {
+              timeLeft: 0,
+              isActive: false,
+            });
             clearInterval(gameStartInterval);
             // Now allow movement and bomb placement (client will handle)
           }
@@ -265,7 +276,6 @@ export function registerLobby(io: TypedSocketServer) {
       if (timerActive) stopTimer();
       return;
     }
-
 
     // changed the timers to save time
     if (playerCount >= 4) {
@@ -308,7 +318,7 @@ export function registerLobby(io: TypedSocketServer) {
     if (addResult.status === "active") {
       let spawnData: { x: number; y: number; skin: Skin };
       const wasAlreadySpawned = lobbyPlayers.has(socket.id);
-      
+
       if (!wasAlreadySpawned) {
         // Player not yet spawned, create spawn data
         spawnData = spawnLobbyPlayer(socket.id, socket.data.username);
@@ -318,10 +328,10 @@ export function registerLobby(io: TypedSocketServer) {
         spawnData = {
           x: existingPlayer!.x,
           y: existingPlayer!.y,
-          skin: existingPlayer!.skin
+          skin: existingPlayer!.skin,
         };
       }
-      
+
       // Send existing lobby players to the player FIRST
       for (const [playerId, player] of lobbyPlayers) {
         if (playerId !== socket.id) {
@@ -345,10 +355,10 @@ export function registerLobby(io: TypedSocketServer) {
         y: spawnData.y,
         facing: Direction.Down,
       });
-      
+
       if (!wasAlreadySpawned) {
         socket.to(LOBBY_ROOM).emit("lobby:player:join", {
-          id: socket.id,     
+          id: socket.id,
           username: socket.data.username,
           skin: spawnData.skin,
           x: spawnData.x,
@@ -381,24 +391,24 @@ export function registerLobby(io: TypedSocketServer) {
 
     socket.on("player:move", (data) => {
       const serverSkin = gamePlayers.get(socket.id)?.skin;
-    
+
       const payload = { id: socket.id, ...data, skin: serverSkin };
       socket.to(GAME_ROOM).emit("player:move", payload);
 
       updatePoseFromSocket(socket.id, data.x, data.y, data.facing);
-    
+
       // NEW: update server-authoritative positions used by bomb hit detection
       const gp = gamePlayers.get(socket.id);
       if (gp) {
         const before = { x: gp.x, y: gp.y, facing: gp.facing };
-        gp.x = data.x;     // pixels
-        gp.y = data.y;     // pixels
+        gp.x = data.x; // pixels
+        gp.y = data.y; // pixels
         gp.facing = (data.facing ?? Direction.Down) as Direction;
-    
+
         console.log("[server] player:move -> update gamePlayers", {
           id: socket.id,
           before,
-          after: { x: gp.x, y: gp.y, facing: gp.facing }
+          after: { x: gp.x, y: gp.y, facing: gp.facing },
         });
       }
     });
@@ -418,8 +428,7 @@ export function registerLobby(io: TypedSocketServer) {
       if (bombExists) return; // don't place another bomb here
 
       // Create and store the bomb
-      const bomb = createBomb(id, x, y, 1, {id: bombId}); // default range 1 for now, can be modified later with powerups
-
+      const bomb = createBomb(id, x, y, 1, { id: bombId }); // default range 1 for now, can be modified later with powerups
 
       bombs.set(bombId, bomb);
 
@@ -428,72 +437,83 @@ export function registerLobby(io: TypedSocketServer) {
 
       // Schedule explosion
       setTimeout(
-        () =>
-          explodeBomb(
-            io,
-            bombs,
-            gamePlayers,
-            bombId,
-            GAME_ROOM,
-          ),
+        () => explodeBomb(io, bombs, gamePlayers, bombId, GAME_ROOM),
         3000
       );
     });
 
-
     // Lobby player movement
-    socket.on("lobby:player:move", (data: { id: string; x: number; y: number; facing: Direction; velocity: { x: number; y: number } }) => {
-      const player = lobbyPlayers.get(socket.id);
-      if (player && data.id === socket.id) {
-        player.x = data.x;
-        player.y = data.y;
-        player.facing = data.facing;
-        player.velocity = data.velocity;
-        
-        // Broadcast to other lobby players
-        socket.to(LOBBY_ROOM).emit("lobby:player:move", {
-          id: socket.id,
-          x: data.x,
-          y: data.y,
-          facing: data.facing,
-          velocity: data.velocity,
-        });
+    socket.on(
+      "lobby:player:move",
+      (data: {
+        id: string;
+        x: number;
+        y: number;
+        facing: Direction;
+        velocity: { x: number; y: number };
+      }) => {
+        const player = lobbyPlayers.get(socket.id);
+        if (player && data.id === socket.id) {
+          player.x = data.x;
+          player.y = data.y;
+          player.facing = data.facing;
+          player.velocity = data.velocity;
+
+          // Broadcast to other lobby players
+          socket.to(LOBBY_ROOM).emit("lobby:player:move", {
+            id: socket.id,
+            x: data.x,
+            y: data.y,
+            facing: data.facing,
+            velocity: data.velocity,
+          });
+        }
       }
-    });
+    );
 
     // Lobby bomb handling
-    socket.on("lobby:bomb:place", (data: { id: string; bombId: string; x: number; y: number }) => {
-      if (socket.id !== data.id) {
-        console.warn(`[lobby:bomb:place] socket ID mismatch: ${socket.id} vs ${data.id}`);
-        return;
-      }
+    socket.on(
+      "lobby:bomb:place",
+      (data: { id: string; bombId: string; x: number; y: number }) => {
+        if (socket.id !== data.id) {
+          console.warn(
+            `[lobby:bomb:place] socket ID mismatch: ${socket.id} vs ${data.id}`
+          );
+          return;
+        }
 
-      // Broadcast bomb placement to all lobby players
-      socket.to(LOBBY_ROOM).emit("lobby:bomb:place", {
-        id: data.id,
-        bombId: data.bombId,
-        x: data.x,
-        y: data.y,
-        ownerId: socket.id
-      });
+        // Broadcast bomb placement to all lobby players
+        socket.to(LOBBY_ROOM).emit("lobby:bomb:place", {
+          id: data.id,
+          bombId: data.bombId,
+          x: data.x,
+          y: data.y,
+          ownerId: socket.id,
+        });
 
-      // Schedule explosion after 3 seconds
-      setTimeout(() => {
-        io.to(LOBBY_ROOM).emit("lobby:bomb:explode", { bombId: data.bombId });
-
-        // Remove bomb after explosion animation
+        // Schedule explosion after 3 seconds
         setTimeout(() => {
-          io.to(LOBBY_ROOM).emit("lobby:bomb:remove", { bombId: data.bombId });
-        }, 800);
-      }, 3000);
-    });
+          io.to(LOBBY_ROOM).emit("lobby:bomb:explode", { bombId: data.bombId });
+
+          // Remove bomb after explosion animation
+          setTimeout(() => {
+            io.to(LOBBY_ROOM).emit("lobby:bomb:remove", {
+              bombId: data.bombId,
+            });
+          }, 800);
+        }, 3000);
+      }
+    );
 
     socket.on("disconnect", () => {
       detachSocket(socket.id);
       gamePlayers.delete(socket.id);
 
-      socket.to([GAME_ROOM, LOBBY_ROOM]).emit("player:leave", { id: socket.id });
-      
+      // for the front end to remove the player element from game
+      socket
+        .to(GAME_ROOM)
+        .emit("player:leave", { id: socket.id });
+
       // Remove from lobby players and notify others
       if (lobbyPlayers.has(socket.id)) {
         const player = lobbyPlayers.get(socket.id);
@@ -502,72 +522,123 @@ export function registerLobby(io: TypedSocketServer) {
         }
         lobbyPlayers.delete(socket.id);
         socket.to(LOBBY_ROOM).emit("lobby:player:leave", { id: socket.id });
+      } else if (lobbyPlayers.size <= 0 ) {
+        chatService.clear(); // clear chat if no lobby players remain
       }
-      
+
       const removeResult = lobbyService.remove(socket.id);
       playersStore.delete(socket.data.username);
 
       const gameActive = lobbyService.isGameActive();
       const playerCount = lobbyService.count();
-      if (gameActive && playerCount === 0) {
-        const endResult = lobbyService.endGame();
+      if (lobbyService.isGameActive() && gamePlayers.size === 1) {
+        const [winnerId, winner] = Array.from(gamePlayers.entries())[0];
+        io.to(GAME_ROOM).emit("game:winner", {
+          id: winnerId,
+          username: winner.username,
+          skin: winner.skin,
+        });
+
+        lobbyService.endGame();
         io.to(LOBBY_ROOM).emit("game:end");
         io.to(PUBLIC_ROOM).emit("game:end");
-        if (endResult.promotedPlayers?.length) {
-          endResult.promotedPlayers.forEach((playerId) => {
-            io.to(playerId).emit("lobby:promoted");
-            
-            // Spawn the promoted player in lobby game area
-            const promotedSocket = Array.from(io.sockets.sockets.values()).find(s => s.id === playerId);
-            if (promotedSocket && promotedSocket.data.username && !lobbyPlayers.has(playerId)) {
-              const spawnData = spawnLobbyPlayer(playerId, promotedSocket.data.username);
-              
-              // Send existing lobby players to the promoted player
-              for (const [existingPlayerId, player] of lobbyPlayers) {
-                if (existingPlayerId !== playerId) {
-                  promotedSocket.emit("lobby:player:join", {
-                    id: player.id,
-                    username: player.username,
-                    skin: player.skin,
-                    x: player.x,
-                    y: player.y,
-                    facing: player.facing,
-                  });
-                }
-              }
 
-              // Send the promoted player's data to themselves
-              promotedSocket.emit("lobby:player:join", {
-                id: playerId,
-                username: promotedSocket.data.username,
-                skin: spawnData.skin,
-                x: spawnData.x,
-                y: spawnData.y,
-                facing: Direction.Down,
-              });
-              
-              // Notify all other lobby players about the promoted player
-              promotedSocket.to(LOBBY_ROOM).emit("lobby:player:join", {
-                id: playerId,
-                username: promotedSocket.data.username,
-                skin: spawnData.skin,
-                x: spawnData.x,
-                y: spawnData.y,
-                facing: Direction.Down,
-              });
-            }
-          });
+        socket.leave(GAME_ROOM);
+        socket.leave(LOBBY_ROOM);
+        gamePlayers.delete(winnerId);
+      } else {
+        if (gameActive && playerCount === 0) {
+          const endResult = lobbyService.endGame();
+          io.to(LOBBY_ROOM).emit("game:end");
+          io.to(PUBLIC_ROOM).emit("game:end");
+          if (endResult.promotedPlayers?.length) {
+            endResult.promotedPlayers.forEach((playerId) => {
+              io.to(playerId).emit("lobby:promoted");
+
+              // Spawn the promoted player in lobby game area
+              const promotedSocket = Array.from(
+                io.sockets.sockets.values()
+              ).find((s) => s.id === playerId);
+              if (
+                promotedSocket &&
+                promotedSocket.data.username &&
+                !lobbyPlayers.has(playerId)
+              ) {
+                const spawnData = spawnLobbyPlayer(
+                  playerId,
+                  promotedSocket.data.username
+                );
+
+                // Send existing lobby players to the promoted player
+                for (const [existingPlayerId, player] of lobbyPlayers) {
+                  if (existingPlayerId !== playerId) {
+                    promotedSocket.emit("lobby:player:join", {
+                      id: player.id,
+                      username: player.username,
+                      skin: player.skin,
+                      x: player.x,
+                      y: player.y,
+                      facing: player.facing,
+                    });
+                  }
+                }
+
+                // Send the promoted player's data to themselves
+                promotedSocket.emit("lobby:player:join", {
+                  id: playerId,
+                  username: promotedSocket.data.username,
+                  skin: spawnData.skin,
+                  x: spawnData.x,
+                  y: spawnData.y,
+                  facing: Direction.Down,
+                });
+
+                // Notify all other lobby players about the promoted player
+                promotedSocket.to(LOBBY_ROOM).emit("lobby:player:join", {
+                  id: playerId,
+                  username: promotedSocket.data.username,
+                  skin: spawnData.skin,
+                  x: spawnData.x,
+                  y: spawnData.y,
+                  facing: Direction.Down,
+                });
+              }
+            });
+          }
         }
+      }
+
+      if (gameActive) {
+        const msg = chatService.addMessage(
+          "System",
+          `${socket.data.username} has left the game`
+        );
+        io.to(LOBBY_ROOM).emit("chat", msg);
+      } else {
+        const msg = chatService.addMessage(
+          "System",
+          `${socket.data.username} has left the lobby`
+        );
+        io.to(LOBBY_ROOM).emit("chat", msg);
       }
 
       if (removeResult.promotedPlayer) {
         io.to(removeResult.promotedPlayer).emit("lobby:promoted");
-        
+
         // Spawn the promoted player in lobby game area
-        const promotedSocket = Array.from(io.sockets.sockets.values()).find(s => s.id === removeResult.promotedPlayer);
-        if (promotedSocket && promotedSocket.data.username && !lobbyPlayers.has(removeResult.promotedPlayer)) {
-          const spawnData = spawnLobbyPlayer(removeResult.promotedPlayer, promotedSocket.data.username);
-          
+        const promotedSocket = Array.from(io.sockets.sockets.values()).find(
+          (s) => s.id === removeResult.promotedPlayer
+        );
+        if (
+          promotedSocket &&
+          promotedSocket.data.username &&
+          !lobbyPlayers.has(removeResult.promotedPlayer)
+        ) {
+          const spawnData = spawnLobbyPlayer(
+            removeResult.promotedPlayer,
+            promotedSocket.data.username
+          );
+
           // Send existing lobby players to the promoted player
           for (const [playerId, player] of lobbyPlayers) {
             if (playerId !== removeResult.promotedPlayer) {
@@ -591,7 +662,7 @@ export function registerLobby(io: TypedSocketServer) {
             y: spawnData.y,
             facing: Direction.Down,
           });
-          
+
           // Notify all other lobby players about the promoted player
           promotedSocket.to(LOBBY_ROOM).emit("lobby:player:join", {
             id: removeResult.promotedPlayer,

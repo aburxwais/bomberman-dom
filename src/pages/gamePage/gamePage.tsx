@@ -51,7 +51,7 @@ const GamePage = () => {
   const container = (
     <div
       id="game-container"
-      className="flex flex-col w-screen min-h-screen h-[100vh] px-6 py-6"
+      className="flex flex-col justify-evenly w-screen min-h-screen h-[100vh] px-6 py-6"
     >
       <h1 className="mb-4 text-4xl text-white text-center w-full">
         AMONGUS-DOM
@@ -60,7 +60,7 @@ const GamePage = () => {
   ) as HTMLElement;
 
   const contentRow = (
-    <div className="flex flex-row items-center justify-center gap-6 h-full" />
+    <div className="flex justify-center gap-6" />
   ) as HTMLElement;
 
   const gameShell = (
@@ -113,9 +113,9 @@ const GamePage = () => {
   gameShell.appendChild(root);
   container.append(killFeedLayer, fpsEl);
 
-  killFeed.subscribe((entries) => {
+  effect(() => {
     killFeedLayer.innerHTML = "";
-    for (const e of entries) {
+    for (const e of killFeed.get()) {
       const killerSkinUrl =
         getSprite(e.killerSkin as Skin, Direction.Down) ?? "";
       const victimSkinUrl =
@@ -140,12 +140,76 @@ const GamePage = () => {
   });
 
   const chatPanel = ChatPanel({
-    height: `${ROWS * TILE_SIZE}px`,
+    height: `${(ROWS * TILE_SIZE + 60) / 2}px`,
     width: "320px",
     onSubmit: () => focusGame(),
   });
 
-  contentRow.append(gameShell, chatPanel);
+  const rightPanel = (
+    <div className="flex flex-col justify-center gap-4 h-full" />
+  ) as HTMLElement;
+
+  const playerStatus = (
+    <aside
+      className="flex flex-col font-mono text-white bg-gray-900/70 border border-gray-700 rounded-lg p-2 gap-2"
+      style={{ height: `${(ROWS * TILE_SIZE - 100) / 2}px`, width: "320px" }}
+      id="player-status"
+    />
+  ) as HTMLElement;
+
+  // Render all players with their lives, names, and skin
+  const rerenderPlayerStatus = () => {
+    playerStatus.innerHTML = "";
+    const players = Game.get().players;
+    const meId = Game.get().meId;
+    // Sort so current player is first
+    const sortedPlayers = Object.values(players).sort((a, b) => {
+      if (a.id === meId) return -1;
+      if (b.id === meId) return 1;
+      return 0;
+    });
+    sortedPlayers.forEach((p) => {
+      const skinUrl = getSprite(p.skin as Skin, Direction.Right) ?? "";
+      const isMe = p.id === meId;
+      // If eliminated, show name in red and mark eliminated
+      const isEliminated = !!p.eliminated;
+      const nameColor = isEliminated ? "text-red-400" : "text-white";
+      const el = (
+        <div className="flex items-center gap-3 bg-black/30 rounded-xl px-2 py-1">
+          <img
+            src={skinUrl}
+            alt={p.username ?? p.id}
+            className="w-11 h-11"
+            style={{ imageRendering: "pixelated" }}
+          />
+          <span className={`font-bold text-sm ${nameColor}`}>
+            {p.username ?? p.id}
+            {isMe && <span className="ml-2 text-xs text-green-400">(you)</span>}
+            {!isMe && p.spectator && !isEliminated && (
+              <span className="ml-2 text-gray-400">(spectating)</span>
+            )}
+          </span>
+          {!p.spectator && !isEliminated && (
+            <div className="ml-auto flex items-center gap-1">
+              {[0, 1, 2].map((i) => {
+                const heart = (<img src="/assets/heart.svg" width="24" height="24" />);
+                let heart = document.getElementById("Subtract");
+              })}
+            </div>
+          )}
+        </div>
+      ) as HTMLElement;
+      playerStatus.appendChild(el);
+    });
+  };
+
+  Game.subscribe(() => {
+    rerenderPlayerStatus();
+  });
+
+  rightPanel.append(playerStatus, chatPanel);
+
+  contentRow.append(gameShell, rightPanel);
 
   container.appendChild(contentRow);
 
@@ -169,7 +233,13 @@ const GamePage = () => {
     sprite.style.backgroundSize = "contain";
     sprite.style.backgroundRepeat = "no-repeat";
 
-    holder.appendChild(sprite);
+    const nameTag = (
+      <div className="absolute -top-5 left-1/2 transform -translate-x-1/2 text-[0.6em] font-light text-white bg-black/60 px-1 rounded whitespace-nowrap">
+        {p.username}
+      </div>
+    ) as HTMLElement;
+
+    holder.append(sprite, nameTag);
     playerLayer.appendChild(holder);
     playerElements.set(p.id, holder);
 
@@ -355,7 +425,7 @@ const GamePage = () => {
     const tx = 1,
       ty = 1;
     const startPos = { x: tx * TILE_SIZE, y: ty * TILE_SIZE };
-    insertPlayer(createPlayer("p1", "bat", startPos));
+    insertPlayer(createPlayer("p1", "Player 1", "bat", startPos));
     Game.set({ ...Game.get(), meId: "p1" });
   }
 
@@ -370,7 +440,7 @@ const GamePage = () => {
   socket.on("game:init", ({ players }) => {
     const next: Record<string, Player> = {};
     for (const s of players) {
-      const p = createPlayer(s.id, s.skin, { x: s.x, y: s.y });
+      const p = createPlayer(s.id, s.username, s.skin, { x: s.x, y: s.y });
       p.facing = toDir(s.facing);
       next[p.id] = p;
     }
@@ -462,8 +532,12 @@ const GamePage = () => {
 
       killFeed.set([...killFeed.get(), entry]); // add to kill feed
 
+      setTimeout(() => {
+        killFeed.set(killFeed.get().filter((e) => e.id !== entry.id));
+      }, 5000);
+
       if (Game.get().players[victimId]) {
-        Game.get().players[victimId].spectator = true;
+        patchPlayer(victimId, { spectator: true });
       }
 
       if (Game.get().meId === victimId && !isElimination) {
@@ -476,9 +550,10 @@ const GamePage = () => {
         const timerEl = respawnOverlayElement.querySelector(
           "#respawn-timer"
         ) as HTMLElement;
+
         const interval = setInterval(() => {
           timeLeft--;
-          timerEl.textContent = `${timeLeft}s`;
+          if (timerEl) timerEl.textContent = `${timeLeft}s`;
           if (timeLeft <= 0) {
             clearInterval(interval);
             respawnOverlayElement.remove();
@@ -489,16 +564,16 @@ const GamePage = () => {
       if (isElimination) {
         const g = Game.get();
         const newPlayers = { ...g.players };
-        delete newPlayers[victimId];
+        if (newPlayers[victimId]) {
+          newPlayers[victimId].eliminated = true;
+          newPlayers[victimId].spectator = true;
+        }
         Game.set({ ...g, players: newPlayers });
       }
 
-      setTimeout(() => {
-        killFeed.set(killFeed.get().filter((e) => e.id !== entry.id));
-      }, 5000);
+      // Removal of kill feed entry is now handled by timestamp-based filtering in the effect above.
     }
   );
-
   socket.on("player:respawn", ({ id, x, y, facing, lives }) => {
     console.log("[client] player:respawn", { id, x, y, facing, lives });
 
@@ -523,8 +598,23 @@ const GamePage = () => {
   });
 
   socket.on("game:winner", ({ username, skin }) => {
-    const winnerLayer = createWinnerOverlay(username, skin, 15);
-    setTimeout(() => container.appendChild(winnerLayer), 500);
+    let timeLeft = 5;
+    const winnerLayer = createWinnerOverlay(username, skin, timeLeft);
+
+    setTimeout(() => {
+      container.appendChild(winnerLayer);
+
+      // Update the timer every second
+      const timerEl = winnerLayer.querySelector("#winner-timer") as HTMLElement;
+      const interval = setInterval(() => {
+        timeLeft--;
+        if (timerEl) timerEl.textContent = `${timeLeft}s`;
+        if (timeLeft <= 0) {
+          clearInterval(interval);
+          window.location.reload(); // Reload page to reset everything
+        }
+      }, 1000);
+    }, 500);
   });
 
   onWindow("beforeunload", () => {
@@ -540,4 +630,5 @@ const GamePage = () => {
 
   return container;
 };
+
 export default GamePage;

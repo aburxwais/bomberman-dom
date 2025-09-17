@@ -37,11 +37,11 @@ addRoute("/lobby", () => {
 });
 
 addRoute("/game", () => {
-  if (!canAccessGame()) {
-    navigate("/");
-    root.render(<LandingPage />);
-    return;
-  }
+  // if (!canAccessGame()) {
+  //   navigate("/");
+  //   root.render(<LandingPage />);
+  //   return;
+  // }
   root.render(<GamePage />);
 });
 
