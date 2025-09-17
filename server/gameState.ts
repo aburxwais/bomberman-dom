@@ -19,8 +19,8 @@ export type PlayerState = {
   speedUntil: number;   // faster movement
   extraLife: boolean;   // up to 3 lives
   detonator: boolean;   // manual detonation
-  passWall: boolean;    // walk through walls
-  passBomb: boolean;    // walk through bombs
+  passWall: number;    // walk through walls
+  passBomb: number;    // walk through bombs
 
   spawn: { x: number; y: number }; // respawn location
 };

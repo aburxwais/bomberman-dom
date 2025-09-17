@@ -82,14 +82,14 @@ export function updatePlayer(p: Player, dt: number): Partial<Player> {
   const vy = ay * PLAYER_SPEED;
 
   // Current tile position before movement
-  const oldTileX = Math.floor((p.position.x + TILE_SIZE / 2) / TILE_SIZE);
-  const oldTileY = Math.floor((p.position.y + TILE_SIZE / 2) / TILE_SIZE);
+  // const oldTileX = Math.floor((p.position.x + TILE_SIZE / 2) / TILE_SIZE);
+  // const oldTileY = Math.floor((p.position.y + TILE_SIZE / 2) / TILE_SIZE);
 
   // New tile position after movement
   const corrected = resolveGridCollisions(p.position, vx, vy, dt, p.id);
   
-  const newTileX = Math.floor((corrected.x + vx * dt + TILE_SIZE / 2) / TILE_SIZE);
-  const newTileY = Math.floor((corrected.y + vy * dt + TILE_SIZE / 2) / TILE_SIZE);
+  // const newTileX = Math.floor((corrected.x + vx * dt + TILE_SIZE / 2) / TILE_SIZE);
+  // const newTileY = Math.floor((corrected.y + vy * dt + TILE_SIZE / 2) / TILE_SIZE);
 
   // proposed position (without collisions)
   // const proposed = { x: p.position.x + vx * dt, y: p.position.y + vy * dt };

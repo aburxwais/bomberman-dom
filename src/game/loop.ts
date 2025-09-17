@@ -4,6 +4,7 @@ import { getSocket } from "../lib/socket";
 import { Direction } from "./types";
 import { createSignal } from "mini";
 import { isActionPressed } from "./input";
+import { bombState } from "./bomb";
 
 export const fpsSignal = createSignal(0);
 
@@ -74,8 +75,15 @@ function loop(nowMs: number) {
    Bomb placement cooldown to prevent spamming
    (especially with powerups that reduce fuse time)
 */
-let lastBombTime = 0;
 const BOMB_COOLDOWN = 3000; // 3 seconds
+let lastBombTime = 0; // timestamp of last bomb placement
+
+function countActiveBombs(playerId: string): number {
+  const game = Game.get();
+  return Object.values(game.bombs).filter(
+    b => b.ownerId === playerId && b.state !== bombState.Exploded
+  ).length;
+}
 
 function step(dt: number) {
   const g = Game.get();
@@ -94,10 +102,31 @@ function step(dt: number) {
   // if yes, it places a bomb and updates the lastBombTime to current time
   // if no, it ignores the bomb placement request
 
-  const now = performance.now()
-  if (isActionPressed("placeBomb") && now - lastBombTime >= BOMB_COOLDOWN) {
-    placeBomb(me.id);
-    lastBombTime = now;
+
+  if (isActionPressed("placeBomb")) {
+    const now = performance.now();
+    const hasExtraBomb = me.extraBomb || false;
+  
+    // time since last bomb
+    const sinceLast = now - lastBombTime;
+  
+    // how many active bombs this player has
+    const active = countActiveBombs(me.id);
+  
+    // max active bombs allowed
+    const maxBombs = hasExtraBomb ? 2 : 1;
+  
+    // condition: cooldown must have passed AND we are under the active bomb limit
+    if (active < maxBombs && sinceLast >= BOMB_COOLDOWN || active < 1) {
+      placeBomb(me.id);
+      lastBombTime = now;
+  
+      // Only consume the powerup when placing the second bomb
+      // (i.e., when we now have 2 active bombs)
+      if (hasExtraBomb && active + 1 >= 2) {
+        patchPlayer(me.id, { extraBomb: false });
+      }
+    }
   }
 
   
@@ -162,3 +191,4 @@ function updateAnimations(dt: number) {
     }
   });
 }
+

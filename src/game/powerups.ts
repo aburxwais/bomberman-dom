@@ -34,10 +34,10 @@ export function applyPowerup(
       player.detonator = true;
       break;
     case "passWall":
-      player.passWall = true;
+      player.passWall = Date.now() + 10000; // 10 seconds of wall pass
       break;
     case "passBomb":
-      player.passBomb = true;
+      player.passBomb = Date.now() + 10000; // 10 seconds of bomb pass
       break;
   }
 }
@@ -72,12 +72,11 @@ export function resetPowerups(player: PlayerState) {
   player.speedUntil = 0;
   player.extraLife = false;
   player.detonator = false;
-  player.passWall = false;
-  player.passBomb = false;
+  player.passWall =  0
+  player.passBomb = 0
 }
 
 export function removeExpiredPowerups() {
-  const now = Date.now();
 }
 
 function debugPlayerPowerups(playerId: string) {
@@ -115,7 +114,7 @@ function randomPowerupType(): PowerupItem["type"] {
 export function spawnPowerup(io: TypedSocketServer, x: number, y: number) {
   if (Math.random() > 1) return; // 100% chance to spawn a powerup
   // const type = randomPowerupType();
-  const type: PowerupItem["type"] = "speed"; // for testing, always spawn speed
+  const type: PowerupItem["type"] = "extraBomb"; // for testing, always spawn speed
   const id = crypto.randomUUID();
 
   const powerup = { id, type, x, y };

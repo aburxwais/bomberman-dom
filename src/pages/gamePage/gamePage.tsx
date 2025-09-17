@@ -619,6 +619,18 @@ RENDER END
       case "extraLife":
         patchPlayer(id, { lives: player.lives + 1 });
         break;
+      case "extraBomb":
+        patchPlayer(id, { extraBomb: true });
+        break;
+      case "extraRange":
+        patchPlayer(id, { extraRange: true });
+        break;
+      case "detonator":
+        patchPlayer(id, { detonator: true });
+        break;
+      case "passWall":
+        patchPlayer(id, { passWall: true });
+        break;
     }
   });
 

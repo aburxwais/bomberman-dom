@@ -23,7 +23,13 @@ export interface Player {
   animTime: number; // accumulator for timing
 
   // powerups (these are all server authoritative, but client needs to know for display)
-  speedUntil?: number; // ms timestamp
+  speedUntil?: number;
+  extraBomb?: boolean;
+  extraRange?: boolean;
+  detonator?: boolean;
+  passWall?: boolean;
+  passBomb?: boolean;
+  
 }
 
 export function createPlayer(id: string, skin: Skin, startPos: Vec2): Player {

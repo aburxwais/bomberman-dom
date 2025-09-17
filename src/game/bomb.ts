@@ -59,7 +59,7 @@ export function explodeBomb(
       x: number;
       y: number;
       facing: Direction;
-      lives: number;e
+      lives: number;
       invulnerableUntil?: number;
       spawn: { x: number; y: number };
     }

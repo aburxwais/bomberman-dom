@@ -23,10 +23,6 @@ import { gamePlayers, bombs, PlayerState } from "../gameState";
 import { playerOverlapsBomb } from "../../src/game/collision";
 import { checkPowerupPickup, randomPowerupType } from "../../src/game/powerups";
 
-
-let firstPlayer: PlayerState | null = null;
-
-
 export function registerLobby(io: TypedSocketServer) {
   //  map/game constants
   const TILE_SIZE = 48;
@@ -140,16 +136,13 @@ export function registerLobby(io: TypedSocketServer) {
             speedUntil: 0,
             extraLife: false,
             detonator: false,
-            passWall: false,
-            passBomb: false,
+            passWall: 0,
+            passBomb: 0,
           };
           gamePlayers.set(s.id, ps);
 
           // TESTING: gonna give first player a specific powerup to see if they work
-          if (i === 0) {
-            ps.speedUntil = Date.now() + 10000; // give speed
-            firstPlayer = ps;
-          }
+
           const snap: PlayerSnapshot = {
             id: s.id,
             username: s.data.username || "Player",
@@ -184,12 +177,6 @@ export function registerLobby(io: TypedSocketServer) {
 
         io.to(LOBBY_ROOM).emit("game:start");
         io.to(GAME_ROOM).emit("game:init", { players });
-        if (firstPlayer) {
-          io.to(GAME_ROOM).emit("player:powerup", {
-            id: firstPlayer.id,
-            type: "speed",
-          });
-        }
       } else {
         timeLeft--;
         broadcastTimer();
@@ -219,7 +206,7 @@ export function registerLobby(io: TypedSocketServer) {
     if (playerCount >= 4) {
       if (!timerActive || timeLeft > 10) startTimer(10);
     } else if (playerCount >= 2) {
-      if (!timerActive) startTimer(3);
+      if (!timerActive) startTimer(2);
     } else {
       if (timerActive) stopTimer();
     }
@@ -321,7 +308,7 @@ export function registerLobby(io: TypedSocketServer) {
             type: pickup.type,
           });
         }
-      
+
         // console.log("[server] player:move -> update gamePlayers", {
         //   id: socket.id,
         //   before,
@@ -330,35 +317,73 @@ export function registerLobby(io: TypedSocketServer) {
       }
     });
 
+
+    const lastBombTimes: Record<string, number> = {};
+    const BOMB_COOLDOWN = 3000; // ms
+    
+    function countActiveBombsServer(playerId: string): number {
+      return Array.from(bombs.values()).filter(
+        (b) => b.ownerId === playerId && b.state !== "exploded"
+      ).length;
+    }
+    
     socket.on("player:placeBomb", ({ id, bombId, x, y }) => {
-      // sanity check for if the requesting socket matches the player ID
+      console.log("[server] player:placeBomb request", { id, bombId, x, y });
+    
       if (socket.id !== id) {
-        console.warn(
-          `[player:placeBomb] socket ID mismatch: ${socket.id} vs ${id}`
-        );
+        console.warn("[server] reject bomb: socket.id mismatch", { socketId: socket.id, id });
         return;
       }
-
-      // Check if a bomb already exists at this location
-      const bombExists = Array.from(bombs.values()).find(
-        (bomb) => bomb.x === x && bomb.y === y && bomb.state === "planted"
-      );
-      if (bombExists) return; // don't place another bomb here
-
-      // Create and store the bomb
-      const bomb = createBomb(id, x, y, 1, { id: bombId }); // default range 1 for now, can be modified later with powerups
-      bomb.allowOwnerPass = true; // allow owner to pass through for a short time
+    
+      const player = gamePlayers.get(id);
+      if (!player) {
+        console.warn("[server] reject bomb: no player in gamePlayers", { id });
+        return;
+      }
+    
+      const now = Date.now();
+      const sinceLast = now - (lastBombTimes[id] ?? 0);
+    
+      const active = countActiveBombsServer(id);
+      const maxBombs = player.extraBomb ? 2 : 1;
+    
+      console.log("[server] bomb check", { sinceLast, active, maxBombs, extraBomb: player.extraBomb });
+    
+      // ✅ Allow first bomb if cooldown passed
+      // ✅ Allow second bomb (extra slot) even if cooldown not passed
+      const canPlace =
+        active < maxBombs &&
+        (sinceLast >= BOMB_COOLDOWN || (player.extraBomb && active === 1));
+    
+      if (!canPlace) {
+        console.warn("[server] reject bomb", { sinceLast, active, maxBombs, extraBomb: player.extraBomb });
+        return;
+      }
+    
+      // place bomb
+      const bomb = createBomb(id, x, y, 1, { id: bombId });
+      bomb.allowOwnerPass = true;
       bombs.set(bombId, bomb);
-
-      // Tell all clients to render the new bomb
+    
+      console.log("[server] bomb placed", { bombId, owner: id, tile: { x, y } });
+    
       io.to(GAME_ROOM).emit("player:placeBomb", { id, bombId, x, y });
-
-      // Schedule explosion
-      setTimeout(
-        () => explodeBomb(io, bombs, gamePlayers, bombId, GAME_ROOM),
-        3000
-      );
+    
+      // update cooldown timestamp
+      lastBombTimes[id] = now;
+    
+      // If extraBomb is consumable, uncomment this:
+      // if (player.extraBomb && active + 1 >= 2) {
+      //   console.log("[server] consumed extraBomb for", id);
+      //   player.extraBomb = false;
+      // }
+    
+      setTimeout(() => {
+        console.log("[server] bomb exploding", { bombId });
+        explodeBomb(io, bombs, gamePlayers, bombId, GAME_ROOM);
+      }, 3000);
     });
+    
 
     socket.on("disconnect", () => {
       detachSocket(socket.id);
