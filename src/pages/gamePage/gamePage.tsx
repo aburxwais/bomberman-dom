@@ -236,8 +236,8 @@ const GamePage = () => {
     sprite.style.backgroundRepeat = "no-repeat";
 
     const nameTag = (
-      <div className="absolute -top-5 left-1/2 transform -translate-x-1/2 text-[0.6em] font-light text-white bg-black/60 px-1 rounded whitespace-nowrap">
-        {p.username}
+      <div className={`absolute -top-5 left-1/2 transform -translate-x-1/2 text-[0.6em] font-light ${p.id !== Game.get().meId ? "text-white" : "text-green-400"} bg-black/60 px-1 rounded whitespace-nowrap`}>
+        {p.id === Game.get().meId ? "You" : p.username}
       </div>
     ) as HTMLElement;
 

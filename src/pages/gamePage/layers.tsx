@@ -113,7 +113,7 @@ export function createKillFeedLayer(): HTMLElement {
   return (
     <div
       id="killfeed"
-      className="absolute bottom-4 left-30 -translate-x-1/2 z-50 flex flex-col items-center gap-1 pointer-events-none"
+      className="absolute bottom-4 left-3 z-50 flex flex-col items-center gap-1 pointer-events-none"
     />
   ) as HTMLElement;
 }
