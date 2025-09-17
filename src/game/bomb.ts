@@ -150,15 +150,12 @@ export function explodeBomb(
       const tx = bomb.x + dx * step;
       const ty = bomb.y + dy * step;
 
-      console.log(`[explodeBomb] Checking tile`, { tx, ty, step, dir: { dx, dy } });
 
       const tile = getTile(tx, ty);
       if (tile === 2) {
-        console.log(`[explodeBomb] Hit hard wall at`, { tx, ty });
         break;
       }
       if (tile === 1) {
-        console.log(`[explodeBomb] Destroyed soft wall at`, { tx, ty });
         setTile(tx, ty, 0);
         io.to(GAME_ROOM).emit("tile:destroy", { x: tx, y: ty });
         break;

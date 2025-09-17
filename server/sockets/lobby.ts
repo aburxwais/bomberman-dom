@@ -20,7 +20,8 @@ import { facingTowardCenter, PLAYER_SIZE } from "../../src/game/constants";
 import { assignSkins, type Skin } from "../../src/shared/skins";
 import { Direction } from "../../src/game/types";
 import { gamePlayers, bombs } from "../gameState";
-import { tryPickupPowerup, playerOverlapsBomb } from "../../src/game/collision";
+import {playerOverlapsBomb } from "../../src/game/collision";
+import { checkPowerupPickup } from "../../src/game/powerups";
 
 export function registerLobby(io: TypedSocketServer) {
   //  map/game constants
@@ -132,12 +133,20 @@ export function registerLobby(io: TypedSocketServer) {
             spawn: { x: pos.x, y: pos.y },
             extraBomb: false,
             extraRange: false,
-            speed: false,
+            speedUntil: 0,
             extraLife: false,
             detonator: false,
             passWall: false,
             passBomb: false,
           });
+
+          // TESTING: gonna give first player a specific powerup to see if they work
+          if (i === 0) {
+            const player = gamePlayers.get(s.id);
+            if (!player) throw new Error("wtf");
+            player.speedUntil = Date.now() + 10000; // 10 seconds of speed boost
+          }
+
 
           const snap: PlayerSnapshot = {
             id: s.id,
@@ -277,7 +286,6 @@ export function registerLobby(io: TypedSocketServer) {
         const centery = gp.y + TILE_SIZE / 2;
         const tileX = Math.floor(centerx / TILE_SIZE);
         const tileY = Math.floor(centery / TILE_SIZE);
-        let stillInsideOwnBomb = false;
 
         bombs.forEach((b) => {
           if (b.ownerId === socket.id && b.allowOwnerPass) {
@@ -295,7 +303,7 @@ export function registerLobby(io: TypedSocketServer) {
 
         // Powerup pickup test
 
-        const pickup = tryPickupPowerup(socket.id, tileX, tileY);
+        const pickup = checkPowerupPickup(socket.id, tileX, tileY);
         if (pickup) {
           io.to(GAME_ROOM).emit("player:powerup", {
             id: pickup.id,

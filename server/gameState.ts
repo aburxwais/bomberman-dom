@@ -16,7 +16,7 @@ export type PlayerState = {
 
   extraBomb: boolean;   // place one more bomb
   extraRange: boolean;  // bombs +2 range
-  speed: boolean;       // faster movement
+  speedUntil: number;   // faster movement
   extraLife: boolean;   // up to 3 lives
   detonator: boolean;   // manual detonation
   passWall: boolean;    // walk through walls

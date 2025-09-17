@@ -68,6 +68,16 @@ export function updatePlayer(p: Player, dt: number): Partial<Player> {
     ax *= inv; ay *= inv;
   }
 
+
+  const me = Game.get().players[p.id];
+  if (!me) return {}; // should never happen
+  const now = Date.now();
+  const hasSpeed = me.speedUntil && me.speedUntil > now;
+  if(p.speedUntil && p.speedUntil > Date.now()) {
+    // speed powerup active
+    ax *= 1.5;
+    ay *= 1.5;
+  }
   const vx = ax * PLAYER_SPEED;
   const vy = ay * PLAYER_SPEED;
 

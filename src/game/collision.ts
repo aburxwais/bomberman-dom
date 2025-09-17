@@ -28,6 +28,8 @@ const MAX_CY = ROWS * TILE_SIZE - HALF_H;
 // Reuse objects to avoid garbage collection
 const tempResult = { x: 0, y: 0 };
 
+
+
 export function resolveGridCollisions(
   posTL: Vec2,
   vx: number,
@@ -174,44 +176,7 @@ export function isBlocked(tx: number, ty: number, playerId: string): boolean {
 }
 
 
-export function tryPickupPowerup(playerId: string, x: number, y: number) {
-  const item = Array.from(powerupItems.values()).find(
-    (p) => p.x === x && p.y === y
-  );
-  if (!item) return null; // nothing to pickup
 
-  const player = gamePlayers.get(playerId);
-  if (!player) return null;
-
-  // Apply effect locally
-  switch (item.type) {
-    case "extraBomb":
-      player.extraBomb = true;
-      break;
-    case "extraRange":
-      player.extraRange = true;
-      break;
-    case "speed":
-      player.speed = true;
-      break;
-    case "extraLife":
-      player.lives = Math.min(player.lives + 1, 3);
-      break; // add life but max 3
-    case "detonator":
-      player.detonator = true;
-      break;
-    case "passWall":
-      player.passWall = true;
-      break;
-    case "passBomb":
-      player.passBomb = true;
-      break;
-  }
-
-  powerupItems.delete(item.id);
-
-  return { id: playerId, type: item.type }; // return so lobby.ts can emit
-}
 
 // check if a player's hitbox overlaps a bomb at tileX,tileY
 export function overlapsBomb(

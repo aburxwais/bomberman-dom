@@ -50,6 +50,8 @@ export interface ServerToClientEvents {
   "game:winner": (p: { id: string; username: string; skin: Skin }) => void; // tells clients who won the game, not handled yet but adding it for convenience
   "player:powerup": (p: { id: string; type: string }) => void; // tells clients a player picked up a powerup
   "bomb:update": (p: { bombId: string; allowOwnerPass: boolean }) => void; // so owners can stop passing through their own bombs after a short time
+  "powerup:spawn": (p: { id: string; type: string; x: number; y: number }) => void; // tells clients to spawn a powerup at x,y
+  "powerup:despawn": (p: { id: string }) => void; // tells clients to remove a powerup (picked up or maybe despawn after some time in future)
 }
 
 
