@@ -138,6 +138,31 @@ export function registerLobby(io: TypedSocketServer) {
     io.to(LOBBY_ROOM).emit("lobby:timer", payload);
     io.to(PUBLIC_ROOM).emit("lobby:timer", payload);
   }
+  
+  function broadcastActivePlayers() {
+    let activePlayersArray;
+    
+    if (lobbyService.isGameActive()) {
+      // During active game, show game players
+      activePlayersArray = Array.from(gamePlayers.entries()).map(([socketId, gamePlayer]) => {
+        const socket = io.sockets.sockets.get(socketId);
+        return {
+          id: socketId,
+          username: socket?.data.username || "Player",
+          skin: gamePlayer.skin
+        };
+      });
+    } else {
+      // During lobby, show lobby players
+      activePlayersArray = Array.from(lobbyPlayers.values()).map(player => ({
+        id: player.id,
+        username: player.username,
+        skin: player.skin
+      }));
+    }
+    
+    io.to(PUBLIC_ROOM).emit("lobby:active-players", { players: activePlayersArray });
+  }
 
   // --- start/stop timer ---
   function startTimer(seconds: number) {
@@ -251,6 +276,7 @@ export function registerLobby(io: TypedSocketServer) {
             // Now allow movement and bomb placement (client will handle)
           }
         }, 1000);
+        broadcastActivePlayers(); // Update active players display to show game players
       } else {
         timeLeft--;
         broadcastTimer();
@@ -299,6 +325,30 @@ export function registerLobby(io: TypedSocketServer) {
       waitingPlayers: lobbyService.getWaitingMembers(),
     });
     socket.emit("lobby:timer", { timeLeft, isActive: timerActive });
+    
+    // Send current active players for status display
+    let activePlayersArray;
+    
+    if (lobbyService.isGameActive()) {
+      // During active game, show game players
+      activePlayersArray = Array.from(gamePlayers.entries()).map(([socketId, gamePlayer]) => {
+        const playerSocket = io.sockets.sockets.get(socketId);
+        return {
+          id: socketId,
+          username: playerSocket?.data.username || "Player",
+          skin: gamePlayer.skin
+        };
+      });
+    } else {
+      // During lobby, show lobby players
+      activePlayersArray = Array.from(lobbyPlayers.values()).map(player => ({
+        id: player.id,
+        username: player.username,
+        skin: player.skin
+      }));
+    }
+    
+    socket.emit("lobby:active-players", { players: activePlayersArray });
     if (lobbyService.isGameActive()) {
       socket.emit("game:start");
     }
@@ -371,6 +421,7 @@ export function registerLobby(io: TypedSocketServer) {
     attachSocket(socket.data.username, socket.id);
     broadcastCounter();
     broadcastWaitingList();
+    broadcastActivePlayers();
     checkTimerConditions();
 
     // Chat
@@ -564,7 +615,8 @@ export function registerLobby(io: TypedSocketServer) {
           const endResult = lobbyService.endGame();
           io.to(LOBBY_ROOM).emit("game:end");
           io.to(PUBLIC_ROOM).emit("game:end");
-          if (endResult.promotedPlayers?.length) {
+          broadcastActivePlayers(); // Update active players display after game ends
+        if (endResult.promotedPlayers?.length) {
             endResult.promotedPlayers.forEach((playerId) => {
               io.to(playerId).emit("lobby:promoted");
 
@@ -676,6 +728,7 @@ export function registerLobby(io: TypedSocketServer) {
 
       broadcastCounter();
       broadcastWaitingList();
+      broadcastActivePlayers();
       checkTimerConditions();
     });
   });

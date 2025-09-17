@@ -9,12 +9,12 @@ export const WaitingList = () => {
 
   const view = (
     <div className="bg-white border border-gray-300 rounded p-4">
-      <h2 className="text-xl font-bold mb-4 text-center">Game Status</h2>
+      <h2 className="text-xl mb-4 text-center">Game Status</h2>
 
       <div className="mb-4">
         <div className="text-center mb-2">
           Active Players:{" "}
-          <span id="active-count" className="font-bold">
+          <span id="active-count">
             0
           </span>{" "}
           / 4
@@ -22,7 +22,7 @@ export const WaitingList = () => {
       </div>
 
       <div id="waiting-section">
-        <h3 className="font-semibold mb-2">
+        <h3 className="mb-2">
           Waiting List (<span id="waiting-count">0</span>)
         </h3>
         <div id="waiting-list" className="space-y-1 max-h-40 overflow-y-auto">
