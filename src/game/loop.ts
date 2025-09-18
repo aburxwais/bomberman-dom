@@ -4,7 +4,6 @@ import { getSocket } from "../lib/socket";
 import { Direction } from "./types";
 import { createSignal } from "mini";
 import { isActionPressed } from "./input";
-import { bombState } from "./bomb";
 
 export const fpsSignal = createSignal(0);
 

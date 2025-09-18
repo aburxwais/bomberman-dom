@@ -22,6 +22,8 @@ export const rerenderChat = ({ host, chat, isLoadingHistory }: RerenderChatProps
           <div key={m.id} className="text-sm py-0.5">
             {m.from === "System" ? (
               <span className="font-bold text-center text-gray-500 break-all">{m.text}</span>
+            ) : m.from === "Killing" ? (
+              <span className="font-bold text-center text-red-500 break-all">{m.text}</span>
             ) : (
               <div className="break-all">
                 <b>{m.from}{'>'}</b> {m.text}{" "}

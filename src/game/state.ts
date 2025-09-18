@@ -17,7 +17,6 @@ export interface Gamestate {
   meId?: string;
   bombs: Record<string, Bomb>; // 
   _frameId?: number; // for requestAnimationFrame
-  
 }
 
 

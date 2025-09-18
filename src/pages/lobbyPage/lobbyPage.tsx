@@ -43,7 +43,7 @@ const LobbyPage = () => {
             ) : (
               <div className="bg-orange-100 border border-orange-400 text-orange-700 px-4 py-2 rounded">
                 <div className="text-lg">Game starting in:</div>
-                <div className="text-3xl text-orange-600 timer-display">{timeLeft.get()}s</div>
+                <div className="text-3xl text-orange-600 timer-display">{timeLeft.get()}</div>
               </div>
             )}
           </div>
@@ -86,7 +86,7 @@ const LobbyPage = () => {
           timerContainer.innerHTML = `
             <div class="bg-orange-100 border border-orange-400 text-orange-700 py-2 rounded">
               <div class="text-lg">Game starting in:</div>
-              <div class="text-3xl text-orange-600 timer-display">${timeLeft.get()}s</div>
+              <div class="text-3xl text-orange-600 timer-display">${timeLeft.get()}</div>
             </div>
           `;
         }
@@ -117,6 +117,7 @@ const LobbyPage = () => {
   socket.on("game:start", () => {
     gameOngoing.set(true);
     timerActive.set(false);
+    gameArea.cleanup();
     navigate("/game");
   });
 
