@@ -15,13 +15,13 @@ import {
 } from "../api/userApi";
 import { explodeBomb } from "../../src/game/bomb";
 import { createBomb } from "../../src/game/bomb";
-import { facingTowardCenter, PLAYER_SIZE } from "../../src/game/constants";
+import { facingTowardCenter } from "../../src/game/constants";
 
 import { assignSkins, type Skin } from "../../src/shared/skins";
 import { Direction } from "../../src/game/types";
 import { gamePlayers, bombs, PlayerState } from "../gameState";
 import { playerOverlapsBomb } from "../../src/game/collision";
-import { checkPowerupPickup, randomPowerupType } from "../../src/game/powerups";
+import { checkPowerupPickup } from "../../src/game/powerups";
 
 export function registerLobby(io: TypedSocketServer) {
   //  map/game constants

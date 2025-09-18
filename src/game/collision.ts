@@ -2,7 +2,6 @@
 import { PLAYER_HITBOX_W, PLAYER_HITBOX_H, COLS, ROWS, TILE_SIZE } from "./constants";
 import { isSolid } from "./map";
 import type { Vec2 } from "./types";
-import { gamePlayers, powerupItems, bombs } from "../../server/gameState";
 import { Game } from "./state";
 
 const HALF_W = PLAYER_HITBOX_W / 2;

@@ -9,7 +9,8 @@ const POWERUP_CHANCES: Record<PowerupItem["type"], number> = {
   extraLife: 0.1, // 10% chance
   detonator: 0.1, // 10% chance
   passWall: 0.1, // 10% chance
-  passBomb: 0.1, // 10% chance
+  passBomb: 0.05, // 5% chance
+  invincible: 0.05 // 5% chance
   // MAKE SURE IT SUMS TO 1.0 LOL
 };
 
@@ -39,6 +40,10 @@ export function applyPowerup(
     case "passBomb":
       player.passBomb = Date.now() + 10000; // 10 seconds of bomb pass
       break;
+    case "invincible":
+      player.invulnerableUntil = Date.now() + 10000; // 5 seconds of invincibility
+      break;
+      
   }
 }
 
@@ -114,7 +119,7 @@ function randomPowerupType(): PowerupItem["type"] {
 export function spawnPowerup(io: TypedSocketServer, x: number, y: number) {
   if (Math.random() > 1) return; // 100% chance to spawn a powerup
   // const type = randomPowerupType();
-  const type: PowerupItem["type"] = "extraLife";  // for testing, always spawn speed
+  const type: PowerupItem["type"] = "invincible";  // for testing, always spawn speed
   const id = crypto.randomUUID();
 
   const powerup = { id, type, x, y };

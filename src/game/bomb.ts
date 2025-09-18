@@ -4,7 +4,7 @@ import { PLAYER_HITBOX_H, PLAYER_HITBOX_W, PLAYER_SIZE, TILE_SIZE } from "./cons
 import type { TypedSocketServer } from "../../server/sockets/types";
 import { Direction } from "./types";
 import { facingTowardCenter } from "./constants";
-import { randomPowerupType, spawnPowerup } from "./powerups";
+import { spawnPowerup } from "./powerups";
 
 export enum bombState {    
   Planted = "planted",     // just planted, waiting to explode

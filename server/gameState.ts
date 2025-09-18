@@ -30,7 +30,7 @@ export type PlayerState = {
 // Powerups lying on the map
 export type PowerupItem = {
   id: string;
-  type: "extraBomb" | "extraRange" | "speed" | "extraLife" | "detonator" | "passWall" | "passBomb";
+  type: "extraBomb" | "extraRange" | "speed" | "extraLife" | "detonator" | "passWall" | "passBomb" | "invincible";
   x: number;
   y: number;
 };
