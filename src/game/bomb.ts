@@ -22,6 +22,7 @@ export interface Bomb {
   range: number;
   state: bombState;
   allowOwnerPass?: boolean; // can the owner walk through this bomb (for a short time after placing it)
+  isDetonator?: boolean; // was this bomb placed by a player with the detonator powerup
 }
 
 export function createBomb(

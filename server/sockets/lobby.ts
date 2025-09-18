@@ -323,73 +323,136 @@ export function registerLobby(io: TypedSocketServer) {
       }
     });
 
-
     const lastBombTimes: Record<string, number> = {};
     const BOMB_COOLDOWN = 3000; // ms
-    
+
     function countActiveBombsServer(playerId: string): number {
       return Array.from(bombs.values()).filter(
         (b) => b.ownerId === playerId && b.state !== "exploded"
       ).length;
     }
-    
+
     socket.on("player:placeBomb", ({ id, bombId, x, y }) => {
-    
       if (socket.id !== id) {
         return;
       }
-    
+
       const player = gamePlayers.get(id);
       if (!player) {
         return;
       }
-    
+
+      // DETONATOR HANDLING
+      if (player.detonator) {
+        // if player has detonator, check if they have an active bomb to detonate
+
+        const existing = Array.from(bombs.values()).find(
+          (b) => b.ownerId === id && b.state === "planted" && b.isDetonator
+        );
+
+        if (existing) {
+          console.log("[server] detonator explode", { bombId: existing.id });
+          explodeBomb(io, bombs, gamePlayers, existing.id, GAME_ROOM);
+          // emit consume powerup
+          player.detonator = false;
+          io.to(GAME_ROOM).emit("player:powerupConsume", {
+            id,
+            type: "detonator",
+          });
+          return;
+        }
+
+        // if no existing bomb, allow placing a new one below
+        const range = player.extraRange ? 3 : 1; // fallback
+        const bomb = createBomb(id, x, y, range, { id: bombId });
+        bomb.allowOwnerPass = true;
+        bomb.isDetonator = true;
+        bombs.set(bombId, bomb);
+        console.log("[server] detonator place", {
+          bombId,
+          owner: id,
+          tile: { x, y },
+        });
+        io.to(GAME_ROOM).emit("player:placeBomb", {
+          id,
+          bombId,
+          x,
+          y,
+          detonator: true,
+        });
+        return;
+      }
+
       const now = Date.now();
       const sinceLast = now - (lastBombTimes[id] ?? 0);
-    
+
       const active = countActiveBombsServer(id);
       const maxBombs = player.extraBomb ? 2 : 1;
-    
-      console.log("[server] bomb check", { sinceLast, active, maxBombs, extraBomb: player.extraBomb });
-    
+
+      console.log("[server] bomb check", {
+        sinceLast,
+        active,
+        maxBombs,
+        extraBomb: player.extraBomb,
+      });
+
       const canPlace =
         active < maxBombs &&
         (sinceLast >= BOMB_COOLDOWN || (player.extraBomb && active === 1));
-    
+
       if (!canPlace) {
-        console.warn("[server] reject bomb", { sinceLast, active, maxBombs, extraBomb: player.extraBomb });
+        console.warn("[server] reject bomb", {
+          sinceLast,
+          active,
+          maxBombs,
+          extraBomb: player.extraBomb,
+        });
         return;
       }
-      let range = 1
+      let range = 1;
       if (player.extraRange) {
-        range =3
-        io.to(GAME_ROOM).emit("player:powerupConsume", { id, type: "extraRange" });
+        range = 3;
+        io.to(GAME_ROOM).emit("player:powerupConsume", {
+          id,
+          type: "extraRange",
+        });
+        player.extraRange = false;
       }
-    
-      // place bomb
+
       const bomb = createBomb(id, x, y, range, { id: bombId });
       bomb.allowOwnerPass = true;
       bombs.set(bombId, bomb);
-    
-      console.log("[server] bomb placed", { bombId, owner: id, tile: { x, y } });
-    
+
+      console.log("[server] bomb placed", {
+        bombId,
+        owner: id,
+        tile: { x, y },
+      });
+
       io.to(GAME_ROOM).emit("player:placeBomb", { id, bombId, x, y });
-    
+
       // update cooldown timestamp
       lastBombTimes[id] = now;
-    
+
+      // EXTRA BOMB HANDLING
       if (player.extraBomb && active + 1 >= 2) {
         console.log("[server] consumed extraBomb for", id);
         player.extraBomb = false;
-        io.to(GAME_ROOM).emit("player:powerupConsume", { id, type: "extraBomb" });
+        io.to(GAME_ROOM).emit("player:powerupConsume", {
+          id,
+          type: "extraBomb",
+        });
       }
-    
+
       setTimeout(() => {
-        console.log("[server] bomb exploding", { bombId });
-        explodeBomb(io, bombs, gamePlayers, bombId, GAME_ROOM);
+        const b = bombs.get(bombId);
+        // only explode if still planted and not detonator
+        if (b && b.state === "planted" && !b.isDetonator) {
+          console.log("[server] bomb exploding", { bombId });
+          explodeBomb(io, bombs, gamePlayers, bombId, GAME_ROOM);
+        }
       }, 3000);
     });
-    
 
     socket.on("disconnect", () => {
       detachSocket(socket.id);

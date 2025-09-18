@@ -127,6 +127,20 @@ export function placeBomb(playerId: string) {
   const me = game.players[playerId];
   if (!me) return;
 
+  if (me.detonator) {
+    // if player has detonator, check if there are any active bombs to detonate, if there is an active bomb, detonate it by emiting to server, otherwise continue
+    const activeBombs = Object.values(game.bombs).filter(bomb => bomb.ownerId === playerId && bomb.state === "planted");
+    if (activeBombs.length > 0) {
+      // detonate all active bombs
+      activeBombs.forEach(bomb => {
+        getSocket().emit("player:placeBomb", { id: playerId, bombId: bomb.id, x: bomb.x, y: bomb.y});
+      });
+      return; // detonator ignores cooldown and active bomb limits 
+    }
+ 
+
+  }
+
   // Checking to see if there is a bomb already at this location, so u dont spam bombs in the same spot (when u have a powerup)
   const playerTileX = Math.floor((me.position.x + TILE_SIZE / 2) / TILE_SIZE);
   const playerTileY = Math.floor((me.position.y + TILE_SIZE / 2) / TILE_SIZE);

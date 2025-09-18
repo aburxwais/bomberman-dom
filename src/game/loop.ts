@@ -104,7 +104,16 @@ function step(dt: number) {
 
 
   if (isActionPressed("placeBomb")) {
+
     const now = performance.now();
+
+    if (me.detonator) {
+      placeBomb(me.id);
+      return; // detonator ignores cooldown and active bomb limits 
+      
+
+    }
+
     const hasExtraBomb = me.extraBomb || false;
   
     // time since last bomb
