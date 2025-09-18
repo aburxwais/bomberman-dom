@@ -328,16 +328,13 @@ export function registerLobby(io: TypedSocketServer) {
     }
     
     socket.on("player:placeBomb", ({ id, bombId, x, y }) => {
-      console.log("[server] player:placeBomb request", { id, bombId, x, y });
     
       if (socket.id !== id) {
-        console.warn("[server] reject bomb: socket.id mismatch", { socketId: socket.id, id });
         return;
       }
     
       const player = gamePlayers.get(id);
       if (!player) {
-        console.warn("[server] reject bomb: no player in gamePlayers", { id });
         return;
       }
     
@@ -349,8 +346,6 @@ export function registerLobby(io: TypedSocketServer) {
     
       console.log("[server] bomb check", { sinceLast, active, maxBombs, extraBomb: player.extraBomb });
     
-      // ✅ Allow first bomb if cooldown passed
-      // ✅ Allow second bomb (extra slot) even if cooldown not passed
       const canPlace =
         active < maxBombs &&
         (sinceLast >= BOMB_COOLDOWN || (player.extraBomb && active === 1));
@@ -359,9 +354,14 @@ export function registerLobby(io: TypedSocketServer) {
         console.warn("[server] reject bomb", { sinceLast, active, maxBombs, extraBomb: player.extraBomb });
         return;
       }
+      let range = 1
+      if (player.extraRange) {
+        range =3
+        io.to(GAME_ROOM).emit("player:powerupConsume", { id, type: "extraRange" });
+      }
     
       // place bomb
-      const bomb = createBomb(id, x, y, 1, { id: bombId });
+      const bomb = createBomb(id, x, y, range, { id: bombId });
       bomb.allowOwnerPass = true;
       bombs.set(bombId, bomb);
     
@@ -372,11 +372,11 @@ export function registerLobby(io: TypedSocketServer) {
       // update cooldown timestamp
       lastBombTimes[id] = now;
     
-      // If extraBomb is consumable, uncomment this:
-      // if (player.extraBomb && active + 1 >= 2) {
-      //   console.log("[server] consumed extraBomb for", id);
-      //   player.extraBomb = false;
-      // }
+      if (player.extraBomb && active + 1 >= 2) {
+        console.log("[server] consumed extraBomb for", id);
+        player.extraBomb = false;
+        io.to(GAME_ROOM).emit("player:powerupConsume", { id, type: "extraBomb" });
+      }
     
       setTimeout(() => {
         console.log("[server] bomb exploding", { bombId });

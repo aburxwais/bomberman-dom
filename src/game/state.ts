@@ -137,9 +137,13 @@ export function placeBomb(playerId: string) {
   if (bombExists) return; // don't place another bomb here
 
   // snap bomb to center of tile
+let range = 1;
 
+if (me.extraRange) {
+  range = 3; // extraRange powerup gives +2 range (total 3)
+}
 
-  const bomb = createBomb(playerId, playerTileX, playerTileY, 1); // default range 1 for now, can be modified later with powerups
+  const bomb = createBomb(playerId, playerTileX, playerTileY, range); // default range 1 for now, can be modified later with powerups
   // add short delay before owner can walk through their own bomb
   bomb.allowOwnerPass = true;
     // insert locally (so you see it immediately)

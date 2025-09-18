@@ -78,7 +78,7 @@ function loop(nowMs: number) {
 const BOMB_COOLDOWN = 3000; // 3 seconds
 let lastBombTime = 0; // timestamp of last bomb placement
 
-function countActiveBombs(playerId: string): number {
+function countActiveBombs(playerId: string): number { // how many bombs a player has actively on the map
   const game = Game.get();
   return Object.values(game.bombs).filter(
     b => b.ownerId === playerId && b.state !== bombState.Exploded
@@ -117,16 +117,14 @@ function step(dt: number) {
     const maxBombs = hasExtraBomb ? 2 : 1;
   
     // condition: cooldown must have passed AND we are under the active bomb limit
-    if (active < maxBombs && sinceLast >= BOMB_COOLDOWN || active < 1) {
-      placeBomb(me.id);
-      lastBombTime = now;
-  
-      // Only consume the powerup when placing the second bomb
-      // (i.e., when we now have 2 active bombs)
-      if (hasExtraBomb && active + 1 >= 2) {
-        patchPlayer(me.id, { extraBomb: false });
-      }
+    if (active >= maxBombs) {
+      return; // cant exceed max bombs
     }
+    if (active === 0 && sinceLast < BOMB_COOLDOWN) { // if no active bombs, enfore normal cooldown
+      return; 
+    }
+    placeBomb(me.id);
+    lastBombTime = now;
   }
 
   

@@ -606,8 +606,6 @@ RENDER END
     console.log("[client] player:powerup", { id, type });
     const player = Game.get().players[id];
     if (!player) {
-      console.warn("[client] powerup event for unknown id:", id);
-      console.log("Known IDs:", Object.keys(Game.get().players));
       return;
     }
 
@@ -633,6 +631,39 @@ RENDER END
         break;
     }
   });
+
+  socket.on("player:powerupConsume", ({ id, type, activeUntil }) => { // Client sync with server state 
+    const player = Game.get().players[id];
+    if (!player) return;
+  
+    switch (type) {
+      case "extraBomb":
+        patchPlayer(id, { extraBomb: false });
+        break;
+      case "speed":
+        // for temporary buff expiry
+        if (!activeUntil || Date.now() >= activeUntil) {
+          patchPlayer(id, { speedUntil: 0 });
+        }
+        break;
+      case "extraLife": 
+        // nothing to do here, its not a boolean or anything like that 
+        break;
+      case "extraRange":
+        patchPlayer(id, { extraRange: false });
+        break;
+      case "detonator":
+        patchPlayer(id, { detonator: false });
+        break;
+      case "passWall":
+        patchPlayer(id, { passWall: false });
+        break;
+      case "passBomb":
+        patchPlayer(id, { passBomb: false });
+        break;  
+    }
+  });
+  
 
   onWindow("beforeunload", () => {
     if (socket.connected) {
