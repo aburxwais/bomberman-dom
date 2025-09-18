@@ -465,7 +465,7 @@ RENDER END
     const tx = 1,
       ty = 1;
     const startPos = { x: tx * TILE_SIZE, y: ty * TILE_SIZE };
-    insertPlayer(createPlayer("p1", "bat", startPos));
+    insertPlayer(createPlayer("p1", "solaire", startPos));
     Game.set({ ...Game.get(), meId: "p1" });
   }
 
