@@ -133,7 +133,7 @@ export function placeBomb(playerId: string) {
     if (activeBombs.length > 0) {
       // detonate all active bombs
       activeBombs.forEach(bomb => {
-        getSocket().emit("player:placeBomb", { id: playerId, bombId: bomb.id, x: bomb.x, y: bomb.y});
+        getSocket().emit("player:placeBomb", { id: playerId, bombId: bomb.id, x: bomb.x, y: bomb.y, range:bomb.range});
       });
       return; // detonator ignores cooldown and active bomb limits 
     }
@@ -172,6 +172,7 @@ if (me.extraRange) {
       bombId: bomb.id,
       x: playerTileX,
       y: playerTileY,
+      range: range,
     });
 }
 

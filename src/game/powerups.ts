@@ -118,8 +118,8 @@ function randomPowerupType(): PowerupItem["type"] {
 
 export function spawnPowerup(io: TypedSocketServer, x: number, y: number) {
   if (Math.random() > 1) return; // 100% chance to spawn a powerup
-  const type = randomPowerupType();
-  // const type: PowerupItem["type"] = "detonator";  // for testing, always spawn speed
+  // const type = randomPowerupType();
+  const type: PowerupItem["type"] = "extraRange";  // for testing, always spawn speed
   const id = crypto.randomUUID();
 
   const powerup = { id, type, x, y };

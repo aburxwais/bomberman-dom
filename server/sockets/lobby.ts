@@ -379,6 +379,7 @@ export function registerLobby(io: TypedSocketServer) {
           x,
           y,
           detonator: true,
+          range,
         });
         return;
       }
@@ -429,7 +430,7 @@ export function registerLobby(io: TypedSocketServer) {
         tile: { x, y },
       });
 
-      io.to(GAME_ROOM).emit("player:placeBomb", { id, bombId, x, y });
+      io.to(GAME_ROOM).emit("player:placeBomb", { id, bombId, x, y, range});
 
       // update cooldown timestamp
       lastBombTimes[id] = now;
