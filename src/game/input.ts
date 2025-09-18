@@ -70,7 +70,6 @@ export function initInput(
     // track single-press actions
     if (!wasPressed && keyToAction[ke.key]) {
       actionPressed.add(ke.key);
-      console.log("action pressed:", ke.key, keyToAction[ke.key]); // Debug log
     }
 
     // Check if chat input is focused to avoid interfering with typing

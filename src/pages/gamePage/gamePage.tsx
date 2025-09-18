@@ -577,8 +577,6 @@ const GamePage = () => {
     }
   );
   socket.on("player:respawn", ({ id, x, y, facing, lives }) => {
-    console.log("[client] player:respawn", { id, x, y, facing, lives });
-
     patchPlayer(id, {
       position: { x, y },
       velocity: { x: 0, y: 0 },

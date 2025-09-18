@@ -236,19 +236,6 @@ export function registerLobby(io: TypedSocketServer) {
           return snap;
         });
 
-        // transition + spawn snapshot
-        // console.log(
-        //   "[game:init] roster",
-        //   players.map((p) => ({
-        //     id: p.id,
-        //     user: p.username,
-        //     skin: p.skin,
-        //     x: p.x,
-        //     y: p.y,
-        //     facing: p.facing,
-        //   }))
-        // );
-
         io.to(LOBBY_ROOM).emit("game:start");
         io.to(PUBLIC_ROOM).emit("game:start");
         io.to(GAME_ROOM).emit("game:init", { players });
@@ -266,7 +253,6 @@ export function registerLobby(io: TypedSocketServer) {
               timeLeft: gameStartCountdown,
               isActive: true,
             });
-            console.log(gameStartCountdown);
           } else {
             io.to(GAME_ROOM).emit("game:timer", {
               timeLeft: 0,
@@ -451,16 +437,9 @@ export function registerLobby(io: TypedSocketServer) {
       // NEW: update server-authoritative positions used by bomb hit detection
       const gp = gamePlayers.get(socket.id);
       if (gp) {
-        const before = { x: gp.x, y: gp.y, facing: gp.facing };
         gp.x = data.x; // pixels
         gp.y = data.y; // pixels
         gp.facing = (data.facing ?? Direction.Down) as Direction;
-
-        console.log("[server] player:move -> update gamePlayers", {
-          id: socket.id,
-          before,
-          after: { x: gp.x, y: gp.y, facing: gp.facing },
-        });
       }
     });
     socket.on("player:placeBomb", ({ id, bombId, x, y }) => {

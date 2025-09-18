@@ -79,12 +79,10 @@ export class LobbyService {
     }
 
     startGame() {
-        console.log("[LobbyService] Starting game - marking as active");
         this.gameActive = true;
     }
 
     endGame() {
-        console.log("[LobbyService] Ending game - marking as inactive");
         this.gameActive = false;
         
         // Promote waiting players to fill the lobby when game ends
@@ -95,7 +93,6 @@ export class LobbyService {
                 this.waitingList.delete(nextPlayer);
                 this.members.add(nextPlayer);
                 promotedPlayers.push(nextPlayer);
-                console.log(`[LobbyService] Promoted ${nextPlayer} from waiting to active`);
             }
         }
 
@@ -110,7 +107,6 @@ export class LobbyService {
     }
 
     reset() {
-        console.log("[LobbyService] Resetting lobby state");
         this.members.clear();
         this.waitingList.clear();
         this.socketToUsername.clear();

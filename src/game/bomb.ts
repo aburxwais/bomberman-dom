@@ -78,12 +78,6 @@ export function explodeBomb(
   const bomb = bombs.get(bombId);
   if (!bomb) return;
 
-  console.log(`[explodeBomb] Bomb triggered`, {
-    bombId,
-    bombTile: { x: bomb.x, y: bomb.y },
-    range: bomb.range,
-  });
-
   bomb.state = bombState.Exploding; // mark as exploding so the damage only occurs for the explosion part of the animation
   io.to(GAME_ROOM).emit("bomb:explode", { bombId });
 
@@ -104,16 +98,10 @@ export function explodeBomb(
 
       const now = Date.now();
       if (player.invulnerableUntil && now < player.invulnerableUntil) {
-        console.log(
-          `[explodeBomb] Player ${playerID} is invulnerable until ${player.invulnerableUntil}`
-        );
         continue;
       }
 
       player.lives -= 1;
-      console.log(
-        `[explodeBomb] Player ${playerID} now has ${player.lives} lives`
-      );
 
       const isElimination = player.lives <= 0;
       io.to(GAME_ROOM).emit("game:kill", {
@@ -125,7 +113,6 @@ export function explodeBomb(
       });
 
       if (isElimination) {
-        console.log(`[explodeBomb] Player ${playerID} eliminated`);
         io.to(GAME_ROOM).emit("player:eliminated", { id: playerID });
         gamePlayers.delete(playerID);
 
@@ -160,8 +147,6 @@ export function explodeBomb(
 
           player.invulnerableUntil = Date.now() + INVULNERABLE_TIME;
 
-          console.log(`[explodeBomb] Respawning player ${playerID} at`, spawn);
-
           io.to(GAME_ROOM).emit("player:respawn", {
             id: playerID,
             x: player.x,
@@ -180,20 +165,11 @@ export function explodeBomb(
       const tx = bomb.x + dx * step;
       const ty = bomb.y + dy * step;
 
-      console.log(`[explodeBomb] Checking tile`, {
-        tx,
-        ty,
-        step,
-        dir: { dx, dy },
-      });
-
       const tile = getTile(tx, ty);
       if (tile === 2) {
-        console.log(`[explodeBomb] Hit hard wall at`, { tx, ty });
         break;
       }
       if (tile === 1) {
-        console.log(`[explodeBomb] Destroyed soft wall at`, { tx, ty });
         setTile(tx, ty, 0);
         io.to(GAME_ROOM).emit("tile:destroy", { x: tx, y: ty });
         break;
@@ -203,36 +179,23 @@ export function explodeBomb(
       for (const [playerID, player] of gamePlayers) {
         if (hitPlayers.has(playerID)) continue;
 
-        const centerX = player.x + PLAYER_SIZE / 2;
-        const centerY = player.y + PLAYER_SIZE / 2;
-        const px = Math.floor(centerX / TILE_SIZE);
-        const py = Math.floor(centerY / TILE_SIZE);
+        // i think these below vars were just for debugging
 
-        console.log(`[explodeBomb] Compare player vs bomb`, {
-          playerID,
-          playerRaw: { x: player.x, y: player.y },
-          playerTile: { px, py },
-          bombTile: { tx, ty },
-        });
+        // const centerX = player.x + PLAYER_SIZE / 2;
+        // const centerY = player.y + PLAYER_SIZE / 2;
+        // const px = Math.floor(centerX / TILE_SIZE);
+        // const py = Math.floor(centerY / TILE_SIZE);
+
 
         if (overlapsTile(player.x, player.y, tx, ty)) {
           hitPlayers.add(playerID);
-          console.log(
-            `[explodeBomb] Player ${playerID} overlaps explosion tile (${tx},${ty})`
-          );
 
           const now = Date.now();
           if (player.invulnerableUntil && now < player.invulnerableUntil) {
-            console.log(
-              `[explodeBomb] Player ${playerID} is invulnerable until ${player.invulnerableUntil}`
-            );
             continue;
           }
 
           player.lives -= 1;
-          console.log(
-            `[explodeBomb] Player ${playerID} now has ${player.lives} lives`
-          );
 
           const isElimination = player.lives <= 0;
           io.to(GAME_ROOM).emit("game:kill", {
@@ -244,7 +207,6 @@ export function explodeBomb(
           });
 
           if (isElimination) {
-            console.log(`[explodeBomb] Player ${playerID} eliminated`);
             io.to(GAME_ROOM).emit("player:eliminated", { id: playerID });
             gamePlayers.delete(playerID);
 
@@ -280,11 +242,6 @@ export function explodeBomb(
 
               player.invulnerableUntil = Date.now() + INVULNERABLE_TIME;
 
-              console.log(
-                `[explodeBomb] Respawning player ${playerID} at`,
-                spawn
-              );
-
               io.to(GAME_ROOM).emit("player:respawn", {
                 id: playerID,
                 x: player.x,
@@ -301,7 +258,6 @@ export function explodeBomb(
 
   // cleanup
   setTimeout(() => {
-    console.log(`[explodeBomb] Bomb ${bombId} removed`);
     bombs.delete(bombId);
     io.to(GAME_ROOM).emit("bomb:remove", { bombId });
   }, 500);
@@ -309,7 +265,6 @@ export function explodeBomb(
   // --- winner check ---
   if (gamePlayers.size === 1) {
     const [winnerId, winner] = [...gamePlayers.entries()][0];
-    console.log(`[explodeBomb] Winner: ${winnerId}`);
     io.to(GAME_ROOM).emit("game:winner", {
       id: winnerId,
       username: winner.username, // TODO: pass real username
@@ -318,7 +273,6 @@ export function explodeBomb(
 
     
   } else if (gamePlayers.size === 0) {
-    console.log(`[explodeBomb] No players left, game end`);
     io.to(GAME_ROOM).emit("game:end");
   }
 }
