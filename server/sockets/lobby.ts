@@ -283,6 +283,12 @@ export function registerLobby(io: TypedSocketServer) {
         const tileY = Math.floor(centery / TILE_SIZE);
 
         bombs.forEach((b) => {
+          const now = Date.now();
+          const passBomb = gp.passBomb && gp.passBomb > now;
+          if (passBomb) {
+            // player has passBomb powerup active
+            return;
+          }
           if (b.ownerId === socket.id && b.allowOwnerPass) {
             if (playerOverlapsBomb(gp.x, gp.y, b.x, b.y)) {
               // still inside bomb
