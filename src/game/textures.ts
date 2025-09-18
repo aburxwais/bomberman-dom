@@ -27,7 +27,6 @@ export const powerupTextures = {
   speed: "/assets/powerups/speed.svg",
   extraLife: "/assets/powerups/extraLife.svg",
   detonator: "/assets/powerups/detonator.svg",
-  passWall: "/assets/powerups/passWall.svg",
   passBomb: "/assets/powerups/passBomb.svg",
   invincible: "/assets/powerups/invincible.svg",
 } as const;

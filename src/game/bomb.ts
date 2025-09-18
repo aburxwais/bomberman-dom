@@ -22,6 +22,7 @@ export interface Bomb {
   range: number;
   state: bombState;
   allowOwnerPass?: boolean; // can the owner walk through this bomb (for a short time after placing it)
+  allowedPassPlayers?: Set<string>; // which players can pass through this bomb (for a short time after placing it)
   isDetonator?: boolean; // was this bomb placed by a player with the detonator powerup
 }
 
@@ -169,25 +170,16 @@ export function explodeBomb(
         const px = Math.floor(centerX / TILE_SIZE);
         const py = Math.floor(centerY / TILE_SIZE);
 
-        console.log(`[explodeBomb] Compare player vs bomb`, {
-          playerID,
-          playerRaw: { x: player.x, y: player.y },
-          playerTile: { px, py },
-          bombTile: { tx, ty },
-        });
 
         if (overlapsTile(player.x, player.y, tx, ty)) {
           hitPlayers.add(playerID);
-          console.log(`[explodeBomb] Player ${playerID} overlaps explosion tile (${tx},${ty})`);
 
           const now = Date.now();
           if (player.invulnerableUntil && now < player.invulnerableUntil) {
-            console.log(`[explodeBomb] Player ${playerID} is invulnerable until ${player.invulnerableUntil}`);
             continue;
           }
 
           player.lives -= 1;
-          console.log(`[explodeBomb] Player ${playerID} now has ${player.lives} lives`);
 
           const isElimination = player.lives <= 0;
           io.to(GAME_ROOM).emit("game:kill", {
@@ -199,7 +191,6 @@ export function explodeBomb(
           });
 
           if (isElimination) {
-            console.log(`[explodeBomb] Player ${playerID} eliminated`);
             io.to(GAME_ROOM).emit("player:eliminated", { id: playerID });
             gamePlayers.delete(playerID);
           } else {
@@ -218,7 +209,6 @@ export function explodeBomb(
 
               player.invulnerableUntil = Date.now() + 3000;
 
-              console.log(`[explodeBomb] Respawning player ${playerID} at`, spawn);
 
               io.to(GAME_ROOM).emit("player:respawn", {
                 id: playerID,
@@ -236,7 +226,6 @@ export function explodeBomb(
 
   // cleanup
   setTimeout(() => {
-    console.log(`[explodeBomb] Bomb ${bombId} removed`);
     bombs.delete(bombId);
     io.to(GAME_ROOM).emit("bomb:remove", { bombId });
   }, 500);
@@ -244,14 +233,12 @@ export function explodeBomb(
   // --- winner check ---
   if (gamePlayers.size === 1) {
     const [winnerId, winner] = [...gamePlayers.entries()][0];
-    console.log(`[explodeBomb] Winner: ${winnerId}`);
     io.to(GAME_ROOM).emit("game:winner", {
       id: winnerId,
       username: "Player", // TODO: pass real username
       skin: winner.skin as "defaultRed" | "rick" | "bat" | "viking",
     });
   } else if (gamePlayers.size === 0) {
-    console.log(`[explodeBomb] No players left, game end`);
     io.to(GAME_ROOM).emit("game:end");
   }
 }

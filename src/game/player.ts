@@ -27,7 +27,6 @@ export interface Player {
   extraBomb?: boolean;
   extraRange?: boolean;
   detonator?: boolean;
-  passWall?: boolean;
   passBomb?: boolean;
   
 }

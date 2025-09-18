@@ -141,7 +141,6 @@ export function resolveGridCollisions(
 
 export function isBlocked(tx: number, ty: number, playerId: string): boolean {
   if (isSolid(tx, ty)) {
-    console.log("[isBlocked] Solid wall at", tx, ty);
     return true;
   }
 
@@ -156,14 +155,8 @@ export function isBlocked(tx: number, ty: number, playerId: string): boolean {
 
     const hit = overlapsBomb(tilePx, tilePy, bomb.x, bomb.y);
     if (hit) {
-      console.log(
-        "[isBlocked] Overlap detected:",
-        { playerId, tile: { tx, ty, tilePx, tilePy } },
-        { bombId, bombX: bomb.x, bombY: bomb.y, owner: bomb.ownerId, allowOwnerPass: bomb.allowOwnerPass }
-      );
-
-      if (bomb.ownerId === playerId && bomb.allowOwnerPass) {
-        console.log("[isBlocked] Allowing owner pass through", bombId);
+      // Check if player is in the allowed pass list
+      if (bomb.allowedPassPlayers?.has(playerId)) {
         continue;
       }
 

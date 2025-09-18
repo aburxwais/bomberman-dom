@@ -19,7 +19,6 @@ export type PlayerState = {
   speedUntil: number;   // faster movement
   extraLife: boolean;   // up to 3 lives
   detonator: boolean;   // manual detonation
-  passWall: number;    // walk through walls
   passBomb: number;    // walk through bombs
 
   spawn: { x: number; y: number }; // respawn location
@@ -30,7 +29,7 @@ export type PlayerState = {
 // Powerups lying on the map
 export type PowerupItem = {
   id: string;
-  type: "extraBomb" | "extraRange" | "speed" | "extraLife" | "detonator" | "passWall" | "passBomb" | "invincible";
+  type: "extraBomb" | "extraRange" | "speed" | "extraLife" | "detonator" | "passBomb" | "invincible";
   x: number;
   y: number;
 };

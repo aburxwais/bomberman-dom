@@ -6,9 +6,8 @@ const POWERUP_CHANCES: Record<PowerupItem["type"], number> = {
   extraBomb: 0.25, // 25% chance
   extraRange: 0.2, // 20% chance
   speed: 0.15, // 15% chance
-  extraLife: 0.1, // 10% chance
-  detonator: 0.1, // 10% chance
-  passWall: 0.1, // 10% chance
+  extraLife: 0.15, // 15% chance
+  detonator: 0.15, // 15% chance
   passBomb: 0.05, // 5% chance
   invincible: 0.05 // 5% chance
   // MAKE SURE IT SUMS TO 1.0 LOL
@@ -34,9 +33,7 @@ export function applyPowerup(
     case "detonator":
       player.detonator = true;
       break;
-    case "passWall":
-      player.passWall = Date.now() + 10000; // 10 seconds of wall pass
-      break;
+
     case "passBomb":
       player.passBomb = Date.now() + 10000; // 10 seconds of bomb pass
       break;
@@ -77,7 +74,6 @@ export function resetPowerups(player: PlayerState) {
   player.speedUntil = 0;
   player.extraLife = false;
   player.detonator = false;
-  player.passWall =  0
   player.passBomb = 0
 }
 
@@ -94,7 +90,6 @@ function debugPlayerPowerups(playerId: string) {
   if (player.extraBomb) active.extraBomb = true;
   if (player.extraRange) active.extraRange = true;
   if (player.detonator) active.detonator = true;
-  if (player.passWall) active.passWall = true;
   if (player.passBomb) active.passBomb = true;
   if (player.extraLife) active.extraLife = player.lives;
 
@@ -118,8 +113,8 @@ function randomPowerupType(): PowerupItem["type"] {
 
 export function spawnPowerup(io: TypedSocketServer, x: number, y: number) {
   if (Math.random() > 1) return; // 100% chance to spawn a powerup
-  // const type = randomPowerupType();
-  const type: PowerupItem["type"] = "extraRange";  // for testing, always spawn speed
+  const type = randomPowerupType();
+
   const id = crypto.randomUUID();
 
   const powerup = { id, type, x, y };

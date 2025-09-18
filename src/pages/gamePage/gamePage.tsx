@@ -461,13 +461,13 @@ RENDER END
   });
 
   // temp spawn (you can remove when server handles init fully)
-  {
-    const tx = 1,
-      ty = 1;
-    const startPos = { x: tx * TILE_SIZE, y: ty * TILE_SIZE };
-  insertPlayer(createPlayer("p1", "walt", startPos));
-    Game.set({ ...Game.get(), meId: "p1" });
-  }
+  // {
+  //   const tx = 1,
+  //     ty = 1;
+  //   const startPos = { x: tx * TILE_SIZE, y: ty * TILE_SIZE };
+  // insertPlayer(createPlayer("p1", "walt", startPos));
+  //   Game.set({ ...Game.get(), meId: "p1" });
+  // }
 
   if (socket.connected) {
     Game.set({ ...Game.get(), meId: socket.id });
@@ -498,7 +498,7 @@ RENDER END
     });
   });
 
-  socket.on("player:placeBomb", ({ id, bombId, x, y }) => {
+  socket.on("player:placeBomb", ({ id, bombId, x, y, range }) => {
     const g = Game.get();
 
     if (id === g.meId) return; // this is our own bomb already placed locally so dont add again
@@ -511,9 +511,10 @@ RENDER END
       y,
       placedAt: Date.now(),
       explodeAt: Date.now() + 3000,
-      range: 1,
+      range: range ?? 1,
       state: bombState.Planted,
-      allowOwnerPass: true, // allow owner to pass for a short
+      allowedPassPlayers: new Set<string>(), // only owner can pass through their own bombs for a short time
+      
     };
 
     Game.set({ ...g, bombs: { ...g.bombs, [bombId]: bomb } });
@@ -570,7 +571,6 @@ RENDER END
   );
 
   socket.on("player:respawn", ({ id, x, y, facing, lives }) => {
-    console.log("[client] player:respawn", { id, x, y, facing, lives });
 
     patchPlayer(id, {
       position: { x, y },
@@ -580,12 +580,12 @@ RENDER END
     });
   });
 
-  socket.on("bomb:update", ({ bombId, allowOwnerPass }) => {
+  socket.on("bomb:update", ({ bombId, allowedPassPlayers}) => {
     const g = Game.get();
     const bomb = g.bombs[bombId];
     if (!bomb) return;
 
-    const updated = { ...bomb, allowOwnerPass };
+    const updated = { ...bomb, allowedPassPlayers: new Set<string>(allowedPassPlayers) };
     Game.set({
       ...g,
       bombs: { ...g.bombs, [bombId]: updated },
@@ -603,7 +603,6 @@ RENDER END
   });
 
   socket.on("player:powerup", ({ id, type }) => {
-    console.log("[client] player:powerup", { id, type });
     const player = Game.get().players[id];
     if (!player) {
       return;
@@ -626,9 +625,10 @@ RENDER END
       case "detonator":
         patchPlayer(id, { detonator: true });
         break;
-      case "passWall":
-        patchPlayer(id, { passWall: true });
+      case "passBomb":
+        patchPlayer(id, { passBomb: true });
         break;
+
     }
   });
 
@@ -655,9 +655,7 @@ RENDER END
       case "detonator":
         patchPlayer(id, { detonator: false });
         break;
-      case "passWall":
-        patchPlayer(id, { passWall: false });
-        break;
+  
       case "passBomb":
         patchPlayer(id, { passBomb: false });
         break;  
