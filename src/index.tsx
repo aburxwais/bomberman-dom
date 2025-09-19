@@ -1,7 +1,8 @@
-import { addRoute, createRoot, startRouter, navigate, createSignal } from "mini";
+import { addRoute, createRoot, startRouter, navigate, createSignal, setNotFound } from "mini";
 import LandingPage from "./pages/landingPage/landingPage";
 import LobbyPage from "./pages/lobbyPage/lobbyPage";
 import GamePage from "./pages/gamePage/gamePage";
+import ErrorPage from "./pages/errorPage/errorPage";
 import { getSocket } from "./lib/socket";
 
 const root = createRoot("#root");
@@ -11,14 +12,8 @@ export const userWaitingSignal = createSignal(false);
 export const setUserWaiting = userWaitingSignal.set;
 export const isUserWaiting = () => userWaitingSignal.get();
 
-const canAccessLobby = (): boolean => {
+const canAccess = (): boolean => {
   const socket = getSocket();
-  return socket.connected && !isUserWaiting();
-};
-
-const canAccessGame = (): boolean => {
-  const socket = getSocket();
-  // Player can access game if they're connected and not in waiting state
   return socket.connected && !isUserWaiting();
 };
 
@@ -27,7 +22,7 @@ addRoute("/", () => {
 });
 
 addRoute("/lobby", () => {
-  if (!canAccessLobby()) {
+  if (!canAccess()) {
     navigate("/");
     root.render(<LandingPage />);
     return;
@@ -36,11 +31,14 @@ addRoute("/lobby", () => {
 });
 
 addRoute("/game", () => {
-  if (!canAccessGame()) {
+  if (!canAccess()) {
     navigate("/");
+    root.render(<LandingPage />);
     return;
   }
   root.render(<GamePage />);
 });
+
+setNotFound(() => root.render(<ErrorPage />));
 
 startRouter();

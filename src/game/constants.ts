@@ -10,6 +10,9 @@ export const ROWS = 12;
 export const MAP_WIDTH = COLS * TILE_SIZE; 
 export const MAP_HEIGHT = ROWS * TILE_SIZE;
 
+export const RESPAWN_TIME = 3000; // milliseconds to respawn after death
+export const INVULNERABLE_TIME = 5000; // milliseconds of invulnerability after respawn
+
 
 // player constants
 export const PLAYER_SIZE = 58; 

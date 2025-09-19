@@ -6,6 +6,7 @@ import { Skin } from "./sprites";
 export interface Player {
   // anything we know we wanna track / change about the player
   id: string;
+  username: string;
   skin: Skin; // we have this here so we can change it based on movement
 
   // core stats
@@ -29,11 +30,14 @@ export interface Player {
   detonator?: boolean;
   passBomb?: boolean;
   
+  spectator: boolean; // true if player is a spectator
+  eliminated: boolean; // true if player has been eliminated (no more lives)
 }
 
-export function createPlayer(id: string, skin: Skin, startPos: Vec2): Player {
+export function createPlayer(id: string, username: string, skin: Skin, startPos: Vec2): Player {
   return {
     id,
+    username,
     skin,
     lives: 3,
     position: startPos,
@@ -43,5 +47,7 @@ export function createPlayer(id: string, skin: Skin, startPos: Vec2): Player {
     hasBomb: false,
     animFrame: 0,
     animTime: 0,
+    spectator: false,
+    eliminated: false,
   };
 }

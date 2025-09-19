@@ -5,6 +5,7 @@ import type { Bomb } from "../src/game/bomb";
 
 export type PlayerState = {
   id: string;
+  username: string;
   skin: Skin;
   x: number;
   y: number;
@@ -22,6 +23,8 @@ export type PlayerState = {
   passBomb: number;    // walk through bombs
 
   spawn: { x: number; y: number }; // respawn location
+  spectator: boolean;
+
 };
 
 
