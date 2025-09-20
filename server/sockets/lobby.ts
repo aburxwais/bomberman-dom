@@ -524,7 +524,6 @@ export function registerLobby(io: TypedSocketServer) {
               id,
               type: "detonator",
             });
-          } else {
           }
 
           return;

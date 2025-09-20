@@ -14,7 +14,7 @@ import {
 } from "../../game/textures";
 import { createSignal, effect, on, onWindow } from "mini";
 import { createPlayer } from "../../game/player";
-import { Game, insertPlayer, patchPlayer } from "../../game/state";
+import { Game, patchPlayer } from "../../game/state";
 import { startLoop, fpsSignal } from "../../game/loop";
 import type { Player } from "../../game/player";
 import { getSprite, type Skin, preloadSprites } from "../../game/sprites";
