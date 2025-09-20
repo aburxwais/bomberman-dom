@@ -5,7 +5,7 @@ import { Direction } from "./types";
 export const TILE_SIZE = 48; 
 
 export const COLS = 17; 
-export const ROWS = 12; 
+export const ROWS = 13; 
 
 export const MAP_WIDTH = COLS * TILE_SIZE; 
 export const MAP_HEIGHT = ROWS * TILE_SIZE;

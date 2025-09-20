@@ -72,8 +72,9 @@ export interface ServerToClientEvents {
     isElimination: boolean;
   }) => void;
   "game:winner": (p: { id: string; username: string; skin: Skin }) => void;
+  "game:map": (p: { cells: number[] }) => void;
 
-  chat: (p: ChatMsg) => void;
+  "chat": (p: ChatMsg) => void;
 
   "player:placeBomb": (p: {
     id: string;
@@ -116,14 +117,16 @@ export interface ServerToClientEvents {
 
   "bomb:explode": (p: { bombId: string }) => void;
   "bomb:remove": (p: { bombId: string }) => void;
-  "bomb:update": (p: {
-    bombId: string;
-    allowedPassPlayers: string[];
-  }) => void;
+  "bomb:update": (p: { bombId: string; allowedPassPlayers: string[] }) => void;
 
   "tile:destroy": (p: { x: number; y: number }) => void;
 
-  "powerup:spawn": (p: { id: string; type: string; x: number; y: number }) => void;
+  "powerup:spawn": (p: {
+    id: string;
+    type: string;
+    x: number;
+    y: number;
+  }) => void;
   "powerup:despawn": (p: { id: string }) => void;
 }
 

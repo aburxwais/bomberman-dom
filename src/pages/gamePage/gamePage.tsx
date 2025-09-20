@@ -5,7 +5,7 @@ import {
   ROWS,
   TILE_SIZE,
 } from "../../game/constants";
-import { destroyTile, getTile } from "../../game/map";
+import { cells, destroyTile, getTile, Tile } from "../../game/map";
 import {
   bombTextures,
   explosionTextures,
@@ -115,8 +115,8 @@ const GamePage = () => {
     />
   ) as HTMLElement;
 
-  const floorLayer = createFloorLayer();
-  const solidLayer = createSolidLayer();
+  let floorLayer: HTMLElement | undefined;
+  let solidLayer: HTMLElement | undefined;
   const playerLayer = createPlayerLayer();
   const bombLayer = createBombLayer();
   const explosionLayer = createExplosionLayer();
@@ -125,8 +125,6 @@ const GamePage = () => {
   const powerupLayer = createPowerupLayer();
 
   root.append(
-    floorLayer,
-    solidLayer,
     playerLayer,
     bombLayer,
     explosionLayer,
@@ -218,7 +216,10 @@ const GamePage = () => {
           {!p.spectator && !isEliminated && (
             <div className="flex justify-end items-center gap-[2px]">
               {[0, 1, 2].map((i) => (
-                <img src={`/assets/${p.lives > i ? "redHeart" : "grayHeart"}.svg`} width={10} />
+                <img
+                  src={`/assets/${p.lives > i ? "redHeart" : "grayHeart"}.svg`}
+                  width={10}
+                />
               ))}
             </div>
           )}
@@ -269,15 +270,17 @@ const GamePage = () => {
       </div>
     ) as HTMLElement;
 
-
-
     const nameTag = (
-      <div className={`absolute -top-5 left-1/2 transform -translate-x-1/2 text-[0.6em] font-light ${p.id !== Game.get().meId ? "text-white" : "text-green-400"} bg-black/60 px-1 rounded whitespace-nowrap`}>
+      <div
+        className={`absolute -top-5 left-1/2 transform -translate-x-1/2 text-[0.6em] font-light ${
+          p.id !== Game.get().meId ? "text-white" : "text-green-400"
+        } bg-black/60 px-1 rounded whitespace-nowrap`}
+      >
         {p.id === Game.get().meId ? "You" : p.username}
       </div>
     ) as HTMLElement;
 
-    holder.append(nameTag)
+    holder.append(nameTag);
     playerLayer.appendChild(holder);
     playerElements.set(p.id, holder);
 
@@ -306,7 +309,7 @@ const GamePage = () => {
         }
         continue; // Skip rendering
       }
- 
+
       const holder = playerElements.get(id) ?? createPlayerElement(p);
 
       const offset = (TILE_SIZE - PLAYER_SIZE) / 2;
@@ -326,80 +329,79 @@ const GamePage = () => {
     }
   }
 
-function renderBombs(bombs: Record<string, Bomb>) {
-  if (!bombLayer) return;
+  function renderBombs(bombs: Record<string, Bomb>) {
+    if (!bombLayer) return;
 
-  const bombSize = 48;
-  const offset = (TILE_SIZE - bombSize) / 2;
+    const bombSize = 48;
+    const offset = (TILE_SIZE - bombSize) / 2;
 
-  const bombEls = Object.values(bombs).map((b) => {
-    let backgroundImage = "";
-    let backgroundSize = "";
-    let backgroundPosition = "";
-    let backgroundRepeat = "";
+    const bombEls = Object.values(bombs).map((b) => {
+      let backgroundImage = "";
+      let backgroundSize = "";
+      let backgroundPosition = "";
+      let backgroundRepeat = "";
 
-    if (b.state === bombState.Planted) {
-      const progress = (Date.now() - b.placedAt) / (b.explodeAt - b.placedAt);
+      if (b.state === bombState.Planted) {
+        const progress = (Date.now() - b.placedAt) / (b.explodeAt - b.placedAt);
 
-      let frame = 1;
-      if (progress > 0.66) frame = 3;
-      else if (progress > 0.33) frame = 2;
+        let frame = 1;
+        if (progress > 0.66) frame = 3;
+        else if (progress > 0.33) frame = 2;
 
-      const frameKey = `frame${frame}` as keyof typeof bombTextures;
-      backgroundImage = `url(${bombTextures[frameKey]})`;
-      backgroundSize = "cover";
-      backgroundPosition = "center";
-      backgroundRepeat = "no-repeat";
-    }
+        const frameKey = `frame${frame}` as keyof typeof bombTextures;
+        backgroundImage = `url(${bombTextures[frameKey]})`;
+        backgroundSize = "cover";
+        backgroundPosition = "center";
+        backgroundRepeat = "no-repeat";
+      }
 
-    return (
+      return (
+        <div
+          className="absolute"
+          style={{
+            left: `${b.x * TILE_SIZE + offset}px`,
+            top: `${b.y * TILE_SIZE + offset}px`,
+            width: `${bombSize}px`,
+            height: `${bombSize}px`,
+            imageRendering: "pixelated",
+            backgroundImage,
+            backgroundSize,
+            backgroundPosition,
+            backgroundRepeat,
+          }}
+        />
+      ) as HTMLElement;
+    });
+
+    // Reset and append bombs
+    bombLayer.innerHTML = "";
+    bombEls.forEach((el) => bombLayer.appendChild(el));
+  }
+
+  function renderExplosionTile(
+    layer: HTMLElement,
+    x: number,
+    y: number,
+    texture: string
+  ) {
+    const el = (
       <div
         className="absolute"
         style={{
-          left: `${b.x * TILE_SIZE + offset}px`,
-          top: `${b.y * TILE_SIZE + offset}px`,
-          width: `${bombSize}px`,
-          height: `${bombSize}px`,
+          left: `${x * TILE_SIZE}px`,
+          top: `${y * TILE_SIZE}px`,
+          width: `${TILE_SIZE}px`,
+          height: `${TILE_SIZE}px`,
+          backgroundImage: `url(${texture})`,
+          backgroundSize: "cover",
+          backgroundRepeat: "no-repeat",
           imageRendering: "pixelated",
-          backgroundImage,
-          backgroundSize,
-          backgroundPosition,
-          backgroundRepeat,
         }}
       />
     ) as HTMLElement;
-  });
 
-  // Reset and append bombs
-  bombLayer.innerHTML = "";
-  bombEls.forEach((el) => bombLayer.appendChild(el));
-}
-
-
- function renderExplosionTile(
-  layer: HTMLElement,
-  x: number,
-  y: number,
-  texture: string
-) {
-  const el = (
-    <div
-      className="absolute"
-      style={{
-        left: `${x * TILE_SIZE}px`,
-        top: `${y * TILE_SIZE}px`,
-        width: `${TILE_SIZE}px`,
-        height: `${TILE_SIZE}px`,
-        backgroundImage: `url(${texture})`,
-        backgroundSize: "cover",
-        backgroundRepeat: "no-repeat",
-        imageRendering: "pixelated",
-      }}
-    />
-  ) as HTMLElement;
-
-  layer.appendChild(el);
-}
+    layer.appendChild(el);
+  }
 
   function renderExplosions(bombs: Record<string, Bomb>) {
     if (!explosionLayer) return;
@@ -531,6 +533,18 @@ RENDER END
     Game.set({ ...Game.get(), players: next });
   });
 
+  socket.on("game:map", ({ cells: newCells }) => {
+    // Update local map state
+    for (let i = 0; i < cells.length; i++) cells[i] = newCells[i] as Tile;
+
+    console.log("[client] received game:map", { cells });
+
+    solidLayer = createSolidLayer();
+    floorLayer = createFloorLayer();
+
+    root.prepend(floorLayer, solidLayer);
+  });
+
   socket.on("player:move", (data) => {
     const { id, x, y, vx, vy, facing, skin } = data;
     if (id === Game.get().meId) return;
@@ -558,7 +572,6 @@ RENDER END
       range: range ?? 1,
       state: bombState.Planted,
       allowedPassPlayers: new Set<string>(), // only owner can pass through their own bombs for a short time
-      
     };
 
     Game.set({ ...g, bombs: { ...g.bombs, [bombId]: bomb } });
@@ -591,7 +604,7 @@ RENDER END
   socket.on("tile:destroy", ({ x, y }) => {
     destroyTile(x, y);
 
-    const el = solidLayer.querySelector(`[data-tile="${x},${y}"]`); // this is the tile that should be removed, when creating the layer we added a tag to each tile for this reason
+    const el = solidLayer?.querySelector(`[data-tile="${x},${y}"]`); // this is the tile that should be removed, when creating the layer we added a tag to each tile for this reason
     if (el) el.remove();
   });
 
@@ -660,7 +673,6 @@ RENDER END
     }
   );
   socket.on("player:respawn", ({ id, x, y, facing, lives }) => {
-
     patchPlayer(id, {
       position: { x, y },
       velocity: { x: 0, y: 0 },
@@ -695,18 +707,21 @@ RENDER END
         if (timerEl) timerEl.textContent = `${timeLeft}s`;
         if (timeLeft <= 0) {
           clearInterval(interval);
-          window.location.reload(); // Reload page to reset everything
+          location.reload(); // Reload page to reset everything
         }
       }, 1000);
     }, 500);
   });
 
-  socket.on("bomb:update", ({ bombId, allowedPassPlayers}) => {
+  socket.on("bomb:update", ({ bombId, allowedPassPlayers }) => {
     const g = Game.get();
     const bomb = g.bombs[bombId];
     if (!bomb) return;
 
-    const updated = { ...bomb, allowedPassPlayers: new Set<string>(allowedPassPlayers) };
+    const updated = {
+      ...bomb,
+      allowedPassPlayers: new Set<string>(allowedPassPlayers),
+    };
     Game.set({
       ...g,
       bombs: { ...g.bombs, [bombId]: updated },
@@ -749,14 +764,14 @@ RENDER END
       case "passBomb":
         patchPlayer(id, { passBomb: true });
         break;
-
     }
   });
 
-  socket.on("player:powerupConsume", ({ id, type, activeUntil }) => { // Client sync with server state 
+  socket.on("player:powerupConsume", ({ id, type, activeUntil }) => {
+    // Client sync with server state
     const player = Game.get().players[id];
     if (!player) return;
-  
+
     switch (type) {
       case "extraBomb":
         patchPlayer(id, { extraBomb: false });
@@ -767,8 +782,8 @@ RENDER END
           patchPlayer(id, { speedUntil: 0 });
         }
         break;
-      case "extraLife": 
-        // nothing to do here, its not a boolean or anything like that 
+      case "extraLife":
+        // nothing to do here, its not a boolean or anything like that
         break;
       case "extraRange":
         patchPlayer(id, { extraRange: false });
@@ -776,13 +791,12 @@ RENDER END
       case "detonator":
         patchPlayer(id, { detonator: false });
         break;
-  
+
       case "passBomb":
         patchPlayer(id, { passBomb: false });
-        break;  
+        break;
     }
   });
-  
 
   onWindow("beforeunload", () => {
     if (socket.connected) {

@@ -21,6 +21,7 @@ import { Direction } from "../../src/game/types";
 import { gamePlayers, bombs, PlayerState } from "../gameState";
 import { playerOverlapsBomb } from "../../src/game/collision";
 import { checkPowerupPickup } from "../../src/game/powerups";
+import { randomizeDestructibleWalls, resetMap, cells } from "../../src/game/map";
 
 export function registerLobby(io: TypedSocketServer) {
   //  map/game constants
@@ -234,8 +235,12 @@ export function registerLobby(io: TypedSocketServer) {
           return snap;
         });
 
+        resetMap();
+        randomizeDestructibleWalls(40); // place 40 random destructible walls on the map each game
+
         io.to(LOBBY_ROOM).emit("game:start");
         io.to(PUBLIC_ROOM).emit("game:start");
+        io.to(GAME_ROOM).emit("game:map", {cells});
         io.to(GAME_ROOM).emit("game:init", { players });
 
         let gameStartCountdown = 5;

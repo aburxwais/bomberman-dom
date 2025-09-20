@@ -13,7 +13,7 @@ export function createFloorLayer(): HTMLElement {
     for (let x = 0; x < COLS; x++) {
       const tile = (
         <div
-          className="absolute"
+          className="absolute inset-0"
           style={{
             left: `${x * TILE_SIZE}px`,
             top: `${y * TILE_SIZE}px`,
@@ -65,13 +65,13 @@ export function createSolidLayer(): HTMLElement {
 
 //  Create player layer (empty container, filled later)
 export function createPlayerLayer(): HTMLElement {
-  return <div className="absolute inset-0" /> as HTMLElement;
+  return <div className="inset-0" /> as HTMLElement;
 }
 
 //  Create FPS display element (bottom-right)
 export function createFpsElement(): HTMLElement {
   return (
-    <div className="absolute bottom-2 right-2 text-green-400 text-xs font-mono z-50 bg-black/60 px-2 py-1 rounded">
+    <div className="absolute top-2 left-2 text-green-400 text-xs font-mono z-50 bg-black/60 px-2 py-1 rounded">
       FPS: 0
     </div>
   ) as HTMLElement;
@@ -90,7 +90,7 @@ export function createKillFeedLayer(): HTMLElement {
   return (
     <div
       id="killfeed"
-      className="absolute top-2 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-1 pointer-events-none"
+      className="absolute bottom-2 left-2 z-50 flex flex-col items-center gap-1 pointer-events-none"
     />
   ) as HTMLElement;
 }
