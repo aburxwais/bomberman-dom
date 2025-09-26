@@ -81,7 +81,7 @@ export class LobbyManager {
     this.socket.on("lobby:player:leave", (data: { id: string }) => {
       const leavePlayers = this.lobbyPlayers.get();
       delete leavePlayers[data.id];
-      this.lobbyPlayers.set({ ...leavePlayers });
+      this.lobbyPlayers.set({ ...leavePlayers });      
 
       if (Object.keys(this.lobbyPlayers.get()).length <= 0 ) {
         chatService.clear(); // clear chat if no lobby players remain
@@ -98,12 +98,6 @@ export class LobbyManager {
         movePlayers[data.id].velocity = data.velocity;
         this.lobbyPlayers.set({ ...movePlayers });
       }
-    });
-
-    this.socket.on("lobby:player:leave", (data: { id: string }) => {
-      const leavePlayers = this.lobbyPlayers.get();
-      delete leavePlayers[data.id];
-      this.lobbyPlayers.set({ ...leavePlayers });
     });
 
     // Lobby bomb event listeners

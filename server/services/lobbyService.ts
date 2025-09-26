@@ -35,6 +35,10 @@ export class LobbyService {
             this.usernameToSocket.delete(username);
         }
         this.socketToUsername.delete(socketId);
+
+        if (this.members.size <= 0) {
+            chatService.clear(); // clear chat if no lobby players remain
+        }
         
         if (wasActive && this.waitingList.size > 0 && !this.gameActive) {
             const nextPlayer = this.waitingList.values().next().value;

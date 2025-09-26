@@ -3,6 +3,7 @@ import { getSocket } from "../../lib/socket";
 import ChatPanel from "../../components/chatPanel";
 import LobbyGameArea from "../../components/lobbyGameArea";
 import LobbyHowToPlay from "../../components/lobbyHowToPlay";
+import { SkinSelection } from "../../components/chooseSkin";
 
 const LobbyPage = () => {
   const socket = getSocket();
@@ -12,14 +13,15 @@ const LobbyPage = () => {
   const timeLeft = createSignal(0);
   const gameOngoing = createSignal(false);
 
-  // Create lobby game area
   const gameArea = LobbyGameArea();
 
   const view = (
-    <div className="flex flex-col w-screen min-h-screen h-[100vh] px-6 py-6">
+    <div className="flex flex-col items-center w-screen min-h-screen h-[100vh] px-6 py-6">
       <h1 className="mb-4 text-4xl text-white text-center w-full">
         AMONGUS-DOM LOBBY
       </h1>
+
+      <SkinSelection />
 
       <div className="flex flex-row items-center justify-center gap-6 h-full">
         {/* Left section: Game instructions and lobby area */}
@@ -56,7 +58,7 @@ const LobbyPage = () => {
         </div>
 
         {/* Right section: Chat panel */}
-        {ChatPanel({ height: "576px", width: "320px" })}
+        {ChatPanel({ height: "441px", width: "320px" })}
       </div>
     </div>
   ) as HTMLElement;
