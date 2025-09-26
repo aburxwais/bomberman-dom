@@ -1,0 +1,50 @@
+<svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+  <defs>
+    <path id="crew-body"
+      d="M32 12
+         Q32 8 28 8
+         H20
+         Q16 8 16 12
+         V35
+         L16 40
+         H22
+         L24 35
+         L26 40
+         H32
+         L32 35
+         Z"/>
+    <clipPath id="clip-crew">
+      <use href="#crew-body"/>
+    </clipPath>
+  </defs>
+
+  <!-- Black pork pie hat -->
+  <ellipse cx="24" cy="8" rx="8" ry="3" fill="#2F2F2F" stroke="#0E0E0E" stroke-width="2"/>
+  <rect x="18" y="7" width="12" height="3" fill="#2F2F2F"/>
+
+  <!-- Dark jacket -->
+  <use href="#crew-body" fill="#2F4F4F"/>
+  <rect x="16" y="26" width="16" height="14" fill="#1C1C1C" clip-path="url(#clip-crew)"/>
+
+  <!-- White shirt -->
+  <rect x="20" y="18" width="8" height="6" fill="#FFFFFF" clip-path="url(#clip-crew)"/>
+
+  <!-- Small backpack -->
+  <rect x="11" y="16.5" width="6" height="12" rx="2" fill="#1C1C1C" stroke="#0E0E0E" stroke-width="2"/>
+
+  <!-- Face with glasses -->
+  <rect x="22" y="15.5" width="12" height="8" rx="3" fill="#F7D7C4" stroke="#0E0E0E" stroke-width="2"/>
+  <!-- Glasses frames -->
+  <rect x="24" y="17" width="8" height="3" fill="none" stroke="#2F2F2F" stroke-width="2"/>
+  <rect x="24" y="17" width="3" height="3" fill="none" stroke="#2F2F2F" stroke-width="1"/>
+  <rect x="29" y="17" width="3" height="3" fill="none" stroke="#2F2F2F" stroke-width="1"/>
+  <!-- Mustache -->
+  <rect x="26" y="20.5" width="4" height="1" fill="#8B4513"/>
+
+  <!-- Dark pants/shoes -->
+  <rect x="18.2" y="37" width="4.2" height="2" fill="#1C1C1C" clip-path="url(#clip-crew)"/>
+  <rect x="25.6" y="37" width="4.2" height="2" fill="#1C1C1C" clip-path="url(#clip-crew)"/>
+
+  <!-- Outline -->
+  <use href="#crew-body" fill="none" stroke="#0E0E0E" stroke-width="3" stroke-linejoin="round"/>
+</svg>

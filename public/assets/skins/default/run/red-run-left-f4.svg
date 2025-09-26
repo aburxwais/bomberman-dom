@@ -17,15 +17,25 @@
       <use href="#crew-body-left"/>
     </clipPath>
   </defs>
- <g transform="skewX(3)">
+
+  <!-- body -->
   <use href="#crew-body-left" fill="#D32F2F"/>
   <rect x="16" y="26" width="16" height="14" fill="#A61E1E" clip-path="url(#clip-crew-left)"/>
+
+  <!-- backpack (on the back/right side when facing left) -->
   <rect x="31" y="16.5" width="6" height="12" rx="2" fill="#B71C1C" stroke="#0E0E0E" stroke-width="2"/>
+
+  <!-- visor (left side) -->
   <rect x="14" y="15.5" width="12" height="8" rx="3" fill="#BFE9FF" stroke="#0E0E0E" stroke-width="2"/>
   <rect x="17" y="16.5" width="5" height="2.2" fill="#E8F8FF" opacity="0.9"/>
+
+  <!-- feet shading -->
   <rect x="18.2" y="37" width="4.2" height="2" fill="#851919" clip-path="url(#clip-crew-left)"/>
   <rect x="25.6" y="37" width="4.2" height="2" fill="#851919" clip-path="url(#clip-crew-left)"/>
+
+  <!-- outline -->
   <use href="#crew-body-left" fill="none" stroke="#0E0E0E" stroke-width="3" stroke-linejoin="round"/>
+
+  <!-- shadow where backpack meets body -->
   <rect x="29" y="18" width="2" height="10" fill="#9A1A1A" opacity="0.35" clip-path="url(#clip-crew-left)"/>
-    </g>
 </svg>

@@ -14,11 +14,14 @@ import {
   detachSocket,
 } from "../api/userApi";
 import { explodeBomb } from "../../src/game/bomb";
-import { createBomb, Bomb } from "../../src/game/bomb";
+import { createBomb } from "../../src/game/bomb";
 import { facingTowardCenter } from "../../src/game/constants";
 import { assignSkins, type Skin } from "../../src/shared/skins";
 import { Direction } from "../../src/game/types";
-const bombs = new Map<string, Bomb>();
+import { gamePlayers, bombs, PlayerState } from "../gameState";
+import { playerOverlapsBomb } from "../../src/game/collision";
+import { checkPowerupPickup } from "../../src/game/powerups";
+import { randomizeDestructibleWalls, resetMap, cells } from "../../src/game/map";
 
 export function registerLobby(io: TypedSocketServer) {
   //  map/game constants
@@ -26,20 +29,6 @@ export function registerLobby(io: TypedSocketServer) {
   const COLS = 17;
   const ROWS = 12;
 
-  const gamePlayers = new Map<
-    string,
-    {
-      username: string;
-      skin: Skin;
-      x: number;
-      y: number;
-      facing: Direction;
-      lives: number;
-      invulnerableUntil?: number; // after being hit, the time until you can be hit again
-      spawn: { x: number; y: number }; // so we can know where to respawn them instead of random corner
-      spectator: boolean;
-    }
-  >();
 
   // Lobby players for the mini-game area
   const lobbyPlayers = new Map<
@@ -206,8 +195,9 @@ export function registerLobby(io: TypedSocketServer) {
           }
 
           // added lives, spawn point, and skin management
-          gamePlayers.set(s.id, {
+          const ps: PlayerState = {
             username: s.data.username || "Player",
+            id: s.id,
             skin,
             lives: 3,
             x: pos.x,
@@ -215,7 +205,16 @@ export function registerLobby(io: TypedSocketServer) {
             spectator: false,
             facing: facingTowardCenter(pos.x, pos.y),
             spawn: { x: pos.x, y: pos.y },
-          });
+            extraBomb: false,
+            extraRange: false,
+            speedUntil: 0,
+            extraLife: false,
+            detonator: false,
+            passBomb: 0,
+          };
+          gamePlayers.set(s.id, ps);
+
+          // TESTING: gonna give first player a specific powerup to see if they work
 
           const snap: PlayerSnapshot = {
             id: s.id,
@@ -236,8 +235,12 @@ export function registerLobby(io: TypedSocketServer) {
           return snap;
         });
 
+        resetMap();
+        randomizeDestructibleWalls(40); // place 40 random destructible walls on the map each game
+
         io.to(LOBBY_ROOM).emit("game:start");
         io.to(PUBLIC_ROOM).emit("game:start");
+        io.to(GAME_ROOM).emit("game:map", {cells});
         io.to(GAME_ROOM).emit("game:init", { players });
 
         let gameStartCountdown = 5;
@@ -434,42 +437,184 @@ export function registerLobby(io: TypedSocketServer) {
 
       updatePoseFromSocket(socket.id, data.x, data.y, data.facing);
 
-      // NEW: update server-authoritative positions used by bomb hit detection
+      // update server-authoritative positions used by bomb hit detection
       const gp = gamePlayers.get(socket.id);
       if (gp) {
+        // const before = { x: gp.x, y: gp.y, facing: gp.facing };
         gp.x = data.x; // pixels
         gp.y = data.y; // pixels
         gp.facing = (data.facing ?? Direction.Down) as Direction;
+
+        // player hitbox center
+        const centerx = gp.x + TILE_SIZE / 2;
+        const centery = gp.y + TILE_SIZE / 2;
+        const tileX = Math.floor(centerx / TILE_SIZE);
+        const tileY = Math.floor(centery / TILE_SIZE);
+
+        bombs.forEach((b) => {
+          const now = Date.now();
+          const passBomb = gp.passBomb && gp.passBomb > now;
+          if (passBomb) {
+            // player has passBomb powerup active
+            return;
+          }
+          if (b.allowedPassPlayers?.has(socket.id)) {
+            // player started inside bomb, allow pass
+            if (playerOverlapsBomb(gp.x, gp.y, b.x, b.y)) {
+              // still overlapping, allow pass
+            } else {
+              // has left the bomb, remove from allowed list
+              b.allowedPassPlayers?.delete(socket.id);
+            }
+            if (b.allowedPassPlayers.size === 0) {
+              delete b.allowedPassPlayers; // cleanup
+            }
+            io.to(GAME_ROOM).emit("bomb:update", {
+              bombId: b.id,
+              allowedPassPlayers: Array.from(b.allowedPassPlayers ?? [])
+            });
+          }
+        });
+
+        // Bomb collision detection + owner pass-through
+
+        // Powerup pickup test
+
+        const pickup = checkPowerupPickup(socket.id, tileX, tileY, io);
+        if (pickup) {
+          io.to(GAME_ROOM).emit("player:powerup", {
+            id: pickup.id,
+            type: pickup.type,
+          });
+        }
+
+  
       }
     });
+
+    const lastBombTimes: Record<string, number> = {};
+    const BOMB_COOLDOWN = 3000; // ms
+
+    function countActiveBombsServer(playerId: string): number {
+      return Array.from(bombs.values()).filter(
+        (b) => b.ownerId === playerId && b.state !== "exploded"
+      ).length;
+    }
+
     socket.on("player:placeBomb", ({ id, bombId, x, y }) => {
-      // sanity check for if the requesting socket matches the player ID
       if (socket.id !== id) {
-        console.warn(
-          `[player:placeBomb] socket ID mismatch: ${socket.id} vs ${id}`
-        );
         return;
       }
 
-      // Check if a bomb already exists at this location
-      const bombExists = Array.from(bombs.values()).find(
-        (bomb) => bomb.x === x && bomb.y === y && bomb.state === "planted"
-      );
-      if (bombExists) return; // don't place another bomb here
+      const player = gamePlayers.get(id);
+      if (!player) {
+        return;
+      }
 
-      // Create and store the bomb
-      const bomb = createBomb(id, x, y, 1, { id: bombId }); // default range 1 for now, can be modified later with powerups
+      // DETONATOR HANDLING
+      if (player.detonator) {
+        // if player has detonator, check if they have an active bomb to detonate
 
+        const existing = Array.from(bombs.values()).find(
+          (b) => b.ownerId === id && b.state === "planted" && b.isDetonator
+        );
+
+        if (existing) {
+          const now = Date.now();
+
+          if (now >= existing.explodeAt) {
+            explodeBomb(io, bombs, gamePlayers, existing.id, GAME_ROOM);
+            player.detonator = false;
+            io.to(GAME_ROOM).emit("player:powerupConsume", {
+              id,
+              type: "detonator",
+            });
+          }
+
+          return;
+        }
+
+        // if no existing bomb, allow placing a new one below
+        const range = player.extraRange ? 3 : 1; // fallback
+        const bomb = createBomb(id, x, y, range, { id: bombId });
+        bomb.allowOwnerPass = true;
+        bomb.isDetonator = true;
+        bombs.set(bombId, bomb);
+     
+        io.to(GAME_ROOM).emit("player:placeBomb", {
+          id,
+          bombId,
+          x,
+          y,
+          detonator: true,
+          range,
+        });
+        return;
+      }
+
+      const now = Date.now();
+      const sinceLast = now - (lastBombTimes[id] ?? 0);
+
+      const active = countActiveBombsServer(id);
+      const maxBombs = player.extraBomb ? 2 : 1;
+
+  
+
+      const canPlace =
+        active < maxBombs &&
+        (sinceLast >= BOMB_COOLDOWN || (player.extraBomb && active === 1));
+
+      if (!canPlace) {
+     
+        return;
+      }
+      let range = 1;
+      if (player.extraRange) {
+        range = 3;
+        io.to(GAME_ROOM).emit("player:powerupConsume", {
+          id,
+          type: "extraRange",
+        });
+        player.extraRange = false;
+      }
+
+      const bomb = createBomb(id, x, y, range, { id: bombId });
+
+      const initialOverlapPlayers = new Set<string>(); // this is to track who starts inside the bomb, not just owner so u cant trap people inside bombs
+
+      gamePlayers.forEach((gamePlayer, playerId) => {
+        if (playerOverlapsBomb(gamePlayer.x, gamePlayer.y, x, y)) {
+          initialOverlapPlayers.add(playerId); // if player was in same tile as bomb when it was placed, allow them to pass through until they leave
+        }
+      });
+
+      bomb.allowedPassPlayers = initialOverlapPlayers;
+      bomb.allowOwnerPass = true;
       bombs.set(bombId, bomb);
 
-      // Tell all clients to render the new bomb
-      io.to(GAME_ROOM).emit("player:placeBomb", { id, bombId, x, y });
+    
 
-      // Schedule explosion
-      setTimeout(
-        () => explodeBomb(io, bombs, gamePlayers, bombId, GAME_ROOM),
-        3000
-      );
+      io.to(GAME_ROOM).emit("player:placeBomb", { id, bombId, x, y, range });
+
+      // update cooldown timestamp
+      lastBombTimes[id] = now;
+
+      // EXTRA BOMB HANDLING
+      if (player.extraBomb && active + 1 >= 2) {
+        player.extraBomb = false;
+        io.to(GAME_ROOM).emit("player:powerupConsume", {
+          id,
+          type: "extraBomb",
+        });
+      }
+
+      setTimeout(() => {
+        const b = bombs.get(bombId);
+        // only explode if still planted and not detonator
+        if (b && b.state === "planted" && !b.isDetonator) {
+          explodeBomb(io, bombs, gamePlayers, bombId, GAME_ROOM);
+        }
+      }, 3000);
     });
 
     // Lobby player movement

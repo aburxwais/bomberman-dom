@@ -1,3 +1,13 @@
-<svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
-  <polygon points="4,8 12,8 8,0" fill="#FFB300" stroke="#FF6F00" stroke-width="1"/>
-</svg>
+       <svg width="100" height="100" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="endUpGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+                                <stop offset="0%" stop-color="#ffff88"/>
+                                <stop offset="30%" stop-color="#ff6600"/>
+                                <stop offset="100%" stop-color="#cc3300"/>
+                            </linearGradient>
+                        </defs>
+                        <rect x="20" y="0" width="60" height="100" fill="url(#endUpGrad)" stroke="#330000" stroke-width="2"/>
+                        <polygon points="20,20 50,0 80,20 70,30 50,15 30,30" fill="#ffff88" opacity="0.9"/>
+                        <rect x="30" y="20" width="40" height="80" fill="#ffcc66" opacity="0.6"/>
+                        <rect x="40" y="20" width="20" height="80" fill="#ffff88" opacity="0.8"/>
+                    </svg>

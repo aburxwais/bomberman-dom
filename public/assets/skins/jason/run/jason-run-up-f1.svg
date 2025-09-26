@@ -1,0 +1,27 @@
+<svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+  <defs>
+    <path id="jason-run-up-1"
+      d="M16 12 Q16 8 24 8 Q32 8 32 12 V35 L32 39 H28 L26 35 L22 35 L20 41 H16 L16 35 Z"/>
+    <clipPath id="clip-jason-run-up-1"><use href="#jason-run-up-1"/></clipPath>
+  </defs>
+
+  <!-- Body -->
+  <use href="#jason-run-up-1" fill="#4E5D4E"/>
+  <rect x="16" y="26" width="16" height="15" fill="#3E4D3E" clip-path="url(#clip-jason-run-up-1)"/>
+
+  <!-- Backpack -->
+  <rect x="18" y="16" width="12" height="12.5" rx="3" fill="#6D4C41" stroke="#0E0E0E" stroke-width="2"/>
+
+  <!-- Mask straps (back view) -->
+  <rect x="18" y="12" width="12" height="9" rx="3" fill="#BDBDBD" stroke="#0E0E0E" stroke-width="2"/>
+  <line x1="18" y1="16" x2="30" y2="16" stroke="#0E0E0E" stroke-width="1.5"/>
+  <line x1="22" y1="12" x2="22" y2="21" stroke="#0E0E0E" stroke-width="1"/>
+  <line x1="26" y1="12" x2="26" y2="21" stroke="#0E0E0E" stroke-width="1"/>
+
+  <!-- Boots -->
+  <rect x="18.2" y="36" width="4.2" height="2" fill="#212121" clip-path="url(#clip-jason-run-up-1)"/>
+  <rect x="25.6" y="38" width="4.2" height="2" fill="#212121" clip-path="url(#clip-jason-run-up-1)"/>
+
+  <!-- Outline -->
+  <use href="#jason-run-up-1" fill="none" stroke="#0E0E0E" stroke-width="3"/>
+</svg>

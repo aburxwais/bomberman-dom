@@ -1,21 +1,20 @@
 // src/game/bomb.ts
 import { getTile, setTile } from "./map";
-import {
-  INVULNERABLE_TIME,
-  PLAYER_SIZE,
-  RESPAWN_TIME,
-  TILE_SIZE,
-} from "./constants";
+import { PLAYER_HITBOX_H, PLAYER_HITBOX_W, PLAYER_SIZE, TILE_SIZE, RESPAWN_TIME, INVULNERABLE_TIME } from "./constants";
+import { spawnPowerup } from "./powerups";
+
+export enum bombState {    
+  Planted = "planted",     // just planted, waiting to explode
+  Exploding = "exploding", // explosion active
+  Exploded = "exploded",   // finished, can be removed
+}
+
+
 import type { TypedSocketServer } from "../../server/sockets/types";
 import { Direction } from "./types";
 import { facingTowardCenter } from "./constants";
 import { chatService } from "../../server/services/chatService";
 
-export enum bombState {
-  Planted = "planted", // just planted, waiting to explode
-  Exploding = "exploding", // explosion active
-  Exploded = "exploded", // finished, can be removed
-}
 
 export interface Bomb {
   id: string;
@@ -26,7 +25,9 @@ export interface Bomb {
   explodeAt: number;
   range: number;
   state: bombState;
-  chainTriggered: boolean;
+  allowOwnerPass?: boolean; // can the owner walk through this bomb (for a short time after placing it)
+  allowedPassPlayers?: Set<string>; // which players can pass through this bomb (for a short time after placing it)
+  isDetonator?: boolean; // was this bomb placed by a player with the detonator powerup
 }
 
 export function createBomb(
@@ -46,7 +47,6 @@ export function createBomb(
     explodeAt: now + 3000, // default 3s fuse
     range,
     state: bombState.Planted,
-    chainTriggered: false,
     ...overrides,
   };
 }
@@ -145,7 +145,8 @@ export function explodeBomb(
           player.y = spawn.y;
           player.facing = facingTowardCenter(spawn.x, spawn.y);
 
-          player.invulnerableUntil = Date.now() + INVULNERABLE_TIME;
+          player.invulnerableUntil = Date.now() + 3000;
+
 
           io.to(GAME_ROOM).emit("player:respawn", {
             id: playerID,
@@ -164,7 +165,6 @@ export function explodeBomb(
     for (let step = 1; step <= bomb.range; step++) {
       const tx = bomb.x + dx * step;
       const ty = bomb.y + dy * step;
-
       const tile = getTile(tx, ty);
       if (tile === 2) {
         break;
@@ -172,6 +172,10 @@ export function explodeBomb(
       if (tile === 1) {
         setTile(tx, ty, 0);
         io.to(GAME_ROOM).emit("tile:destroy", { x: tx, y: ty });
+
+        spawnPowerup(io, tx, ty);
+        // if a soft tile is destroyed, there is a chance to spawn a powerup
+        
         break;
       }
 
@@ -240,7 +244,8 @@ export function explodeBomb(
               player.y = spawn.y;
               player.facing = facingTowardCenter(spawn.x, spawn.y);
 
-              player.invulnerableUntil = Date.now() + INVULNERABLE_TIME;
+              player.invulnerableUntil = Date.now() + 3000;
+
 
               io.to(GAME_ROOM).emit("player:respawn", {
                 id: playerID,
@@ -289,10 +294,17 @@ function overlapsTile(
   const tileTop = tileY * TILE_SIZE;
   const tileBottom = tileTop + TILE_SIZE;
 
-  const playerLeft = playerX;
-  const playerRight = playerX + PLAYER_SIZE;
-  const playerTop = playerY;
-  const playerBottom = playerY + PLAYER_SIZE;
+  // Center of the rendered sprite (which is 58x58)
+  const centerX = playerX + PLAYER_SIZE / 2;
+  const centerY = playerY + PLAYER_SIZE / 2;
+
+  // Build a smaller AABB (hitbox) centered on the sprite
+  const HALF_H = PLAYER_HITBOX_H / 2;
+  const HALF_W = PLAYER_HITBOX_W / 2;
+  const playerLeft   = centerX - HALF_W;
+  const playerRight  = centerX + HALF_W;
+  const playerTop    = centerY - HALF_H;
+  const playerBottom = centerY + HALF_H;
 
   return (
     playerRight > tileLeft &&

@@ -1,0 +1,28 @@
+<svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+  <defs>
+    <path id="crew-body-up" d="M16 12 Q16 8 24 8 Q32 8 32 12 V35 L32 41 H28 L26 35 L22 35 L20 39 H16 L16 35 Z"/>
+    <clipPath id="clip-crew-up"><use href="#crew-body-up"/></clipPath>
+  </defs>
+
+  <!-- Suit -->
+  <use href="#crew-body-up" fill="#FFD700"/>
+  <rect x="16" y="26" width="16" height="15" fill="#FFC107" clip-path="url(#clip-crew-up)"/>
+
+  <!-- Backpack -->
+  <rect x="18" y="16" width="12" height="12.5" rx="3" fill="#C0C0C0" stroke="#0E0E0E" stroke-width="2"/>
+  <rect x="20" y="18" width="8" height="1" fill="#808080"/>
+  <rect x="20" y="20" width="8" height="1" fill="#808080"/>
+  <rect x="20" y="22" width="8" height="1" fill="#808080"/>
+  <rect x="22" y="15" width="4" height="2" fill="#696969" stroke="#0E0E0E" stroke-width="1"/>
+
+  <!-- Suit back details -->
+  <rect x="20" y="28" width="8" height="1" fill="#E6B800" clip-path="url(#clip-crew-up)"/>
+  <rect x="20" y="32" width="8" height="1" fill="#E6B800" clip-path="url(#clip-crew-up)"/>
+
+  <!-- Boots -->
+  <rect x="18.2" y="38" width="4.2" height="2" fill="#E6B800" clip-path="url(#clip-crew-up)"/>
+  <rect x="25.6" y="36" width="4.2" height="2" fill="#E6B800" clip-path="url(#clip-crew-up)"/>
+
+  <!-- Outline -->
+  <use href="#crew-body-up" fill="none" stroke="#0E0E0E" stroke-width="3" stroke-linejoin="round"/>
+</svg>

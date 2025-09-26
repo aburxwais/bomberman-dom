@@ -4,6 +4,7 @@ import { getSocket } from "../lib/socket";
 import { Direction } from "./types";
 import { createSignal } from "mini";
 import { isActionPressed } from "./input";
+import { bombState } from "./bomb";
 
 export const fpsSignal = createSignal(0);
 
@@ -25,7 +26,7 @@ let netAccumulator = 0;
 const NET_SEND_HZ = 60;
 
 // NEW: run animation timing
-const RUN_FRAME_DURATION = 350; // ms per frame
+const RUN_FRAME_DURATION = 200; // ms per frame
 
 export function startLoop() {
   if (Game.get().isRunning) return;
@@ -74,8 +75,15 @@ function loop(nowMs: number) {
    Bomb placement cooldown to prevent spamming
    (especially with powerups that reduce fuse time)
 */
-let lastBombTime = 0;
 const BOMB_COOLDOWN = 3000; // 3 seconds
+let lastBombTime = 0; // timestamp of last bomb placement
+
+function countActiveBombs(playerId: string): number { // how many bombs a player has actively on the map
+  const game = Game.get();
+  return Object.values(game.bombs).filter(
+    b => b.ownerId === playerId && b.state !== bombState.Exploded
+  ).length;
+}
 
 function step(dt: number) {
   const g = Game.get();
@@ -93,8 +101,37 @@ function step(dt: number) {
   // when u press the bomb key, it checks if enough time has passed since the last bomb placement
   // if yes, it places a bomb and updates the lastBombTime to current time
   // if no, it ignores the bomb placement request
-  const now = performance.now()
-  if (isActionPressed("placeBomb") && now - lastBombTime >= BOMB_COOLDOWN) {
+
+
+  if (isActionPressed("placeBomb")) {
+
+    const now = performance.now();
+
+    if (me.detonator) {
+      placeBomb(me.id);
+      return; // detonator ignores cooldown and active bomb limits 
+      
+
+    }
+
+    const hasExtraBomb = me.extraBomb || false;
+  
+    // time since last bomb
+    const sinceLast = now - lastBombTime;
+  
+    // how many active bombs this player has
+    const active = countActiveBombs(me.id);
+  
+    // max active bombs allowed
+    const maxBombs = hasExtraBomb ? 2 : 1;
+  
+    // condition: cooldown must have passed AND we are under the active bomb limit
+    if (active >= maxBombs) {
+      return; // cant exceed max bombs
+    }
+    if (active === 0 && sinceLast < BOMB_COOLDOWN) { // if no active bombs, enfore normal cooldown
+      return; 
+    }
     placeBomb(me.id);
     lastBombTime = now;
   }
@@ -161,3 +198,4 @@ function updateAnimations(dt: number) {
     }
   });
 }
+

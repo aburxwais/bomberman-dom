@@ -1,0 +1,41 @@
+<svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+  <defs>
+    <path id="solaire-body-left"
+      d="M16 12 Q16 8 20 8 H28 Q32 8 32 12 V35 L32 41 H26 L24 35 L22 39 H16 L16 35 Z"/>
+    <clipPath id="clip-solaire-left"><use href="#solaire-body-left"/></clipPath>
+  </defs>
+
+  <!-- Armor -->
+  <use href="#solaire-body-left" fill="#E0E0E0"/>
+  <rect x="16" y="26" width="16" height="15" fill="#B0B0B0" clip-path="url(#clip-solaire-left)"/>
+
+  <!-- Green cloth -->
+  <rect x="16" y="14" width="16" height="4" fill="#2E7D32" clip-path="url(#clip-solaire-left)"/>
+
+  <!-- Partial sun emblem -->
+  <circle cx="22" cy="24" r="3.5" fill="#FFEB3B" stroke="#F57F17" stroke-width="2"/>
+  <line x1="22" y1="20" x2="22" y2="28" stroke="#F57F17" stroke-width="2"/>
+  <line x1="18" y1="24" x2="26" y2="24" stroke="#F57F17" stroke-width="2"/>
+
+  <!-- Helmet -->
+  <rect x="14" y="15" width="12" height="10" rx="2" fill="#BDBDBD" stroke="#0E0E0E" stroke-width="2"/>
+  <rect x="15" y="19" width="10" height="2" fill="#0E0E0E"/>
+  <rect x="15" y="18" width="10" height="1" fill="#D9D9D9" opacity="0.7"/>
+  <rect x="15" y="21" width="10" height="1" fill="#6E6E6E" opacity="0.7"/>
+  <rect x="17" y="17" width="1" height="6" fill="#BDBDBD"/>
+  <rect x="20" y="17" width="1" height="6" fill="#BDBDBD"/>
+  <rect x="23" y="17" width="1" height="6" fill="#BDBDBD"/>
+
+  <!-- Red plume -->
+  <rect x="20" y="6" width="2" height="4" fill="#C62828"/>
+
+  <!-- Backpack -->
+  <rect x="31" y="16.5" width="6" height="12" rx="2" fill="#9E9E9E" stroke="#0E0E0E" stroke-width="2"/>
+
+  <!-- Boots -->
+  <rect x="25.6" y="38" width="4.2" height="2" fill="#757575" clip-path="url(#clip-solaire-left)"/>
+  <rect x="18.2" y="36" width="4.2" height="2" fill="#757575" clip-path="url(#clip-solaire-left)"/>
+
+  <!-- Outline -->
+  <use href="#solaire-body-left" fill="none" stroke="#0E0E0E" stroke-width="3"/>
+</svg>

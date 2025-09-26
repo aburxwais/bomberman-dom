@@ -5,7 +5,7 @@ import { Direction } from "./types";
 export const TILE_SIZE = 48; 
 
 export const COLS = 17; 
-export const ROWS = 12; 
+export const ROWS = 13; 
 
 export const MAP_WIDTH = COLS * TILE_SIZE; 
 export const MAP_HEIGHT = ROWS * TILE_SIZE;
@@ -16,6 +16,8 @@ export const INVULNERABLE_TIME = 5000; // milliseconds of invulnerability after 
 
 // player constants
 export const PLAYER_SIZE = 58; 
+export const PLAYER_HITBOX_H = 44// slightly smaller than tile, actual size is 58 but thats a visual size
+export const PLAYER_HITBOX_W = 34; // slightly smaller than tile, actual size is 58 but thats a visual size
 export const PLAYER_SPEED = 120; // pixels per second
 export const PLAYER_SIZE_OFFSET = (TILE_SIZE - PLAYER_SIZE) / 2; // to center player in tile
 

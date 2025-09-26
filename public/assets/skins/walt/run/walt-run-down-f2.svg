@@ -1,0 +1,35 @@
+<svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+  <defs>
+    <path id="crew-body-down" d="M16 12 Q16 8 24 8 Q32 8 32 12 V35 L32 40 H28 L26 35 L22 35 L20 40 H16 L16 35 Z"/>
+    <clipPath id="clip-crew-down"><use href="#crew-body-down"/></clipPath>
+  </defs>
+
+  <!-- Bald head -->
+  <ellipse cx="24" cy="10" rx="4" ry="3" fill="#F7D7C4" stroke="#0E0E0E" stroke-width="2"/>
+
+  <!-- Yellow hazmat suit -->
+  <use href="#crew-body-down" fill="#FFD700"/>
+  <rect x="16" y="26" width="16" height="14" fill="#FFC107" clip-path="url(#clip-crew-down)"/>
+
+  <!-- Backpack -->
+  <rect x="12" y="17" width="3.5" height="10.5" rx="1.8" fill="#C0C0C0" stroke="#0E0E0E" stroke-width="2"/>
+  <rect x="12.5" y="18.5" width="2.5" height="0.8" fill="#808080"/>
+  <rect x="12.5" y="20" width="2.5" height="0.8" fill="#808080"/>
+
+  <!-- Gas mask -->
+  <rect x="18" y="15.5" width="12" height="8" rx="3" fill="#2F2F2F" stroke="#0E0E0E" stroke-width="2"/>
+  <ellipse cx="21.5" cy="18" rx="1.8" ry="1.8" fill="#FFD700" stroke="#0E0E0E" stroke-width="1"/>
+  <ellipse cx="26.5" cy="18" rx="1.8" ry="1.8" fill="#FFD700" stroke="#0E0E0E" stroke-width="1"/>
+  <rect x="22.5" y="21" width="3" height="1.5" fill="#696969" stroke="#0E0E0E" stroke-width="1"/>
+
+  <!-- Suit details -->
+  <rect x="20" y="22" width="8" height="1" fill="#E6B800" clip-path="url(#clip-crew-down)"/>
+  <rect x="20" y="28" width="8" height="1" fill="#E6B800" clip-path="url(#clip-crew-down)"/>
+
+  <!-- Yellow boots -->
+  <rect x="18.2" y="37" width="4.2" height="2" fill="#E6B800" clip-path="url(#clip-crew-down)"/>
+  <rect x="25.6" y="37" width="4.2" height="2" fill="#E6B800" clip-path="url(#clip-crew-down)"/>
+
+  <!-- Outline -->
+  <use href="#crew-body-down" fill="none" stroke="#0E0E0E" stroke-width="3" stroke-linejoin="round"/>
+</svg>

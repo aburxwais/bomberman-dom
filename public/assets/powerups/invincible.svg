@@ -1,0 +1,31 @@
+<svg width="32" height="32" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+  <!-- Box base -->
+  <rect width="32" height="32" fill="#8B4513" stroke="#654321" stroke-width="2"/>
+  <rect x="2" y="2" width="28" height="28" fill="#A0522D"/>
+  
+  <!-- Box highlights/shadows -->
+  <rect x="2" y="2" width="28" height="2" fill="#D2B48C"/>
+  <rect x="2" y="2" width="2" height="28" fill="#D2B48C"/>
+  <rect x="2" y="28" width="28" height="2" fill="#654321"/>
+  <rect x="28" y="2" width="2" height="28" fill="#654321"/>
+  
+  <!-- Inner border -->
+  <rect x="4" y="4" width="24" height="24" fill="none" stroke="#8B4513" stroke-width="1"/>
+  
+  <!-- Shield icon -->
+  <g transform="translate(16, 16)">
+    <!-- Shield shape -->
+    <path d="M-6 -6 L6 -6 L6 2 L0 8 L-6 2 Z" fill="#FFD700" stroke="#B8860B" stroke-width="1"/>
+    <!-- Shield cross/emblem -->
+    <rect x="-1" y="-4" width="2" height="8" fill="#B8860B"/>
+    <rect x="-4" y="-1" width="8" height="2" fill="#B8860B"/>
+    <!-- Shield highlights -->
+    <rect x="-5" y="-5" width="10" height="1" fill="#FFFF99"/>
+    <rect x="-5" y="-5" width="1" height="6" fill="#FFFF99"/>
+    <!-- Sparkle effects around shield -->
+    <rect x="-8" y="-8" width="1" height="1" fill="#FFFFFF"/>
+    <rect x="7" y="-7" width="1" height="1" fill="#FFFFFF"/>
+    <rect x="-7" y="4" width="1" height="1" fill="#FFFFFF"/>
+    <rect x="6" y="5" width="1" height="1" fill="#FFFFFF"/>
+  </g>
+</svg>

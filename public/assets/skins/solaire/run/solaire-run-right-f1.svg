@@ -1,0 +1,47 @@
+<svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+  <defs>
+    <path id="solaire-body-r1"
+      d="M32 12 Q32 8 28 8 H20 Q16 8 16 12 V35 L16 39 H22 L24 35 L26 41 H32 L32 35 Z"/>
+    <clipPath id="clip-solaire-r1"><use href="#solaire-body-r1"/></clipPath>
+  </defs>
+
+  <!-- Armor -->
+  <use href="#solaire-body-r1" fill="#E0E0E0"/>
+  <rect x="16" y="26" width="16" height="15" fill="#B0B0B0" clip-path="url(#clip-solaire-r1)"/>
+
+  <!-- Green shoulder cloth -->
+  <rect x="16" y="14" width="16" height="4" fill="#2E7D32" clip-path="url(#clip-solaire-r1)"/>
+
+  <!-- Sun emblem -->
+  <circle cx="24" cy="24" r="4" fill="#FFEB3B" stroke="#F57F17" stroke-width="2"/>
+  <line x1="24" y1="18" x2="24" y2="30" stroke="#F57F17" stroke-width="2"/>
+  <line x1="18" y1="24" x2="30" y2="24" stroke="#F57F17" stroke-width="2"/>
+  <line x1="20" y1="20" x2="28" y2="28" stroke="#F57F17" stroke-width="2"/>
+  <line x1="28" y1="20" x2="20" y2="28" stroke="#F57F17" stroke-width="2"/>
+  <circle cx="24" cy="24" r="1.5" fill="#FFEB3B" stroke="#0E0E0E" stroke-width="0.5"/>
+  <rect x="23.2" y="23.8" width="0.4" height="0.4" fill="#0E0E0E"/>
+  <rect x="24.4" y="23.8" width="0.4" height="0.4" fill="#0E0E0E"/>
+  <rect x="23.5" y="24.5" width="1" height="0.4" fill="#0E0E0E"/>
+
+  <!-- Helmet -->
+  <rect x="22" y="14" width="12" height="10" rx="2" fill="#BDBDBD" stroke="#0E0E0E" stroke-width="2"/>
+  <rect x="23" y="18" width="10" height="2" fill="#0E0E0E"/>
+  <rect x="23" y="17" width="10" height="1" fill="#D9D9D9" opacity="0.7"/>
+  <rect x="23" y="20" width="10" height="1" fill="#6E6E6E" opacity="0.7"/>
+  <rect x="25" y="16" width="1" height="6" fill="#BDBDBD"/>
+  <rect x="28" y="16" width="1" height="6" fill="#BDBDBD"/>
+  <rect x="31" y="16" width="1" height="6" fill="#BDBDBD"/>
+
+  <!-- Red plume -->
+  <rect x="26" y="6" width="2" height="4" fill="#C62828"/>
+
+  <!-- Backpack -->
+  <rect x="11" y="16.5" width="6" height="12" rx="2" fill="#9E9E9E" stroke="#0E0E0E" stroke-width="2"/>
+
+  <!-- Boots (run frame 1) -->
+  <rect x="18.2" y="36" width="4.2" height="2" fill="#757575" clip-path="url(#clip-solaire-r1)"/>
+  <rect x="25.6" y="38" width="4.2" height="2" fill="#757575" clip-path="url(#clip-solaire-r1)"/>
+
+  <!-- Outline -->
+  <use href="#solaire-body-r1" fill="none" stroke="#0E0E0E" stroke-width="3"/>
+</svg>

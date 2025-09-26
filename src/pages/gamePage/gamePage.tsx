@@ -5,11 +5,16 @@ import {
   ROWS,
   TILE_SIZE,
 } from "../../game/constants";
-import { destroyTile, getTile } from "../../game/map";
-import { bombTextures, explosionTextures } from "../../game/textures";
+import { cells, destroyTile, getTile, Tile } from "../../game/map";
+import {
+  bombTextures,
+  explosionTextures,
+  powerupTextures,
+  getPowerupTexture,
+} from "../../game/textures";
 import { createSignal, effect, on, onWindow } from "mini";
 import { createPlayer } from "../../game/player";
-import { Game, insertPlayer, patchPlayer } from "../../game/state";
+import { Game, patchPlayer } from "../../game/state";
 import { startLoop, fpsSignal } from "../../game/loop";
 import type { Player } from "../../game/player";
 import { getSprite, type Skin, preloadSprites } from "../../game/sprites";
@@ -25,6 +30,7 @@ import {
   createBombLayer,
   createExplosionLayer,
   createKillFeedLayer,
+  createPowerupLayer,
   createRespawnOverlay,
   createWinnerOverlay,
   createGameStartOverlay,
@@ -32,6 +38,14 @@ import {
 import { focusGame } from "./focus";
 import { Bomb } from "../../game/bomb";
 import { bombState } from "../../game/bomb";
+
+type PowerupState = {
+  id: string;
+  type: string;
+  x: number;
+  y: number;
+};
+const powerups: Record<string, PowerupState> = {};
 
 const NUM_TO_DIR = ["up", "right", "down", "left"] as const;
 function toDir(val: number | Direction): Direction {
@@ -101,15 +115,22 @@ const GamePage = () => {
     />
   ) as HTMLElement;
 
-  const floorLayer = createFloorLayer();
-  const solidLayer = createSolidLayer();
+  let floorLayer: HTMLElement | undefined;
+  let solidLayer: HTMLElement | undefined;
   const playerLayer = createPlayerLayer();
   const bombLayer = createBombLayer();
   const explosionLayer = createExplosionLayer();
   const killFeedLayer = createKillFeedLayer();
   const fpsEl = createFpsElement();
+  const powerupLayer = createPowerupLayer();
 
-  root.append(floorLayer, solidLayer, playerLayer, bombLayer, explosionLayer);
+  root.append(
+    playerLayer,
+    bombLayer,
+    explosionLayer,
+    killFeedLayer,
+    powerupLayer
+  );
   gameShell.appendChild(root);
   container.append(killFeedLayer, fpsEl);
 
@@ -195,7 +216,10 @@ const GamePage = () => {
           {!p.spectator && !isEliminated && (
             <div className="flex justify-end items-center gap-[2px]">
               {[0, 1, 2].map((i) => (
-                <img src={`/assets/${p.lives > i ? "redHeart" : "grayHeart"}.svg`} width={10} />
+                <img
+                  src={`/assets/${p.lives > i ? "redHeart" : "grayHeart"}.svg`}
+                  width={10}
+                />
               ))}
             </div>
           )}
@@ -215,8 +239,24 @@ const GamePage = () => {
 
   container.appendChild(contentRow);
 
+  /*
+  RENDER START
+*/
+
   const playerElements = new Map<string, HTMLElement>();
   function createPlayerElement(p: Player): HTMLElement {
+    const url = getSprite(p.skin as Skin, p.facing);
+    const sprite = (
+      <div
+        className="w-full h-full"
+        style={{
+          backgroundImage: url ? `url("${url}")` : "",
+          backgroundSize: "contain",
+          backgroundRepeat: "no-repeat",
+        }}
+      />
+    ) as HTMLElement;
+
     const holder = (
       <div
         className="absolute will-change-transform"
@@ -225,23 +265,22 @@ const GamePage = () => {
           height: `${PLAYER_SIZE}px`,
           imageRendering: "pixelated",
         }}
-      />
+      >
+        {sprite}
+      </div>
     ) as HTMLElement;
 
-    const sprite = (<div className="w-full h-full" />) as HTMLElement;
-
-    const url = getSprite(p.skin as Skin, p.facing);
-    sprite.style.backgroundImage = url ? `url("${url}")` : "";
-    sprite.style.backgroundSize = "contain";
-    sprite.style.backgroundRepeat = "no-repeat";
-
     const nameTag = (
-      <div className={`absolute -top-5 left-1/2 transform -translate-x-1/2 text-[0.6em] font-light ${p.id !== Game.get().meId ? "text-white" : "text-green-400"} bg-black/60 px-1 rounded whitespace-nowrap`}>
+      <div
+        className={`absolute -top-5 left-1/2 transform -translate-x-1/2 text-[0.6em] font-light ${
+          p.id !== Game.get().meId ? "text-white" : "text-green-400"
+        } bg-black/60 px-1 rounded whitespace-nowrap`}
+      >
         {p.id === Game.get().meId ? "You" : p.username}
       </div>
     ) as HTMLElement;
 
-    holder.append(sprite, nameTag);
+    holder.append(nameTag);
     playerLayer.appendChild(holder);
     playerElements.set(p.id, holder);
 
@@ -292,23 +331,15 @@ const GamePage = () => {
 
   function renderBombs(bombs: Record<string, Bomb>) {
     if (!bombLayer) return;
-    bombLayer.innerHTML = "";
 
     const bombSize = 48;
     const offset = (TILE_SIZE - bombSize) / 2;
-    for (const b of Object.values(bombs)) {
-      const el = (
-        <div
-          className="absolute"
-          style={{
-            left: `${b.x * TILE_SIZE + offset}px`,
-            top: `${b.y * TILE_SIZE + offset}px`,
-            width: `${bombSize}px`,
-            height: `${bombSize}px`,
-            imageRendering: "pixelated",
-          }}
-        />
-      ) as HTMLElement;
+
+    const bombEls = Object.values(bombs).map((b) => {
+      let backgroundImage = "";
+      let backgroundSize = "";
+      let backgroundPosition = "";
+      let backgroundRepeat = "";
 
       if (b.state === bombState.Planted) {
         const progress = (Date.now() - b.placedAt) / (b.explodeAt - b.placedAt);
@@ -318,13 +349,33 @@ const GamePage = () => {
         else if (progress > 0.33) frame = 2;
 
         const frameKey = `frame${frame}` as keyof typeof bombTextures;
-        el.style.backgroundImage = `url(${bombTextures[frameKey]})`;
-        el.style.backgroundSize = "cover";
-        el.style.backgroundPosition = "center";
-        el.style.backgroundRepeat = "no-repeat";
+        backgroundImage = `url(${bombTextures[frameKey]})`;
+        backgroundSize = "cover";
+        backgroundPosition = "center";
+        backgroundRepeat = "no-repeat";
       }
-      bombLayer.appendChild(el);
-    }
+
+      return (
+        <div
+          className="absolute"
+          style={{
+            left: `${b.x * TILE_SIZE + offset}px`,
+            top: `${b.y * TILE_SIZE + offset}px`,
+            width: `${bombSize}px`,
+            height: `${bombSize}px`,
+            imageRendering: "pixelated",
+            backgroundImage,
+            backgroundSize,
+            backgroundPosition,
+            backgroundRepeat,
+          }}
+        />
+      ) as HTMLElement;
+    });
+
+    // Reset and append bombs
+    bombLayer.innerHTML = "";
+    bombEls.forEach((el) => bombLayer.appendChild(el));
   }
 
   function renderExplosionTile(
@@ -333,7 +384,6 @@ const GamePage = () => {
     y: number,
     texture: string
   ) {
-    // because we have different textures for different parts of the explosion
     const el = (
       <div
         className="absolute"
@@ -349,6 +399,7 @@ const GamePage = () => {
         }}
       />
     ) as HTMLElement;
+
     layer.appendChild(el);
   }
 
@@ -415,21 +466,54 @@ const GamePage = () => {
     }
   }
 
+  function renderPowerups() {
+    powerupLayer.innerHTML = "";
+    const size = 32;
+    const offset = (TILE_SIZE - size) / 2;
+
+    for (const p of Object.values(powerups)) {
+      const el = (
+        <div
+          className="absolute"
+          style={{
+            left: `${p.x * TILE_SIZE + offset}px`,
+            top: `${p.y * TILE_SIZE + offset}px`,
+            width: `${size}px`,
+            height: `${size}px`,
+            backgroundImage: `url(${getPowerupTexture(
+              p.type as keyof typeof powerupTextures
+            )})`,
+            backgroundSize: "contain",
+            backgroundRepeat: "no-repeat",
+            imageRendering: "pixelated",
+          }}
+        />
+      ) as HTMLElement;
+
+      powerupLayer.appendChild(el);
+    }
+  }
+
+  /*
+RENDER END
+*/
+
   effect(() => {
     renderPlayers(Game.get().players);
     renderBombs(Game.get().bombs);
     renderExplosions(Game.get().bombs);
+    renderPowerups();
     fpsEl.textContent = `FPS: ${fpsSignal.get()}`;
   });
 
   // temp spawn (you can remove when server handles init fully)
-  {
-    const tx = 1,
-      ty = 1;
-    const startPos = { x: tx * TILE_SIZE, y: ty * TILE_SIZE };
-    insertPlayer(createPlayer("p1", "Playerplayerpla", "bat", startPos));
-    Game.set({ ...Game.get(), meId: "p1" });
-  }
+  // {
+  //   const tx = 1,
+  //     ty = 1;
+  //   const startPos = { x: tx * TILE_SIZE, y: ty * TILE_SIZE };
+  // insertPlayer(createPlayer("p1", "walt", startPos));
+  //   Game.set({ ...Game.get(), meId: "p1" });
+  // }
 
   if (socket.connected) {
     Game.set({ ...Game.get(), meId: socket.id });
@@ -449,6 +533,18 @@ const GamePage = () => {
     Game.set({ ...Game.get(), players: next });
   });
 
+  socket.on("game:map", ({ cells: newCells }) => {
+    // Update local map state
+    for (let i = 0; i < cells.length; i++) cells[i] = newCells[i] as Tile;
+
+    console.log("[client] received game:map", { cells });
+
+    solidLayer = createSolidLayer();
+    floorLayer = createFloorLayer();
+
+    root.prepend(floorLayer, solidLayer);
+  });
+
   socket.on("player:move", (data) => {
     const { id, x, y, vx, vy, facing, skin } = data;
     if (id === Game.get().meId) return;
@@ -460,7 +556,7 @@ const GamePage = () => {
     });
   });
 
-  socket.on("player:placeBomb", ({ id, bombId, x, y }) => {
+  socket.on("player:placeBomb", ({ id, bombId, x, y, range }) => {
     const g = Game.get();
 
     if (id === g.meId) return; // this is our own bomb already placed locally so dont add again
@@ -473,9 +569,9 @@ const GamePage = () => {
       y,
       placedAt: Date.now(),
       explodeAt: Date.now() + 3000,
-      range: 1,
+      range: range ?? 1,
       state: bombState.Planted,
-      chainTriggered: false,
+      allowedPassPlayers: new Set<string>(), // only owner can pass through their own bombs for a short time
     };
 
     Game.set({ ...g, bombs: { ...g.bombs, [bombId]: bomb } });
@@ -508,7 +604,7 @@ const GamePage = () => {
   socket.on("tile:destroy", ({ x, y }) => {
     destroyTile(x, y);
 
-    const el = solidLayer.querySelector(`[data-tile="${x},${y}"]`); // this is the tile that should be removed, when creating the layer we added a tag to each tile for this reason
+    const el = solidLayer?.querySelector(`[data-tile="${x},${y}"]`); // this is the tile that should be removed, when creating the layer we added a tag to each tile for this reason
     if (el) el.remove();
   });
 
@@ -611,10 +707,95 @@ const GamePage = () => {
         if (timerEl) timerEl.textContent = `${timeLeft}s`;
         if (timeLeft <= 0) {
           clearInterval(interval);
-          window.location.reload(); // Reload page to reset everything
+          location.reload(); // Reload page to reset everything
         }
       }, 1000);
     }, 500);
+  });
+
+  socket.on("bomb:update", ({ bombId, allowedPassPlayers }) => {
+    const g = Game.get();
+    const bomb = g.bombs[bombId];
+    if (!bomb) return;
+
+    const updated = {
+      ...bomb,
+      allowedPassPlayers: new Set<string>(allowedPassPlayers),
+    };
+    Game.set({
+      ...g,
+      bombs: { ...g.bombs, [bombId]: updated },
+    });
+  });
+
+  socket.on("powerup:spawn", (p) => {
+    powerups[p.id] = p;
+    renderPowerups();
+  });
+
+  socket.on("powerup:despawn", ({ id }) => {
+    delete powerups[id];
+    renderPowerups();
+  });
+
+  socket.on("player:powerup", ({ id, type }) => {
+    const player = Game.get().players[id];
+    if (!player) {
+      return;
+    }
+
+    const now = Date.now();
+    switch (type) {
+      case "speed":
+        patchPlayer(id, { speedUntil: now + 5000 });
+        break;
+      case "extraLife":
+        patchPlayer(id, { lives: player.lives + 1 });
+        break;
+      case "extraBomb":
+        patchPlayer(id, { extraBomb: true });
+        break;
+      case "extraRange":
+        patchPlayer(id, { extraRange: true });
+        break;
+      case "detonator":
+        patchPlayer(id, { detonator: true });
+        break;
+      case "passBomb":
+        patchPlayer(id, { passBomb: true });
+        break;
+    }
+  });
+
+  socket.on("player:powerupConsume", ({ id, type, activeUntil }) => {
+    // Client sync with server state
+    const player = Game.get().players[id];
+    if (!player) return;
+
+    switch (type) {
+      case "extraBomb":
+        patchPlayer(id, { extraBomb: false });
+        break;
+      case "speed":
+        // for temporary buff expiry
+        if (!activeUntil || Date.now() >= activeUntil) {
+          patchPlayer(id, { speedUntil: 0 });
+        }
+        break;
+      case "extraLife":
+        // nothing to do here, its not a boolean or anything like that
+        break;
+      case "extraRange":
+        patchPlayer(id, { extraRange: false });
+        break;
+      case "detonator":
+        patchPlayer(id, { detonator: false });
+        break;
+
+      case "passBomb":
+        patchPlayer(id, { passBomb: false });
+        break;
+    }
   });
 
   onWindow("beforeunload", () => {

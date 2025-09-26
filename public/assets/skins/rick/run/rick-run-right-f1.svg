@@ -6,10 +6,10 @@
          H20
          Q16 8 16 12
          V35
-         L16 40
+         L16 39
          H22
          L24 35
-         L26 40
+         L26 41
          H32
          L32 35
          Z"/>
@@ -18,30 +18,35 @@
     </clipPath>
   </defs>
 
-  <!-- RICK HAIR -->
-  <path d="M18 9 L20 4 L22 9 L24 4 L26 9 L28 5 L30 9"
-        fill="#B3E5FC" stroke="#0E0E0E" stroke-width="2" />
+  <!-- RICK HAIR (icy blue spikes) -->
+  <path d="M18 9 L20 4 L22 9 L24 4 L26 9 L28 5 L30 9" fill="#B3E5FC" stroke="#0E0E0E" stroke-width="2" />
 
-  <!-- LAB COAT -->
+  <!-- LAB COAT BODY (white) -->
   <use href="#crew-body" fill="#F5F5F5"/>
-  <rect x="16" y="26" width="16" height="14" fill="#E0E0E0" clip-path="url(#clip-crew)"/>
+  <!-- Coat shading band -->
+  <rect x="16" y="26" width="16" height="15" fill="#E0E0E0" clip-path="url(#clip-crew)"/>
 
-  <!-- BACKPACK -->
-  <rect x="11" y="16.5" width="6" height="12" rx="2"
-        fill="#CFD8DC" stroke="#0E0E0E" stroke-width="2"/>
+  <!-- BACKPACK (neutral gray, like coat back fold) -->
+  <rect x="11" y="16.5" width="6" height="12" rx="2" fill="#CFD8DC" stroke="#0E0E0E" stroke-width="2"/>
 
-  <!-- FACE -->
-  <rect x="22" y="15.5" width="12" height="8" rx="3"
-        fill="#F7D7C4" stroke="#0E0E0E" stroke-width="2"/>
+  <!-- "VISOR" AS FACE PANEL -->
+  <rect x="22" y="15.5" width="12" height="8" rx="3" fill="#F7D7C4" stroke="#0E0E0E" stroke-width="2"/>
+  <!-- Unibrow -->
   <rect x="23.5" y="16.5" width="8" height="1.4" fill="#2E2E2E"/>
+  <!-- Eye -->
   <rect x="27.8" y="19.2" width="1.6" height="1.6" fill="#0E0E0E"/>
+  <!-- Mouth -->
   <rect x="26.8" y="21" width="3.2" height="1.2" fill="#3A3A3A"/>
+  <!-- Drool -->
   <rect x="30.2" y="21" width="1.2" height="3.0" fill="#8BC34A"/>
 
-  <!-- FEET (neutral) -->
-  <rect x="18.2" y="37" width="4.2" height="2" fill="#9E9E9E" clip-path="url(#clip-crew)"/>
-  <rect x="25.6" y="37" width="4.2" height="2" fill="#9E9E9E" clip-path="url(#clip-crew)"/>
+  <!-- FOOT SHADING (keep subtle) -->
+  <rect x="18.2" y="36" width="4.2" height="2" fill="#9E9E9E" clip-path="url(#clip-crew)"/>
+  <rect x="25.6" y="38" width="4.2" height="2" fill="#9E9E9E" clip-path="url(#clip-crew)"/>
 
-  <!-- OUTLINE -->
+  <!-- OUTLINE (unchanged) -->
   <use href="#crew-body" fill="none" stroke="#0E0E0E" stroke-width="3" stroke-linejoin="round"/>
+
+  <!-- (optional) tiny coat fold shadow where backpack meets body -->
+  <rect x="17" y="18" width="2" height="10" fill="#BDBDBD" clip-path="url(#clip-crew)"/>
 </svg>

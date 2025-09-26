@@ -1,10 +1,11 @@
 // src/game/collision.ts
-import { COLS, ROWS, TILE_SIZE } from "./constants";
+import { PLAYER_HITBOX_W, PLAYER_HITBOX_H, COLS, ROWS, TILE_SIZE } from "./constants";
 import { isSolid } from "./map";
 import type { Vec2 } from "./types";
+import { Game } from "./state";
 
-export const HITBOX = Math.floor(TILE_SIZE * 0.7);
-const HALF = HITBOX / 2;
+const HALF_W = PLAYER_HITBOX_W / 2;
+const HALF_H = PLAYER_HITBOX_H / 2;
 
 function clamp(val: number, lo: number, hi: number) {
   return Math.max(lo, Math.min(hi, val));
@@ -12,165 +13,223 @@ function clamp(val: number, lo: number, hi: number) {
 
 // Cache these calculations
 const pxToTile = (px: number) => Math.floor(px / TILE_SIZE);
-const tileLeft  = (tx: number) => tx * TILE_SIZE;
+const tileLeft = (tx: number) => tx * TILE_SIZE;
 const tileRight = (tx: number) => (tx + 1) * TILE_SIZE;
-const tileTop   = (ty: number) => ty * TILE_SIZE;
-const tileBot   = (ty: number) => (ty + 1) * TILE_SIZE;
+const tileTop = (ty: number) => ty * TILE_SIZE;
+const tileBot = (ty: number) => (ty + 1) * TILE_SIZE;
 
 // World bounds (calculated once)
-const MIN_CX = HALF;
-const MAX_CX = COLS * TILE_SIZE - HALF;
-const MIN_CY = HALF;
-const MAX_CY = ROWS * TILE_SIZE - HALF;
+const MIN_CX = HALF_W;
+const MAX_CX = COLS * TILE_SIZE - HALF_W;
+const MIN_CY = HALF_H;
+const MAX_CY = ROWS * TILE_SIZE - HALF_H;
 
 // Reuse objects to avoid garbage collection
 const tempResult = { x: 0, y: 0 };
 
-export function resolveGridCollisions(posTL: Vec2, vx: number, vy: number, dt: number): Vec2 {
-  // Early return if no movement
+
+
+export function resolveGridCollisions(
+  posTL: Vec2,
+  vx: number,
+  vy: number,
+  dt: number,
+  playerId: string
+): Vec2 {
   if (vx === 0 && vy === 0) {
     tempResult.x = posTL.x;
     tempResult.y = posTL.y;
     return tempResult;
   }
 
-  // Convert to center space
   let cx = posTL.x + TILE_SIZE / 2;
   let cy = posTL.y + TILE_SIZE / 2;
 
-  // Intended movement
   const dx = vx * dt;
   const dy = vy * dt;
 
-  // Store original for comparison
-  const originalCx = cx;
-  const originalCy = cy;
-
-  // ---- X axis collision
+  // --- X axis
   if (dx !== 0) {
     const nx = cx + dx;
-
-    // Pre-calculate vertical span
-    const top = cy - HALF;
-    const bot = cy + HALF;
+    const top = cy - HALF_H;
+    const bot = cy + HALF_H;
     const minTy = pxToTile(top);
-    const maxTy = pxToTile(Math.max(top, bot - 1)); // Use -1 instead of -0.001
+    const maxTy = pxToTile(bot - 1);
 
     if (dx > 0) {
-      // moving right
-      const right = nx + HALF;
+      // right
+      const right = nx + HALF_W;
       const tx = pxToTile(right);
-      
-      // Early bounds check
       if (tx >= COLS) {
         cx = MAX_CX;
       } else {
-        // Check collision
-        let hasCollision = false;
+        let blocked = false;
         for (let ty = minTy; ty <= maxTy && ty < ROWS; ty++) {
-          if (ty >= 0 && isSolid(tx, ty)) {
-            hasCollision = true;
+          if (ty >= 0 && isBlocked(tx, ty, playerId)) {
+            blocked = true;
             break;
           }
         }
-        
-        if (hasCollision) {
-          cx = tileLeft(tx) - HALF - 1; // Use -1 instead of -0.001
-        } else {
-          cx = clamp(nx, MIN_CX, MAX_CX);
-        }
+        cx = blocked ? tileLeft(tx) - HALF_W - 1 : clamp(nx, MIN_CX, MAX_CX);
       }
     } else {
-      // moving left
-      const left = nx - HALF;
+      // left
+      const left = nx - HALF_W;
       const tx = pxToTile(left);
-      
-      // Early bounds check
       if (tx < 0) {
         cx = MIN_CX;
       } else {
-        // Check collision
-        let hasCollision = false;
+        let blocked = false;
         for (let ty = minTy; ty <= maxTy && ty < ROWS; ty++) {
-          if (ty >= 0 && isSolid(tx, ty)) {
-            hasCollision = true;
+          if (ty >= 0 && isBlocked(tx, ty, playerId)) {
+            blocked = true;
             break;
           }
         }
-        
-        if (hasCollision) {
-          cx = tileRight(tx) + HALF + 1; // Use +1 instead of +0.001
-        } else {
-          cx = clamp(nx, MIN_CX, MAX_CX);
-        }
+        cx = blocked ? tileRight(tx) + HALF_W + 1 : clamp(nx, MIN_CX, MAX_CX);
       }
     }
   }
 
-  // ---- Y axis collision
+  // --- Y axis
   if (dy !== 0) {
     const ny = cy + dy;
-
-    // Pre-calculate horizontal span
-    const left = cx - HALF;
-    const right = cx + HALF;
+    const left = cx - HALF_W;
+    const right = cx + HALF_W;
     const minTx = pxToTile(left);
-    const maxTx = pxToTile(Math.max(left, right - 1)); // Use -1 instead of -0.001
+    const maxTx = pxToTile(right - 1);
 
     if (dy > 0) {
-      // moving down
-      const bottom = ny + HALF;
+      // down
+      const bottom = ny + HALF_H;
       const ty = pxToTile(bottom);
-      
-      // Early bounds check
       if (ty >= ROWS) {
         cy = MAX_CY;
       } else {
-        // Check collision
-        let hasCollision = false;
+        let blocked = false;
         for (let tx = minTx; tx <= maxTx && tx < COLS; tx++) {
-          if (tx >= 0 && isSolid(tx, ty)) {
-            hasCollision = true;
+          if (tx >= 0 && isBlocked(tx, ty, playerId)) {
+            blocked = true;
             break;
           }
         }
-        
-        if (hasCollision) {
-          cy = tileTop(ty) - HALF - 1;
-        } else {
-          cy = clamp(ny, MIN_CY, MAX_CY);
-        }
+        cy = blocked ? tileTop(ty) - HALF_H - 1 : clamp(ny, MIN_CY, MAX_CY);
       }
     } else {
-      // moving up
-      const top = ny - HALF;
+      // up
+      const top = ny - HALF_H;
       const ty = pxToTile(top);
-      
-      // Early bounds check
       if (ty < 0) {
         cy = MIN_CY;
       } else {
-        // Check collision
-        let hasCollision = false;
+        let blocked = false;
         for (let tx = minTx; tx <= maxTx && tx < COLS; tx++) {
-          if (tx >= 0 && isSolid(tx, ty)) {
-            hasCollision = true;
+          if (tx >= 0 && isBlocked(tx, ty, playerId)) {
+            blocked = true;
             break;
           }
         }
-        
-        if (hasCollision) {
-          cy = tileBot(ty) + HALF + 1;
-        } else {
-          cy = clamp(ny, MIN_CY, MAX_CY);
-        }
+        cy = blocked ? tileBot(ty) + HALF_H + 1 : clamp(ny, MIN_CY, MAX_CY);
       }
     }
   }
 
-  // Convert back to top-left anchor
   tempResult.x = cx - TILE_SIZE / 2;
   tempResult.y = cy - TILE_SIZE / 2;
-  
   return tempResult;
+}
+
+export function isBlocked(tx: number, ty: number, playerId: string): boolean {
+  if (isSolid(tx, ty)) {
+    return true;
+  }
+
+  const game = Game.get();
+
+  for (const bombId in game.bombs) {
+    const bomb = game.bombs[bombId];
+
+    // correct player pixel position (tile → pixel top-left)
+    const tilePx = tx * TILE_SIZE;
+    const tilePy = ty * TILE_SIZE;
+
+    const hit = overlapsBomb(tilePx, tilePy, bomb.x, bomb.y);
+    if (hit) {
+      // Check if player is in the allowed pass list
+      if (bomb.allowedPassPlayers?.has(playerId)) {
+        continue;
+      }
+
+      return true;
+    }
+  }
+
+  return false;
+}
+
+
+
+
+// check if a player's hitbox overlaps a bomb at tileX,tileY
+export function overlapsBomb(
+  px: number,
+  py: number,
+  bombX: number,
+  bombY: number
+): boolean {
+  // bomb bounds
+  const bombLeft = bombX * TILE_SIZE;
+  const bombRight = bombLeft + TILE_SIZE;
+  const bombTop = bombY * TILE_SIZE;
+  const bombBottom = bombTop + TILE_SIZE;
+
+  // player bounds
+  const HALF_H = PLAYER_HITBOX_H / 2;
+  const HALF_W = PLAYER_HITBOX_W / 2;
+  const centerX = px + TILE_SIZE / 2;
+  const centerY = py + TILE_SIZE / 2;
+
+  // Build a smaller AABB (hitbox) centered on the sprite
+  const playerLeft = centerX - HALF_W;
+  const playerRight = centerX + HALF_W;
+  const playerTop = centerY - HALF_H;
+  const playerBottom = centerY + HALF_H;
+
+  // return true if they overlap
+  return (
+    playerRight > bombLeft &&
+    playerLeft < bombRight &&
+    playerBottom > bombTop &&
+    playerTop < bombBottom
+  );
+}
+
+
+export function playerOverlapsBomb(
+  playerX: number,
+  playerY: number,
+  bombTileX: number,
+  bombTileY: number
+): boolean {
+  const HALF_H = PLAYER_HITBOX_H / 2;
+  const HALF_W = PLAYER_HITBOX_W / 2;
+  const cx = playerX + TILE_SIZE / 2;
+  const cy = playerY + TILE_SIZE / 2;
+
+  const playerLeft   = cx - HALF_W;
+  const playerRight  = cx + HALF_W ;
+  const playerTop    = cy - HALF_H;
+  const playerBottom = cy + HALF_H;
+
+  const bombLeft   = bombTileX * TILE_SIZE;
+  const bombRight  = bombLeft + TILE_SIZE;
+  const bombTop    = bombTileY * TILE_SIZE;
+  const bombBottom = bombTop + TILE_SIZE;
+
+  return (
+    playerRight > bombLeft &&
+    playerLeft < bombRight &&
+    playerBottom > bombTop &&
+    playerTop < bombBottom
+  );
 }

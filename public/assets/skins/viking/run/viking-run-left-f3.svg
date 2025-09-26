@@ -1,0 +1,32 @@
+<svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+  <defs>
+    <path id="crew-body-left"
+      d="M16 12 Q16 8 20 8 H28 Q32 8 32 12 V35 L32 41 H26 L24 35 L22 39 H16 L16 35 Z"/>
+    <clipPath id="clip-left"><use href="#crew-body-left"/></clipPath>
+  </defs>
+
+  <!-- Armor -->
+  <use href="#crew-body-left" fill="#6B6B6B"/>
+  <rect x="16" y="26" width="16" height="15" fill="#4B4B4B" clip-path="url(#clip-left)"/>
+
+  <!-- Leather strap -->
+  <path d="M32 18 L16 34" stroke="#6D4C41" stroke-width="3" clip-path="url(#clip-left)"/>
+
+  <!-- Backpack -->
+  <rect x="31" y="16.5" width="6" height="12" rx="2" fill="#8D6E63" stroke="#0E0E0E" stroke-width="2"/>
+
+  <!-- Visor face -->
+  <rect x="14" y="15.5" width="12" height="8" rx="3" fill="#D7B199" stroke="#0E0E0E" stroke-width="2"/>
+  <rect x="15" y="16.5" width="8" height="1.2" fill="#2B2B2B"/>
+  <rect x="17.6" y="18.3" width="1.8" height="1.8" fill="#0E0E0E"/>
+  <rect x="17.8" y="18.9" width="0.6" height="0.6" fill="#4A90E2"/>
+  <rect x="15.5" y="20.6" width="8.8" height="2.2" fill="#3D2E22"/>
+  <rect x="18.5" y="18.0" width="0.8" height="2.6" fill="#C9A78D" opacity="0.8"/>
+
+  <!-- Feet -->
+  <rect x="25.6" y="38" width="4.2" height="2" fill="#2F2F2F" clip-path="url(#clip-left)"/>
+  <rect x="18.2" y="36" width="4.2" height="2" fill="#2F2F2F" clip-path="url(#clip-left)"/>
+
+  <!-- Outline -->
+  <use href="#crew-body-left" fill="none" stroke="#0E0E0E" stroke-width="3"/>
+</svg>

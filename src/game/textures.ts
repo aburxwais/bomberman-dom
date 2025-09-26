@@ -20,3 +20,17 @@ export const explosionTextures = {
   endLeft: "/assets/bomb/explosion-end-left.svg",
   endRight: "/assets/bomb/explosion-end-right.svg",
 };
+
+export const powerupTextures = {
+  extraBomb: "/assets/powerups/extraBomb.svg",
+  extraRange: "/assets/powerups/extraRange.svg",
+  speed: "/assets/powerups/speed.svg",
+  extraLife: "/assets/powerups/extraLife.svg",
+  detonator: "/assets/powerups/detonator.svg",
+  passBomb: "/assets/powerups/passBomb.svg",
+  invincible: "/assets/powerups/invincible.svg",
+} as const;
+
+export function getPowerupTexture(type: keyof typeof powerupTextures): string {
+  return powerupTextures[type];
+}

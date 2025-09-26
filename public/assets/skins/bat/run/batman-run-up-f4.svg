@@ -1,0 +1,44 @@
+<svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+  <defs>
+    <path id="crew-body-up3"
+      d="M16 12
+         Q16 8 24 8
+         Q32 8 32 12
+         V35
+         L32 41
+         H28
+         L26 35
+         L22 35
+         L20 39
+         H16
+         L16 35
+         Z"/>
+    <clipPath id="clip-crew-up3">
+      <use href="#crew-body-up3"/>
+    </clipPath>
+  </defs>
+
+  <!-- Bat ears (two centered spikes) -->
+  <path d="M22 10 L23.5 5 L25 10 Z" fill="#0E0E0E" stroke="#0E0E0E" stroke-width="2"/>
+  <path d="M26 10 L27.5 5 L29 10 Z" fill="#0E0E0E" stroke="#0E0E0E" stroke-width="2"/>
+
+  <!-- Suit -->
+  <use href="#crew-body-up3" fill="#424242"/>
+  
+  <!-- Body shading (back view details) -->
+  <path d="M16 30 H32 V38 H16 Z" fill="#2E2E2E" opacity="0.95" clip-path="url(#clip-crew-up3)"/>
+  <path d="M18 32 H30 V36 H18 Z" fill="#1F1F1F" opacity="0.95" clip-path="url(#clip-crew-up3)"/>
+  <rect x="23.2" y="31" width="1.6" height="6" rx="0.8" fill="#0E0E0E" opacity="0.9" clip-path="url(#clip-crew-up3)"/>
+  <rect x="18.5" y="30.5" width="4" height="1.5" fill="#5A5A5A" opacity="0.55" clip-path="url(#clip-crew-up3)"/>
+  <rect x="25.5" y="30.5" width="4" height="1.5" fill="#5A5A5A" opacity="0.55" clip-path="url(#clip-crew-up3)"/>
+  
+  <!-- Cape/Backpack (larger for back view) -->
+  <rect x="18" y="16" width="12" height="12.5" rx="3" fill="#1A1A1A" stroke="#0E0E0E" stroke-width="2"/>
+  
+  <!-- Feet (inside outline) -->
+  <rect x="18.2" y="38" width="4.2" height="2" fill="#1F1F1F" clip-path="url(#clip-crew-up3)"/>
+  <rect x="25.6" y="36" width="4.2" height="2" fill="#1F1F1F" clip-path="url(#clip-crew-up3)"/>
+
+  <!-- Outline -->
+  <use href="#crew-body-up3" fill="none" stroke="#0E0E0E" stroke-width="3" stroke-linejoin="round"/>
+</svg>
