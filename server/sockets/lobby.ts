@@ -405,9 +405,7 @@ export function registerLobby(io: TypedSocketServer) {
           });
         }
       }
-
-      console.log(spawnData);
-
+      
       // Send the player's own data to themselves so they can see themselves immediately
       socket.emit("lobby:player:join", {
         id: socket.id,
