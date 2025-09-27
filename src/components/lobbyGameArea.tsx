@@ -13,7 +13,6 @@ import {
   LOBBY_TILE_SIZE,
 } from "../game/lobby/lobbyMap";
 import type { LobbyPlayer } from "../types/lobby";
-import { SkinSelection } from "./chooseSkin";
 
 // Lobby game area constants
 const LOBBY_WIDTH = LOBBY_COLS * LOBBY_TILE_SIZE;
@@ -118,7 +117,7 @@ const LobbyGameArea = () => {
       const url = getSprite(player.skin, player.facing, {
         isRunning: isMoving,
         frame: player.animFrame,
-        hasBomb: false, // Always false to prevent skin disappearing
+        // hasBomb: false, // Always false to prevent skin disappearing
       });
       if (url && sprite.style.backgroundImage !== `url("${url}")`) {
         sprite.style.backgroundImage = `url("${url}")`;

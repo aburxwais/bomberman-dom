@@ -59,6 +59,7 @@ export interface ServerToClientEvents {
   }) => void;
   "lobby:bomb:explode": (p: { bombId: string }) => void;
   "lobby:bomb:remove": (p: { bombId: string }) => void;
+  "lobby:skinChange": (p: { id: string; skin: Skin }) => void;
 
   "game:start": () => void;
   "game:end": () => void;
@@ -131,8 +132,7 @@ export interface ServerToClientEvents {
 }
 
 export interface ClientToServerEvents {
-  chat: (text: string) => void;
-  "lobby:chat": (text: string) => void;
+  "chat": (text: string) => void;
 
   "player:move": (p: {
     x: number;
@@ -166,6 +166,7 @@ export interface ClientToServerEvents {
     x: number;
     y: number;
   }) => void;
+  "lobby:skinChange": (p: { id: string; skin: Skin }) => void;
 }
 
 export interface SocketData {

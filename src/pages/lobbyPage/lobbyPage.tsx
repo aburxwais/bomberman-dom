@@ -7,7 +7,7 @@ import { SkinSelection } from "../../components/chooseSkin";
 
 const LobbyPage = () => {
   const socket = getSocket();
-  
+
   const Count = createSignal(1);
   const timerActive = createSignal(false);
   const timeLeft = createSignal(0);
@@ -29,23 +29,26 @@ const LobbyPage = () => {
 
         {/* Center section: Player count and game area */}
         <div className="flex flex-col items-center justify-center gap-6 text-white">
-          <div className="text-center">
-            <h2 className="text-2xl mb-2">Players in Lobby</h2>
-            <div className="text-xl mb-4">
-              <span id="player-count">1</span> / 4
-            </div>
-          </div>
-
-          <div className="timer-container text-center w-64" style={{ display: (timerActive.get() || gameOngoing.get()) ? 'block' : 'none' }}>
+          <div
+            className="timer-container text-center w-64"
+            style={{
+              display:
+                timerActive.get() || gameOngoing.get() ? "block" : "none",
+            }}
+          >
             {gameOngoing.get() ? (
               <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-2 rounded">
                 <div className="text-lg">Game in Progress</div>
-                <div className="text-base text-green-600">Players are currently in game</div>
+                <div className="text-base text-green-600">
+                  Players are currently in game
+                </div>
               </div>
             ) : (
               <div className="bg-orange-100 border border-orange-400 text-orange-700 px-4 py-2 rounded">
                 <div className="text-lg">Game starting in:</div>
-                <div className="text-3xl text-orange-600 timer-display">{timeLeft.get()}</div>
+                <div className="text-3xl text-orange-600 timer-display">
+                  {timeLeft.get()}
+                </div>
               </div>
             )}
           </div>
@@ -58,7 +61,12 @@ const LobbyPage = () => {
         </div>
 
         {/* Right section: Chat panel */}
-        {ChatPanel({ height: "441px", width: "320px" })}
+        <div className="flex flex-col items-center gap-4 text-white">
+          <div className="text-xl text-center">
+            <span id="player-count">1</span> / 4
+          </div>
+          {ChatPanel({ height: "435px", width: "320px" })}
+        </div>
       </div>
     </div>
   ) as HTMLElement;
@@ -69,9 +77,10 @@ const LobbyPage = () => {
   };
   Count.subscribe(rerenderCount);
 
-
   const rerenderTimer = () => {
-    const timerContainer = view.querySelector(".timer-container") as HTMLElement | null;
+    const timerContainer = view.querySelector(
+      ".timer-container"
+    ) as HTMLElement | null;
     if (timerContainer) {
       const shouldShow = timerActive.get() || gameOngoing.get();
       timerContainer.style.display = shouldShow ? "block" : "none";
@@ -106,7 +115,7 @@ const LobbyPage = () => {
   socket.on("lobby:timer", (p: { timeLeft: number; isActive: boolean }) => {
     timeLeft.set(p.timeLeft);
     timerActive.set(p.isActive);
-    
+
     // When timer becomes inactive, prepare for game start or end
     if (!p.isActive) {
       if (p.timeLeft <= 0) {
@@ -131,9 +140,7 @@ const LobbyPage = () => {
     gameOngoing.set(false);
   });
 
-  
-
-  onWindow('beforeunload', () => {
+  onWindow("beforeunload", () => {
     if (socket.connected) {
       socket.disconnect();
     }

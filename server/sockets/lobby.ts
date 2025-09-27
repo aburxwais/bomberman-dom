@@ -16,7 +16,7 @@ import {
 import { explodeBomb } from "../../src/game/bomb";
 import { createBomb } from "../../src/game/bomb";
 import { facingTowardCenter } from "../../src/game/constants";
-import { assignSkins, type Skin } from "../../src/shared/skins";
+import { assignSkins, SKIN_IDS, type Skin } from "../../src/shared/skins";
 import { Direction } from "../../src/game/types";
 import { gamePlayers, bombs, PlayerState } from "../gameState";
 import { playerOverlapsBomb } from "../../src/game/collision";
@@ -63,7 +63,11 @@ export function registerLobby(io: TypedSocketServer) {
   }
 
   // Track used lobby skins to avoid duplicates
-  const usedLobbySkins = new Set<Skin>();
+  const usedLobbySkins = new Set<Skin>(
+    Array.from(lobbyPlayers.values()).map((player) => player.skin)
+  );
+
+  console.log(usedLobbySkins);
 
   // Spawn a lobby player at a random safe location (using lobby coordinates)
   function spawnLobbyPlayer(
@@ -72,24 +76,31 @@ export function registerLobby(io: TypedSocketServer) {
   ): { x: number; y: number; skin: Skin } {
     // Safe spawn locations in the lobby map (floor tiles)
     const availableSpots = [
-      { x: 1, y: 1 }, // Top-left corner
-      { x: 10, y: 1 }, // Top-right corner
-      { x: 1, y: 6 }, // Bottom-left corner
-      { x: 10, y: 6 }, // Bottom-right corner
-      { x: 5, y: 3 }, // Center-left area
-      { x: 7, y: 3 }, // Center-right area
+      { x: 1, y: 1 }, // Top-left
+      { x: 10, y: 1 }, // Top-right
+      { x: 1, y: 6 }, // Bottom-left
+      { x: 10, y: 6 }, // Bottom-right
+      { x: 5, y: 3 }, // Center-left
+      { x: 7, y: 3 }, // Center-right
       { x: 2, y: 3 }, // Left area
       { x: 9, y: 3 }, // Right area
     ];
 
     const spot =
       availableSpots[Math.floor(Math.random() * availableSpots.length)];
-    // Use lobby tile size (40px) to match client
-    const position = { x: spot.x * 40, y: spot.y * 40 };
+    const position = { x: spot.x * 40, y: spot.y * 40 }; // 40px = lobby tile size
 
-    // Assign a unique skin that's not already in use
-    const skin = assignSkins(1, usedLobbySkins)[0];
-    usedLobbySkins.add(skin);
+    // ✅ Collect skins already in use
+    const takenSkins = new Set(
+      Array.from(lobbyPlayers.values()).map((p) => p.skin)
+    );
+
+    // ✅ Assign a skin that isn’t taken
+    const availableSkins = SKIN_IDS.filter((skin) => !takenSkins.has(skin));
+    const skin =
+      availableSkins.length > 0
+        ? availableSkins[Math.floor(Math.random() * availableSkins.length)]
+        : "defaultRed"; // fallback if all taken
 
     const lobbyPlayer = {
       id: socketId,
@@ -102,6 +113,7 @@ export function registerLobby(io: TypedSocketServer) {
     };
 
     lobbyPlayers.set(socketId, lobbyPlayer);
+
     return { x: position.x, y: position.y, skin };
   }
 
@@ -394,6 +406,8 @@ export function registerLobby(io: TypedSocketServer) {
         }
       }
 
+      console.log(spawnData);
+
       // Send the player's own data to themselves so they can see themselves immediately
       socket.emit("lobby:player:join", {
         id: socket.id,
@@ -436,6 +450,31 @@ export function registerLobby(io: TypedSocketServer) {
       }
       io.to(LOBBY_ROOM).emit("chat", msg);
       chatService.push(msg);
+    });
+
+    socket.on("lobby:skinChange", (data: { id: string; skin: string }) => {
+      const { id, skin } = data;
+
+      // validate player exists
+      if (!lobbyPlayers.get(id)) return;
+
+      // check if skin is already taken by another player
+      const skinTaken = Object.values(lobbyPlayers).some(
+        (p) => p.skin === skin && p.id !== id
+      );
+      if (skinTaken) {
+        return;
+      }
+
+      // update the player's skin
+      const player = lobbyPlayers.get(id);
+      if (player) {
+        player.skin = skin as Skin;
+        lobbyPlayers.set(id, player);
+      }
+
+      // notify all clients
+      io.emit("lobby:skinChange", { id, skin });
     });
 
     socket.on("player:move", (data) => {

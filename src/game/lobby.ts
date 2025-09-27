@@ -78,6 +78,14 @@ export class LobbyManager {
       }
     });
 
+    this.socket.on("lobby:skinChange", (data: { id: string; skin: Skin }) => {
+      const players = this.lobbyPlayers.get();
+      if (players[data.id]) {
+        players[data.id].skin = data.skin;
+        this.lobbyPlayers.set({ ...players });
+      }
+    });
+
     this.socket.on("lobby:player:leave", (data: { id: string }) => {
       const leavePlayers = this.lobbyPlayers.get();
       delete leavePlayers[data.id];
