@@ -403,6 +403,8 @@ const GamePage = () => {
     layer.appendChild(el);
   }
 
+  const explosionPatterns = new Map<string, Array<{x: number, y: number, texture: string}>>();
+
   function renderExplosions(bombs: Record<string, Bomb>) {
     if (!explosionLayer) return;
     explosionLayer.innerHTML = "";
@@ -410,58 +412,11 @@ const GamePage = () => {
     for (const b of Object.values(bombs)) {
       if (b.state !== bombState.Exploding) continue;
 
-      // center
-      renderExplosionTile(explosionLayer, b.x, b.y, explosionTextures.center);
+      const pattern = explosionPatterns.get(b.id);
+      if (!pattern) continue;
 
-      // 4 directions
-      const directions = [
-        {
-          dx: 0,
-          dy: -1,
-          body: explosionTextures.vertical,
-          end: explosionTextures.endUp,
-        }, // up
-        {
-          dx: 0,
-          dy: 1,
-          body: explosionTextures.vertical,
-          end: explosionTextures.endDown,
-        }, // down
-        {
-          dx: -1,
-          dy: 0,
-          body: explosionTextures.horizontal,
-          end: explosionTextures.endLeft,
-        }, // left
-        {
-          dx: 1,
-          dy: 0,
-          body: explosionTextures.horizontal,
-          end: explosionTextures.endRight,
-        }, // right
-      ];
-
-      for (const { dx, dy, body, end } of directions) {
-        for (let step = 1; step <= b.range; step++) {
-          const tx = b.x + dx * step;
-          const ty = b.y + dy * step;
-
-          const tile = getTile(tx, ty);
-          if (tile === 2 /* wall */) break; // don't render at all, stop propagation
-
-          if (tile === 1 /* destructible block */) {
-            destroyTile(tx, ty); // destroy the block
-          }
-
-          // Always draw body first
-          renderExplosionTile(explosionLayer, tx, ty, body);
-
-          // If last step or destructible block, also draw the end on top
-          if (step === b.range || tile === 1) {
-            renderExplosionTile(explosionLayer, tx, ty, end);
-            break;
-          }
-        }
+      for (const { x, y, texture } of pattern) {
+        renderExplosionTile(explosionLayer, x, y, texture);
       }
     }
   }
@@ -582,6 +537,50 @@ RENDER END
     const bomb = g.bombs[bombId];
     if (!bomb) return;
 
+    // Calculate explosion pattern NOW, before tiles are destroyed
+    const pattern: Array<{x: number, y: number, texture: string}> = [];
+    
+    // Center explosion
+    pattern.push({ x: bomb.x, y: bomb.y, texture: explosionTextures.center });
+
+    // 4 directions
+    const directions = [
+      { dx: 0, dy: -1, body: explosionTextures.vertical, end: explosionTextures.endUp },
+      { dx: 0, dy: 1, body: explosionTextures.vertical, end: explosionTextures.endDown },
+      { dx: -1, dy: 0, body: explosionTextures.horizontal, end: explosionTextures.endLeft },
+      { dx: 1, dy: 0, body: explosionTextures.horizontal, end: explosionTextures.endRight },
+    ];
+
+    for (const { dx, dy, body, end } of directions) {
+      for (let step = 1; step <= bomb.range; step++) {
+        const tx = bomb.x + dx * step;
+        const ty = bomb.y + dy * step;
+        const tile = getTile(tx, ty);
+
+        if (tile === 2) {
+          // Wall - stop immediately
+          break;
+        }
+
+        if (tile === 1) {
+          // Destructible block - render end and stop
+          pattern.push({ x: tx, y: ty, texture: end });
+          break;
+        }
+
+        // Empty tile - render body
+        pattern.push({ x: tx, y: ty, texture: body });
+
+        // If this is the last step, also add end texture
+        if (step === bomb.range) {
+          pattern.push({ x: tx, y: ty, texture: end });
+        }
+      }
+    }
+
+    // Store the pattern for rendering
+    explosionPatterns.set(bombId, pattern);
+
     const updated = { ...bomb, state: bombState.Exploding };
 
     Game.set({
@@ -594,6 +593,9 @@ RENDER END
     const g = Game.get();
     const newBombs = { ...g.bombs };
     delete newBombs[bombId];
+
+    // Clean up the stored explosion pattern
+    explosionPatterns.delete(bombId);
 
     Game.set({
       ...g,
