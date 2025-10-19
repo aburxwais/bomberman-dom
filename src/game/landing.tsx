@@ -72,31 +72,30 @@ export function updateActivePlayersList(view: HTMLElement) {
   if (!activePlayersListEl) return;
 
   const players = activePlayers.get();
-  
+
   // Clear existing content
-  activePlayersListEl.innerHTML = '';
-  
+  activePlayersListEl.innerHTML = "";
+
   if (players.length === 0) {
     if (noActiveEl) noActiveEl.style.display = "block";
   } else {
     if (noActiveEl) noActiveEl.style.display = "none";
+
     players.forEach((player) => {
       const spriteUrl = getSprite(player.skin, Direction.Down, { isRunning: false, frame: 0 });
-      const playerDiv = document.createElement('div');
-      playerDiv.className = 'flex items-center gap-2 text-sm';
-      
-      const img = document.createElement('img');
-      img.src = spriteUrl;
-      img.alt = `${player.skin} character`;
-      img.className = 'w-6 h-6 object-contain';
-      
-      const span = document.createElement('span');
-      span.className = 'text-white';
-      span.textContent = player.username;
-      
-      playerDiv.appendChild(img);
-      playerDiv.appendChild(span);
-      activePlayersListEl.appendChild(playerDiv);
+
+      const item = (
+        <div className="flex items-center gap-2 text-sm">
+          <img
+            src={spriteUrl}
+            alt={`${player.skin} character`}
+            className="w-6 h-6 object-contain"
+          />
+          <span className="text-white">{player.username}</span>
+        </div>
+      ) as HTMLElement;
+
+      activePlayersListEl.appendChild(item);
     });
   }
 }
@@ -118,10 +117,12 @@ export function updateWaitingList(view: HTMLElement) {
   } else {
     if (noWaitingEl) noWaitingEl.style.display = "none";
     players.forEach((player, index) => {
-      const playerDiv = document.createElement('div');
-      playerDiv.className = 'text-sm border-b border-gray-200 py-3';
-      playerDiv.textContent = `${index + 1}. ${player}`;
-      listEl.appendChild(playerDiv);
+      const item = (
+        <div className="text-sm border-b border-gray-200 py-3">
+          <span className="text-white">{index + 1}. {player}</span>
+        </div>
+      ) as HTMLElement;
+      listEl.appendChild(item);
     });
   }
 }
