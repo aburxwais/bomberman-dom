@@ -183,6 +183,16 @@ const GamePage = () => {
     playerStatus.innerHTML = "";
     const players = Game.get().players;
     const meId = Game.get().meId;
+
+    const hasAnyPowerup = (player: Player): boolean => {
+      return !!(
+        player.extraBomb ||
+        player.extraRange ||
+        player.detonator ||
+        player.passBomb ||
+        (player.speedUntil && player.speedUntil > Date.now())
+      );
+    };
     // Sort so current player is first
     const sortedPlayers = Object.values(players).sort((a, b) => {
       if (a.id === meId) return -1;
@@ -222,6 +232,27 @@ const GamePage = () => {
                 />
               ))}
             </div>
+          )}
+          {hasAnyPowerup(p) && !p.spectator && !isEliminated ? (
+            <div className="flex items-center gap-1 ml-auto">
+              {p.extraBomb && (
+                <span className = "ml-2 text-gray-400"> Speed</span>
+              )}
+              {p.extraRange && (
+                <span className=" ml-2 text-gray-400"> Extra Range </span>
+              )}
+              {p.detonator && (
+                <span className="ml-2 text-gray-400"> Detonator</span>
+              )}
+              {p.passBomb && (
+                <span className="ml-2 text-gray-400"> Pass Bomb </span>
+              )}
+              {p.speedUntil && p.speedUntil > Date.now() && (
+                <span className = "ml-2 text-gray-400"> Speed </span>
+              )}
+            </div>
+          ) : (
+            <span className="ml-2 text-gray-400"> No Powerup </span>
           )}
         </div>
       ) as HTMLElement;
