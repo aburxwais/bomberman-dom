@@ -10,7 +10,7 @@ import {
   gameOngoing,
   setupSocketListeners,
   subscribeToUpdates,
-  initializeUpdates
+  initializeUpdates,
 } from "../../game/landing";
 
 const LandingPage = () => {
@@ -30,7 +30,8 @@ const LandingPage = () => {
     isWaiting.set(false); // reset any stale waiting state
 
     try {
-      const res = await fetch("http://localhost:8080/nickname", {
+      const HOSTING_IP = import.meta.env.VITE_HOSTING_IP || "localhost";
+      const res = await fetch(`http://${HOSTING_IP}:8080/nickname`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username }),
@@ -171,11 +172,7 @@ const LandingPage = () => {
               >
                 No active players
               </div>
-              <div
-                id="active-players-list"
-                className="space-y-2 mt-2"
-              >
-              </div>
+              <div id="active-players-list" className="space-y-2 mt-2"></div>
             </div>
           </div>
 

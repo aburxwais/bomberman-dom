@@ -124,7 +124,7 @@ export function setLastTime(time: number) {
 export function placeBomb(playerId: string) {
   const game = Game.get();
   const me = game.players[playerId];
-  if (!me) return;
+  if (!me || me.spectator) return;
 
   if (me.detonator) {
     // if player has detonator, check if there are any active bombs to detonate, if there is an active bomb, detonate it by emiting to server, otherwise continue

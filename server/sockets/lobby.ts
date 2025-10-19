@@ -568,10 +568,14 @@ export function registerLobby(io: TypedSocketServer) {
       }
 
       const player = gamePlayers.get(id);
-      if (!player) {
+      if (!player || player.spectator || player.lives <= 0) {
+        console.log(player?.spectator);
+        
         return;
       }
-
+      
+      console.log(player?.spectator);
+      
       // DETONATOR HANDLING
       if (player.detonator) {
         // if player has detonator, check if they have an active bomb to detonate

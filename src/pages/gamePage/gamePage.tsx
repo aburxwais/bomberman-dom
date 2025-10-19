@@ -236,7 +236,7 @@ const GamePage = () => {
           {hasAnyPowerup(p) && !p.spectator && !isEliminated ? (
             <div className="flex items-center gap-1 ml-auto">
               {p.extraBomb && (
-                <span className = "ml-2 text-gray-400"> Speed</span>
+                <span className="ml-2 text-gray-400"> Speed</span>
               )}
               {p.extraRange && (
                 <span className=" ml-2 text-gray-400"> Extra Range </span>
@@ -248,7 +248,7 @@ const GamePage = () => {
                 <span className="ml-2 text-gray-400"> Pass Bomb </span>
               )}
               {p.speedUntil && p.speedUntil > Date.now() && (
-                <span className = "ml-2 text-gray-400"> Speed </span>
+                <span className="ml-2 text-gray-400"> Speed </span>
               )}
             </div>
           ) : (
@@ -434,7 +434,10 @@ const GamePage = () => {
     layer.appendChild(el);
   }
 
-  const explosionPatterns = new Map<string, Array<{x: number, y: number, texture: string}>>();
+  const explosionPatterns = new Map<
+    string,
+    Array<{ x: number; y: number; texture: string }>
+  >();
 
   function renderExplosions(bombs: Record<string, Bomb>) {
     if (!explosionLayer) return;
@@ -452,79 +455,79 @@ const GamePage = () => {
     }
   }
 
-//   function calculateExplosionPattern(bomb: Bomb) {
-//   const pattern: Array<{x: number, y: number, texture: string}> = [];
-  
-//   // Center
-//   pattern.push({ x: bomb.x, y: bomb.y, texture: explosionTextures.center });
+  //   function calculateExplosionPattern(bomb: Bomb) {
+  //   const pattern: Array<{x: number, y: number, texture: string}> = [];
 
-//   // 4 directions
-//   const directions = [
-//     { dx: 0, dy: -1, body: explosionTextures.vertical, end: explosionTextures.endUp },
-//     { dx: 0, dy: 1, body: explosionTextures.vertical, end: explosionTextures.endDown },
-//     { dx: -1, dy: 0, body: explosionTextures.horizontal, end: explosionTextures.endLeft },
-//     { dx: 1, dy: 0, body: explosionTextures.horizontal, end: explosionTextures.endRight },
-//   ];
+  //   // Center
+  //   pattern.push({ x: bomb.x, y: bomb.y, texture: explosionTextures.center });
 
-//   for (const { dx, dy, body, end } of directions) {
-//     for (let step = 1; step <= bomb.range; step++) {
-//       const tx = bomb.x + dx * step;
-//       const ty = bomb.y + dy * step;
-//       const tile = getTile(tx, ty);
+  //   // 4 directions
+  //   const directions = [
+  //     { dx: 0, dy: -1, body: explosionTextures.vertical, end: explosionTextures.endUp },
+  //     { dx: 0, dy: 1, body: explosionTextures.vertical, end: explosionTextures.endDown },
+  //     { dx: -1, dy: 0, body: explosionTextures.horizontal, end: explosionTextures.endLeft },
+  //     { dx: 1, dy: 0, body: explosionTextures.horizontal, end: explosionTextures.endRight },
+  //   ];
 
-//       if (tile === 2) break; // Wall
-      
-//       if (tile === 1) {
-//         // Destructible - add end and stop
-//         pattern.push({ x: tx, y: ty, texture: end });
-//         break;
-//       }
+  //   for (const { dx, dy, body, end } of directions) {
+  //     for (let step = 1; step <= bomb.range; step++) {
+  //       const tx = bomb.x + dx * step;
+  //       const ty = bomb.y + dy * step;
+  //       const tile = getTile(tx, ty);
 
-//       // Empty - add body
-//       pattern.push({ x: tx, y: ty, texture: body });
-      
-//       if (step === bomb.range) {
-//         // Max range - add end
-//         pattern.push({ x: tx, y: ty, texture: end });
-//       }
-//     }
-//   }
+  //       if (tile === 2) break; // Wall
 
-//   return pattern;
-// }
+  //       if (tile === 1) {
+  //         // Destructible - add end and stop
+  //         pattern.push({ x: tx, y: ty, texture: end });
+  //         break;
+  //       }
 
-// Preview function - calculates fresh every frame
-// function renderBombPreview(bombs: Record<string, Bomb>) {
-//   if (!explosionLayer) return;
-  
-//   for (const b of Object.values(bombs)) {
-//     if (b.state !== bombState.Planted) continue;
-    
-//     // Calculate pattern based on current tile state
-//     const pattern = calculateExplosionPattern(b);
-    
-//     // Render with low opacity
-//     for (const { x, y, texture } of pattern) {
-//       const el = (
-//         <div
-//           className="absolute pointer-events-none"
-//           style={{
-//             left: `${x * TILE_SIZE}px`,
-//             top: `${y * TILE_SIZE}px`,
-//             width: `${TILE_SIZE}px`,
-//             height: `${TILE_SIZE}px`,
-//             backgroundImage: `url(${texture})`,
-//             backgroundSize: "cover",
-//             opacity: "0.25",
-//             imageRendering: "pixelated",
-//           }}
-//         />
-//       ) as HTMLElement;
-      
-//       explosionLayer.appendChild(el);
-//     }
-//   }
-// }
+  //       // Empty - add body
+  //       pattern.push({ x: tx, y: ty, texture: body });
+
+  //       if (step === bomb.range) {
+  //         // Max range - add end
+  //         pattern.push({ x: tx, y: ty, texture: end });
+  //       }
+  //     }
+  //   }
+
+  //   return pattern;
+  // }
+
+  // Preview function - calculates fresh every frame
+  // function renderBombPreview(bombs: Record<string, Bomb>) {
+  //   if (!explosionLayer) return;
+
+  //   for (const b of Object.values(bombs)) {
+  //     if (b.state !== bombState.Planted) continue;
+
+  //     // Calculate pattern based on current tile state
+  //     const pattern = calculateExplosionPattern(b);
+
+  //     // Render with low opacity
+  //     for (const { x, y, texture } of pattern) {
+  //       const el = (
+  //         <div
+  //           className="absolute pointer-events-none"
+  //           style={{
+  //             left: `${x * TILE_SIZE}px`,
+  //             top: `${y * TILE_SIZE}px`,
+  //             width: `${TILE_SIZE}px`,
+  //             height: `${TILE_SIZE}px`,
+  //             backgroundImage: `url(${texture})`,
+  //             backgroundSize: "cover",
+  //             opacity: "0.25",
+  //             imageRendering: "pixelated",
+  //           }}
+  //         />
+  //       ) as HTMLElement;
+
+  //       explosionLayer.appendChild(el);
+  //     }
+  //   }
+  // }
 
   function renderPowerups() {
     powerupLayer.innerHTML = "";
@@ -644,17 +647,37 @@ RENDER END
     if (!bomb) return;
 
     // Calculate explosion pattern NOW, before tiles are destroyed
-    const pattern: Array<{x: number, y: number, texture: string}> = [];
-    
+    const pattern: Array<{ x: number; y: number; texture: string }> = [];
+
     // Center explosion
     pattern.push({ x: bomb.x, y: bomb.y, texture: explosionTextures.center });
 
     // 4 directions
     const directions = [
-      { dx: 0, dy: -1, body: explosionTextures.vertical, end: explosionTextures.endUp },
-      { dx: 0, dy: 1, body: explosionTextures.vertical, end: explosionTextures.endDown },
-      { dx: -1, dy: 0, body: explosionTextures.horizontal, end: explosionTextures.endLeft },
-      { dx: 1, dy: 0, body: explosionTextures.horizontal, end: explosionTextures.endRight },
+      {
+        dx: 0,
+        dy: -1,
+        body: explosionTextures.vertical,
+        end: explosionTextures.endUp,
+      },
+      {
+        dx: 0,
+        dy: 1,
+        body: explosionTextures.vertical,
+        end: explosionTextures.endDown,
+      },
+      {
+        dx: -1,
+        dy: 0,
+        body: explosionTextures.horizontal,
+        end: explosionTextures.endLeft,
+      },
+      {
+        dx: 1,
+        dy: 0,
+        body: explosionTextures.horizontal,
+        end: explosionTextures.endRight,
+      },
     ];
 
     for (const { dx, dy, body, end } of directions) {
@@ -727,7 +750,7 @@ RENDER END
     "game:kill",
     ({ killerId, killerSkin, victimId, victimSkin, isElimination }) => {
       const entry: killFeedEntry = {
-        id: crypto.randomUUID(),
+        id: crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`, // Fallback if not available
         killerId,
         killerSkin,
         victimId,
@@ -735,7 +758,6 @@ RENDER END
         isElimination,
         at: Date.now(),
       };
-
       killFeed.set([...killFeed.get(), entry]); // add to kill feed
 
       setTimeout(() => {
@@ -926,8 +948,7 @@ RENDER END
     Game.set({ ...g, players: resetPlayers, bombs: {} });
 
     explosionPatterns.clear();
-  })
-
+  });
 
   onWindow("beforeunload", () => {
     if (socket.connected) {
