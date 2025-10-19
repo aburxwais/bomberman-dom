@@ -58,6 +58,28 @@ export function registerLobby(io: TypedSocketServer) {
     { x: COLS - 2, y: ROWS - 2 }, // bottom-right
   ];
 
+  
+  const lastBombTimes: Record<string, number> = {};
+  const BOMB_COOLDOWN = 3000; // ms
+
+  function cleanupGameState() {
+  // clear all bombs
+  bombs.clear();
+  
+  // clear all game players
+  gamePlayers.clear();
+  
+  // clear last bomb times
+  Object.keys(lastBombTimes).forEach(key => delete lastBombTimes[key]);
+  
+  // reset map
+  resetMap();
+  
+  console.log("[Game] State cleaned up");
+}
+
+  
+
   function tilesToPixels(tx: number, ty: number) {
     return { x: tx * TILE_SIZE, y: ty * TILE_SIZE };
   }
@@ -315,7 +337,7 @@ export function registerLobby(io: TypedSocketServer) {
     if (playerCount >= 4) {
       if (!timerActive || timeLeft > 10) startTimer(10);
     } else if (playerCount >= 2) {
-      if (!timerActive) startTimer(20);
+      if (!timerActive) startTimer(2);
     } else {
       if (timerActive) stopTimer();
     }
@@ -499,32 +521,29 @@ export function registerLobby(io: TypedSocketServer) {
 
         bombs.forEach((b) => {
           const now = Date.now();
-          const passBomb = gp.passBomb && gp.passBomb > now;
-          if (passBomb) {
+          const hasPassBomb = gp.passBomb && gp.passBomb > now;
+          if (hasPassBomb) {
             // player has passBomb powerup active
             return;
           }
-          if (b.allowedPassPlayers?.has(socket.id)) {
+
+          const isOverlapping = playerOverlapsBomb(gp.x, gp.y, b.x, b.y);
+          const isAllowedToPass = b.allowedPassPlayers?.has(socket.id);
+          if (isAllowedToPass) {
             // player started inside bomb, allow pass
-            if (playerOverlapsBomb(gp.x, gp.y, b.x, b.y)) {
-              // still overlapping, allow pass
-            } else {
-              // has left the bomb, remove from allowed list
+            if (!isOverlapping) {
+              // player has left the bomb so remove from allowed list
               b.allowedPassPlayers?.delete(socket.id);
-            }
-            if (b.allowedPassPlayers.size === 0) {
-              delete b.allowedPassPlayers; // cleanup
-            }
-            io.to(GAME_ROOM).emit("bomb:update", {
-              bombId: b.id,
-              allowedPassPlayers: Array.from(b.allowedPassPlayers ?? []),
-            });
+              io.to(GAME_ROOM).emit("bomb:update", {
+                bombId: b.id,
+                allowedPassPlayers: Array.from(b.allowedPassPlayers ?? []),
+              });
+            } 
           }
         });
 
-        // Bomb collision detection + owner pass-through
 
-        // Powerup pickup test
+        // Check for powerup pickup
 
         const pickup = checkPowerupPickup(socket.id, tileX, tileY, io);
         if (pickup) {
@@ -536,8 +555,6 @@ export function registerLobby(io: TypedSocketServer) {
       }
     });
 
-    const lastBombTimes: Record<string, number> = {};
-    const BOMB_COOLDOWN = 3000; // ms
 
     function countActiveBombsServer(playerId: string): number {
       return Array.from(bombs.values()).filter(
@@ -624,8 +641,14 @@ export function registerLobby(io: TypedSocketServer) {
       const initialOverlapPlayers = new Set<string>(); // this is to track who starts inside the bomb, not just owner so u cant trap people inside bombs
 
       gamePlayers.forEach((gamePlayer, playerId) => {
-        if (playerOverlapsBomb(gamePlayer.x, gamePlayer.y, x, y)) {
-          initialOverlapPlayers.add(playerId); // if player was in same tile as bomb when it was placed, allow them to pass through until they leave
+
+        const playerCenterX = gamePlayer.x + TILE_SIZE / 2;
+        const playerCenterY = gamePlayer.y + TILE_SIZE / 2;
+        const playerTileX = Math.floor(playerCenterX / TILE_SIZE);
+        const playerTileY = Math.floor(playerCenterY / TILE_SIZE);
+
+        if (playerTileX === x && playerTileY === y) {
+          initialOverlapPlayers.add(playerId); // if player is in same tile as bomb when it was placed, allow them to pass through until they leave
         }
       });
 
@@ -634,6 +657,10 @@ export function registerLobby(io: TypedSocketServer) {
       bombs.set(bombId, bomb);
 
       io.to(GAME_ROOM).emit("player:placeBomb", { id, bombId, x, y, range });
+       io.to(GAME_ROOM).emit("bomb:update", {
+    bombId,
+    allowedPassPlayers: Array.from(initialOverlapPlayers),
+  });
 
       // update cooldown timestamp
       lastBombTimes[id] = now;
@@ -771,12 +798,17 @@ export function registerLobby(io: TypedSocketServer) {
         io.to(LOBBY_ROOM).emit("game:end");
         io.to(PUBLIC_ROOM).emit("game:end");
 
+        cleanupGameState();
+
         socket.leave(GAME_ROOM);
         socket.leave(LOBBY_ROOM);
         gamePlayers.delete(winnerId);
       } else {
         if (gameActive && playerCount === 0) {
           const endResult = lobbyService.endGame();
+
+          cleanupGameState();
+
           io.to(LOBBY_ROOM).emit("game:end");
           io.to(PUBLIC_ROOM).emit("game:end");
           broadcastActivePlayers(); // Update active players display after game ends

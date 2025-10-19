@@ -403,6 +403,8 @@ const GamePage = () => {
     layer.appendChild(el);
   }
 
+  const explosionPatterns = new Map<string, Array<{x: number, y: number, texture: string}>>();
+
   function renderExplosions(bombs: Record<string, Bomb>) {
     if (!explosionLayer) return;
     explosionLayer.innerHTML = "";
@@ -410,61 +412,88 @@ const GamePage = () => {
     for (const b of Object.values(bombs)) {
       if (b.state !== bombState.Exploding) continue;
 
-      // center
-      renderExplosionTile(explosionLayer, b.x, b.y, explosionTextures.center);
+      const pattern = explosionPatterns.get(b.id);
+      if (!pattern) continue;
 
-      // 4 directions
-      const directions = [
-        {
-          dx: 0,
-          dy: -1,
-          body: explosionTextures.vertical,
-          end: explosionTextures.endUp,
-        }, // up
-        {
-          dx: 0,
-          dy: 1,
-          body: explosionTextures.vertical,
-          end: explosionTextures.endDown,
-        }, // down
-        {
-          dx: -1,
-          dy: 0,
-          body: explosionTextures.horizontal,
-          end: explosionTextures.endLeft,
-        }, // left
-        {
-          dx: 1,
-          dy: 0,
-          body: explosionTextures.horizontal,
-          end: explosionTextures.endRight,
-        }, // right
-      ];
-
-      for (const { dx, dy, body, end } of directions) {
-        for (let step = 1; step <= b.range; step++) {
-          const tx = b.x + dx * step;
-          const ty = b.y + dy * step;
-
-          const tile = getTile(tx, ty);
-          if (tile === 2 /* wall */) break; // don't render at all, stop propagation
-
-          if (tile === 1 /* destructible block */) {
-            destroyTile(tx, ty); // destroy the block
-          }
-
-          // Always draw body first
-          renderExplosionTile(explosionLayer, tx, ty, body);
-
-          // If last step or destructible block, also draw the end on top
-          if (step === b.range || tile === 1) {
-            renderExplosionTile(explosionLayer, tx, ty, end);
-            break;
-          }
-        }
+      for (const { x, y, texture } of pattern) {
+        renderExplosionTile(explosionLayer, x, y, texture);
       }
     }
   }
+
+//   function calculateExplosionPattern(bomb: Bomb) {
+//   const pattern: Array<{x: number, y: number, texture: string}> = [];
+  
+//   // Center
+//   pattern.push({ x: bomb.x, y: bomb.y, texture: explosionTextures.center });
+
+//   // 4 directions
+//   const directions = [
+//     { dx: 0, dy: -1, body: explosionTextures.vertical, end: explosionTextures.endUp },
+//     { dx: 0, dy: 1, body: explosionTextures.vertical, end: explosionTextures.endDown },
+//     { dx: -1, dy: 0, body: explosionTextures.horizontal, end: explosionTextures.endLeft },
+//     { dx: 1, dy: 0, body: explosionTextures.horizontal, end: explosionTextures.endRight },
+//   ];
+
+//   for (const { dx, dy, body, end } of directions) {
+//     for (let step = 1; step <= bomb.range; step++) {
+//       const tx = bomb.x + dx * step;
+//       const ty = bomb.y + dy * step;
+//       const tile = getTile(tx, ty);
+
+//       if (tile === 2) break; // Wall
+      
+//       if (tile === 1) {
+//         // Destructible - add end and stop
+//         pattern.push({ x: tx, y: ty, texture: end });
+//         break;
+//       }
+
+//       // Empty - add body
+//       pattern.push({ x: tx, y: ty, texture: body });
+      
+//       if (step === bomb.range) {
+//         // Max range - add end
+//         pattern.push({ x: tx, y: ty, texture: end });
+//       }
+//     }
+//   }
+
+//   return pattern;
+// }
+
+// Preview function - calculates fresh every frame
+// function renderBombPreview(bombs: Record<string, Bomb>) {
+//   if (!explosionLayer) return;
+  
+//   for (const b of Object.values(bombs)) {
+//     if (b.state !== bombState.Planted) continue;
+    
+//     // Calculate pattern based on current tile state
+//     const pattern = calculateExplosionPattern(b);
+    
+//     // Render with low opacity
+//     for (const { x, y, texture } of pattern) {
+//       const el = (
+//         <div
+//           className="absolute pointer-events-none"
+//           style={{
+//             left: `${x * TILE_SIZE}px`,
+//             top: `${y * TILE_SIZE}px`,
+//             width: `${TILE_SIZE}px`,
+//             height: `${TILE_SIZE}px`,
+//             backgroundImage: `url(${texture})`,
+//             backgroundSize: "cover",
+//             opacity: "0.25",
+//             imageRendering: "pixelated",
+//           }}
+//         />
+//       ) as HTMLElement;
+      
+//       explosionLayer.appendChild(el);
+//     }
+//   }
+// }
 
   function renderPowerups() {
     powerupLayer.innerHTML = "";
@@ -502,6 +531,7 @@ RENDER END
     renderPlayers(Game.get().players);
     renderBombs(Game.get().bombs);
     renderExplosions(Game.get().bombs);
+    // renderBombPreview(Game.get().bombs);
     renderPowerups();
     fpsEl.textContent = `FPS: ${fpsSignal.get()}`;
   });
@@ -582,6 +612,50 @@ RENDER END
     const bomb = g.bombs[bombId];
     if (!bomb) return;
 
+    // Calculate explosion pattern NOW, before tiles are destroyed
+    const pattern: Array<{x: number, y: number, texture: string}> = [];
+    
+    // Center explosion
+    pattern.push({ x: bomb.x, y: bomb.y, texture: explosionTextures.center });
+
+    // 4 directions
+    const directions = [
+      { dx: 0, dy: -1, body: explosionTextures.vertical, end: explosionTextures.endUp },
+      { dx: 0, dy: 1, body: explosionTextures.vertical, end: explosionTextures.endDown },
+      { dx: -1, dy: 0, body: explosionTextures.horizontal, end: explosionTextures.endLeft },
+      { dx: 1, dy: 0, body: explosionTextures.horizontal, end: explosionTextures.endRight },
+    ];
+
+    for (const { dx, dy, body, end } of directions) {
+      for (let step = 1; step <= bomb.range; step++) {
+        const tx = bomb.x + dx * step;
+        const ty = bomb.y + dy * step;
+        const tile = getTile(tx, ty);
+
+        if (tile === 2) {
+          // Wall - stop immediately
+          break;
+        }
+
+        if (tile === 1) {
+          // Destructible block - render end and stop
+          pattern.push({ x: tx, y: ty, texture: end });
+          break;
+        }
+
+        // Empty tile - render body
+        pattern.push({ x: tx, y: ty, texture: body });
+
+        // If this is the last step, also add end texture
+        if (step === bomb.range) {
+          pattern.push({ x: tx, y: ty, texture: end });
+        }
+      }
+    }
+
+    // Store the pattern for rendering
+    explosionPatterns.set(bombId, pattern);
+
     const updated = { ...bomb, state: bombState.Exploding };
 
     Game.set({
@@ -594,6 +668,9 @@ RENDER END
     const g = Game.get();
     const newBombs = { ...g.bombs };
     delete newBombs[bombId];
+
+    // Clean up the stored explosion pattern
+    explosionPatterns.delete(bombId);
 
     Game.set({
       ...g,
@@ -797,6 +874,29 @@ RENDER END
         break;
     }
   });
+
+  socket.on("game:end", () => {
+    const g = Game.get();
+
+    const resetPlayers: Record<string, Player> = {};
+    for (const [id, player] of Object.entries(g.players)) {
+      resetPlayers[id] = {
+        ...player,
+        lives: 3,
+        extraBomb: false,
+        extraRange: false,
+        detonator: false,
+        passBomb: false,
+        spectator: false,
+        eliminated: false,
+        speedUntil: 0,
+      };
+    }
+    Game.set({ ...g, players: resetPlayers, bombs: {} });
+
+    explosionPatterns.clear();
+  })
+
 
   onWindow("beforeunload", () => {
     if (socket.connected) {
