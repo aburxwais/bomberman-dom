@@ -38,6 +38,7 @@ import {
 import { focusGame } from "./focus";
 import { Bomb } from "../../game/bomb";
 import { bombState } from "../../game/bomb";
+import { playSound, registerSounds, stopSound } from "../../utils/sounds";
 
 type PowerupState = {
   id: string;
@@ -51,6 +52,12 @@ const NUM_TO_DIR = ["up", "right", "down", "left"] as const;
 function toDir(val: number | Direction): Direction {
   return (typeof val === "number" ? NUM_TO_DIR[val] : val) as Direction;
 }
+
+registerSounds({
+  kill: "/sounds/killed.mp3",
+  startingGame: "/sounds/starting_game.mp3",
+  win: "/sounds/win.mp3",
+});
 
 const GamePage = () => {
   const socket = getSocket();
@@ -455,80 +462,6 @@ const GamePage = () => {
     }
   }
 
-  //   function calculateExplosionPattern(bomb: Bomb) {
-  //   const pattern: Array<{x: number, y: number, texture: string}> = [];
-
-  //   // Center
-  //   pattern.push({ x: bomb.x, y: bomb.y, texture: explosionTextures.center });
-
-  //   // 4 directions
-  //   const directions = [
-  //     { dx: 0, dy: -1, body: explosionTextures.vertical, end: explosionTextures.endUp },
-  //     { dx: 0, dy: 1, body: explosionTextures.vertical, end: explosionTextures.endDown },
-  //     { dx: -1, dy: 0, body: explosionTextures.horizontal, end: explosionTextures.endLeft },
-  //     { dx: 1, dy: 0, body: explosionTextures.horizontal, end: explosionTextures.endRight },
-  //   ];
-
-  //   for (const { dx, dy, body, end } of directions) {
-  //     for (let step = 1; step <= bomb.range; step++) {
-  //       const tx = bomb.x + dx * step;
-  //       const ty = bomb.y + dy * step;
-  //       const tile = getTile(tx, ty);
-
-  //       if (tile === 2) break; // Wall
-
-  //       if (tile === 1) {
-  //         // Destructible - add end and stop
-  //         pattern.push({ x: tx, y: ty, texture: end });
-  //         break;
-  //       }
-
-  //       // Empty - add body
-  //       pattern.push({ x: tx, y: ty, texture: body });
-
-  //       if (step === bomb.range) {
-  //         // Max range - add end
-  //         pattern.push({ x: tx, y: ty, texture: end });
-  //       }
-  //     }
-  //   }
-
-  //   return pattern;
-  // }
-
-  // Preview function - calculates fresh every frame
-  // function renderBombPreview(bombs: Record<string, Bomb>) {
-  //   if (!explosionLayer) return;
-
-  //   for (const b of Object.values(bombs)) {
-  //     if (b.state !== bombState.Planted) continue;
-
-  //     // Calculate pattern based on current tile state
-  //     const pattern = calculateExplosionPattern(b);
-
-  //     // Render with low opacity
-  //     for (const { x, y, texture } of pattern) {
-  //       const el = (
-  //         <div
-  //           className="absolute pointer-events-none"
-  //           style={{
-  //             left: `${x * TILE_SIZE}px`,
-  //             top: `${y * TILE_SIZE}px`,
-  //             width: `${TILE_SIZE}px`,
-  //             height: `${TILE_SIZE}px`,
-  //             backgroundImage: `url(${texture})`,
-  //             backgroundSize: "cover",
-  //             opacity: "0.25",
-  //             imageRendering: "pixelated",
-  //           }}
-  //         />
-  //       ) as HTMLElement;
-
-  //       explosionLayer.appendChild(el);
-  //     }
-  //   }
-  // }
-
   function renderPowerups() {
     powerupLayer.innerHTML = "";
     const size = 32;
@@ -561,7 +494,31 @@ const GamePage = () => {
 RENDER END
 */
 
+  let walkingSoundPlaying = false;
+
   effect(() => {
+    const players = Game.get().players;
+    const meId = Game.get().meId;
+    const me = meId ? players[meId] : undefined;
+
+    // Handle walking sound for current player
+    if (me && !me.spectator) {
+      const isMoving = Math.abs(me.velocity.x) + Math.abs(me.velocity.y) > 0;
+
+      if (isMoving && !walkingSoundPlaying) {
+        // Start walking sound
+        playSound("walking", { volume: 0.3, loop: true });
+        walkingSoundPlaying = true;
+      } else if (!isMoving && walkingSoundPlaying) {
+        // Stop walking sound
+        stopSound("walking");
+        walkingSoundPlaying = false;
+      }
+    } else if (walkingSoundPlaying) {
+      // Player became spectator, stop sound
+      stopSound("walking");
+      walkingSoundPlaying = false;
+    }
     renderPlayers(Game.get().players);
     renderBombs(Game.get().bombs);
     renderExplosions(Game.get().bombs);
@@ -569,15 +526,6 @@ RENDER END
     renderPowerups();
     fpsEl.textContent = `FPS: ${fpsSignal.get()}`;
   });
-
-  // temp spawn (you can remove when server handles init fully)
-  // {
-  //   const tx = 1,
-  //     ty = 1;
-  //   const startPos = { x: tx * TILE_SIZE, y: ty * TILE_SIZE };
-  // insertPlayer(createPlayer("p1", "walt", startPos));
-  //   Game.set({ ...Game.get(), meId: "p1" });
-  // }
 
   if (socket.connected) {
     Game.set({ ...Game.get(), meId: socket.id });
@@ -642,6 +590,8 @@ RENDER END
   });
 
   socket.on("bomb:explode", ({ bombId }) => {
+    playSound("bombEx", { volume: 0.5 });
+
     const g = Game.get();
     const bomb = g.bombs[bombId];
     if (!bomb) return;
@@ -749,6 +699,13 @@ RENDER END
   socket.on(
     "game:kill",
     ({ killerId, killerSkin, victimId, victimSkin, isElimination }) => {
+      playSound("kill", { volume: 0.6 });
+
+      if (victimId === Game.get().meId) {
+        stopSound("walking");
+        walkingSoundPlaying = false;
+      }
+
       const entry: killFeedEntry = {
         id: crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`, // Fallback if not available
         killerId,
@@ -819,11 +776,17 @@ RENDER END
   });
 
   socket.on("game:timer", ({ timeLeft, isActive }) => {
+    if (isActive && !gameStartTimerActive.get()) {
+      playSound("startingGame", { volume: 0.7 });
+    }
+
     gameStartTimeLeft.set(timeLeft);
     gameStartTimerActive.set(isActive);
   });
 
   socket.on("game:winner", ({ username, skin }) => {
+    playSound("win", { volume: 0.8 });
+
     let timeLeft = 5;
     const winnerLayer = createWinnerOverlay(username, skin, timeLeft);
 

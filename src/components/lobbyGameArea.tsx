@@ -13,6 +13,7 @@ import {
   LOBBY_TILE_SIZE,
 } from "../game/lobby/lobbyMap";
 import type { LobbyPlayer } from "../types/lobby";
+import { playSound, stopSound } from "../utils/sounds"; // Add this import
 
 // Lobby game area constants
 const LOBBY_WIDTH = LOBBY_COLS * LOBBY_TILE_SIZE;
@@ -20,6 +21,9 @@ const LOBBY_HEIGHT = LOBBY_ROWS * LOBBY_TILE_SIZE;
 
 const LobbyGameArea = () => {
   const lobbyManager = new LobbyManager();
+
+  // Track walking sound state
+  let walkingSoundPlaying = false;
 
   // Create the lobby game area container
   const container = (
@@ -148,6 +152,17 @@ const LobbyGameArea = () => {
       // Update local player using game-like movement system
       const updated = lobbyManager.updateLobbyPlayer(me, deltaTime);
       Object.assign(me, updated);
+
+      // Handle walking sound for local player in lobby
+      const isMoving = Math.abs(me.velocity.x) + Math.abs(me.velocity.y) > 0;
+      
+      if (isMoving && !walkingSoundPlaying) {
+        playSound("walking", { volume: 0.2, loop: true }); // Lower volume for lobby
+        walkingSoundPlaying = true;
+      } else if (!isMoving && walkingSoundPlaying) {
+        stopSound("walking");
+        walkingSoundPlaying = false;
+      }
     }
 
     // Update other players with client-side prediction for smooth movement
@@ -186,6 +201,11 @@ const LobbyGameArea = () => {
   // Cleanup on unmount
   const cleanup = () => {
     cancelAnimationFrame(animationId);
+    // Stop walking sound on cleanup
+    if (walkingSoundPlaying) {
+      stopSound("walking");
+      walkingSoundPlaying = false;
+    }
     // Event listeners are automatically cleaned up by mini framework
   };
 

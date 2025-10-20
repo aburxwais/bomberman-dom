@@ -154,7 +154,7 @@ export function explodeBomb(
           player.spectator = false;
           player.facing = facingTowardCenter(spawn.x, spawn.y);
 
-          player.invulnerableUntil = Date.now() + 3000;
+          player.invulnerableUntil = INVULNERABLE_TIME;
 
           io.to(GAME_ROOM).emit("player:respawn", {
             id: playerID,
