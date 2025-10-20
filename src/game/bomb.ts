@@ -1,20 +1,25 @@
 // src/game/bomb.ts
 import { getTile, setTile } from "./map";
-import { PLAYER_HITBOX_H, PLAYER_HITBOX_W, PLAYER_SIZE, TILE_SIZE, RESPAWN_TIME, INVULNERABLE_TIME } from "./constants";
+import {
+  PLAYER_HITBOX_H,
+  PLAYER_HITBOX_W,
+  PLAYER_SIZE,
+  TILE_SIZE,
+  RESPAWN_TIME,
+  INVULNERABLE_TIME,
+} from "./constants";
 import { spawnPowerup } from "./powerups";
 
-export enum bombState {    
-  Planted = "planted",     // just planted, waiting to explode
+export enum bombState {
+  Planted = "planted", // just planted, waiting to explode
   Exploding = "exploding", // explosion active
-  Exploded = "exploded",   // finished, can be removed
+  Exploded = "exploded", // finished, can be removed
 }
-
 
 import type { TypedSocketServer } from "../../server/sockets/types";
 import { Direction } from "./types";
 import { facingTowardCenter } from "./constants";
 import { chatService } from "../../server/services/chatService";
-
 
 export interface Bomb {
   id: string;
@@ -101,52 +106,55 @@ export function explodeBomb(
         continue;
       }
 
-      player.lives -= 1;
+      if (!player.spectator) {
+        player.spectator = true;
+        player.lives -= 1;
 
-      const isElimination = player.lives <= 0;
-      io.to(GAME_ROOM).emit("game:kill", {
-        killerId: bomb.ownerId,
-        killerSkin: gamePlayers.get(bomb.ownerId)?.skin || "defaultRed",
-        victimId: playerID,
-        victimSkin: player.skin,
-        isElimination,
-      });
-
-      if (isElimination) {
-        io.to(GAME_ROOM).emit("player:eliminated", { id: playerID });
-        gamePlayers.delete(playerID);
-
-        const chatMessage = chatService.addMessage(
-          "Killing",
-          `Player ${player.username} was ELIMINATED by ${
-            gamePlayers.get(bomb.ownerId)?.username || "Unknown"
-          }`
-        );
-        io.to(GAME_ROOM).emit("chat", chatMessage);
-      } else {
-        io.to(GAME_ROOM).emit("player:hit", {
-          id: playerID,
-          by: { bombId: bomb.id, ownerId: bomb.ownerId },
-          lives: player.lives,
+        const isElimination = player.lives <= 0;
+        io.to(GAME_ROOM).emit("game:kill", {
+          killerId: bomb.ownerId,
+          killerSkin: gamePlayers.get(bomb.ownerId)?.skin || "defaultRed",
+          victimId: playerID,
+          victimSkin: player.skin,
+          isElimination,
         });
 
-        const chatMessage = chatService.addMessage(
-          "Killing",
-          `Player ${player.username} was killed by ${
-            gamePlayers.get(bomb.ownerId)?.username || "Unknown"
-          }`
-        );
-        io.to(GAME_ROOM).emit("chat", chatMessage);
+        if (isElimination) {
+          io.to(GAME_ROOM).emit("player:eliminated", { id: playerID });
+          gamePlayers.delete(playerID);
+
+          const chatMessage = chatService.addMessage(
+            "Killing",
+            `Player ${player.username} was ELIMINATED by ${
+              gamePlayers.get(bomb.ownerId)?.username || "Unknown"
+            }`
+          );
+          io.to(GAME_ROOM).emit("chat", chatMessage);
+        } else {
+          io.to(GAME_ROOM).emit("player:hit", {
+            id: playerID,
+            by: { bombId: bomb.id, ownerId: bomb.ownerId },
+            lives: player.lives,
+          });
+
+          const chatMessage = chatService.addMessage(
+            "Killing",
+            `Player ${player.username} was killed by ${
+              gamePlayers.get(bomb.ownerId)?.username || "Unknown"
+            }`
+          );
+          io.to(GAME_ROOM).emit("chat", chatMessage);
+        }
 
         // respawn after 3s
         setTimeout(() => {
           const spawn = player.spawn;
           player.x = spawn.x;
           player.y = spawn.y;
+          player.spectator = false;
           player.facing = facingTowardCenter(spawn.x, spawn.y);
 
           player.invulnerableUntil = Date.now() + 3000;
-
 
           io.to(GAME_ROOM).emit("player:respawn", {
             id: playerID,
@@ -175,7 +183,7 @@ export function explodeBomb(
 
         spawnPowerup(io, tx, ty);
         // if a soft tile is destroyed, there is a chance to spawn a powerup
-        
+
         break;
       }
 
@@ -190,7 +198,6 @@ export function explodeBomb(
         // const px = Math.floor(centerX / TILE_SIZE);
         // const py = Math.floor(centerY / TILE_SIZE);
 
-
         if (overlapsTile(player.x, player.y, tx, ty)) {
           hitPlayers.add(playerID);
 
@@ -199,53 +206,56 @@ export function explodeBomb(
             continue;
           }
 
-          player.lives -= 1;
+          if (!player.spectator) {
+            player.spectator = true;
+            player.lives -= 1;
 
-          const isElimination = player.lives <= 0;
-          io.to(GAME_ROOM).emit("game:kill", {
-            killerId: bomb.ownerId,
-            killerSkin: gamePlayers.get(bomb.ownerId)?.skin || "defaultRed",
-            victimId: playerID,
-            victimSkin: player.skin,
-            isElimination,
-          });
-
-          if (isElimination) {
-            io.to(GAME_ROOM).emit("player:eliminated", { id: playerID });
-            gamePlayers.delete(playerID);
-
-            const chatMessage = chatService.addMessage(
-              "Killing",
-              `Player ${player.username} was ELIMINATED by ${
-                gamePlayers.get(bomb.ownerId)?.username || "Unknown"
-              }`
-            );
-            io.to(GAME_ROOM).emit("chat", chatMessage);
-          } else {
-            io.to(GAME_ROOM).emit("player:hit", {
-              id: playerID,
-              by: { bombId: bomb.id, ownerId: bomb.ownerId },
-              lives: player.lives,
+            const isElimination = player.lives <= 0;
+            io.to(GAME_ROOM).emit("game:kill", {
+              killerId: bomb.ownerId,
+              killerSkin: gamePlayers.get(bomb.ownerId)?.skin || "defaultRed",
+              victimId: playerID,
+              victimSkin: player.skin,
+              isElimination,
             });
 
-            const chatMessage = chatService.addMessage(
-              "Killing",
-              `Player ${player.username} was killed by ${
-                gamePlayers.get(bomb.ownerId)?.username || "Unknown"
-              }`
-            );
+            if (isElimination) {
+              io.to(GAME_ROOM).emit("player:eliminated", { id: playerID });
+              gamePlayers.delete(playerID);
 
-            io.to(GAME_ROOM).emit("chat", chatMessage);
+              const chatMessage = chatService.addMessage(
+                "Killing",
+                `Player ${player.username} was ELIMINATED by ${
+                  gamePlayers.get(bomb.ownerId)?.username || "Unknown"
+                }`
+              );
+              io.to(GAME_ROOM).emit("chat", chatMessage);
+            } else {
+              io.to(GAME_ROOM).emit("player:hit", {
+                id: playerID,
+                by: { bombId: bomb.id, ownerId: bomb.ownerId },
+                lives: player.lives,
+              });
+
+              const chatMessage = chatService.addMessage(
+                "Killing",
+                `Player ${player.username} was killed by ${
+                  gamePlayers.get(bomb.ownerId)?.username || "Unknown"
+                }`
+              );
+
+              io.to(GAME_ROOM).emit("chat", chatMessage);
+            }
 
             // respawn after 3s
             setTimeout(() => {
               const spawn = player.spawn;
               player.x = spawn.x;
               player.y = spawn.y;
+              player.spectator = false;
               player.facing = facingTowardCenter(spawn.x, spawn.y);
 
-              player.invulnerableUntil = Date.now() + 3000;
-
+              player.invulnerableUntil = INVULNERABLE_TIME;
 
               io.to(GAME_ROOM).emit("player:respawn", {
                 id: playerID,
@@ -275,8 +285,6 @@ export function explodeBomb(
       username: winner.username, // TODO: pass real username
       skin: winner.skin as "defaultRed" | "rick" | "bat" | "viking",
     });
-
-    
   } else if (gamePlayers.size === 0) {
     io.to(GAME_ROOM).emit("game:end");
   }
@@ -301,9 +309,9 @@ function overlapsTile(
   // Build a smaller AABB (hitbox) centered on the sprite
   const HALF_H = PLAYER_HITBOX_H / 2;
   const HALF_W = PLAYER_HITBOX_W / 2;
-  const playerLeft   = centerX - HALF_W;
-  const playerRight  = centerX + HALF_W;
-  const playerTop    = centerY - HALF_H;
+  const playerLeft = centerX - HALF_W;
+  const playerRight = centerX + HALF_W;
+  const playerTop = centerY - HALF_H;
   const playerBottom = centerY + HALF_H;
 
   return (
