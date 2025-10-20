@@ -6,14 +6,25 @@ import { setupSockets } from "./sockets";
 import { addUsernameHandler, listPlayersHandler, ensurePlayerExists, attachSocket } from "./api/userApi";
 import { getChatHistory } from "./api/chatApi";
 import { lobbyService } from "./services/lobbyService";
+import dotenv from "dotenv";
+
+dotenv.config();
 
 const app = express();
 const server = http.createServer(app);
 
+const HOSTING_IP = process.env.HOSTING_IP || "localhost";
+const PORT = 8080;
+
 // HTTP middleware
 app.use(express.json());
 app.use(cors({
-  origin: ["http://localhost:5173", "http://localhost:5174"],
+  origin: [
+    `http://${HOSTING_IP}:5173`,
+    `http://${HOSTING_IP}:5174`,
+    "http://localhost:5173",
+    "http://localhost:5174"
+  ],
   methods: ["GET", "POST"],
   allowedHeaders: ["Content-Type"],
   credentials: false,
@@ -83,6 +94,6 @@ io.on("connection", (socket) => {
 // Reset lobby state on server start
 lobbyService.reset();
 
-server.listen(8080, () => {
-  console.log("HTTP+WS on http://localhost:8080");
+server.listen(PORT, HOSTING_IP, () => {
+  console.log(`HTTP+WS on http://${HOSTING_IP}:${PORT}`);
 });

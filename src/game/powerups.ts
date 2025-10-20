@@ -13,6 +13,14 @@ const POWERUP_CHANCES: Record<PowerupItem["type"], number> = {
   // MAKE SURE IT SUMS TO 1.0 LOL
 };
 
+function generateUUID(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    const r = Math.random() * 16 | 0;
+    const v = c === 'x' ? r : (r & 0x3 | 0x8);
+    return v.toString(16);
+  });
+}
+
 export function applyPowerup(
   player: PlayerState,
   powerup: PowerupItem["type"]
@@ -85,7 +93,7 @@ function debugPlayerPowerups(playerId: string) {
   if (!player) return;
 
   const now = Date.now();
-  const active: Record<string, any> = {};
+  const active: Record<string, boolean | number | string> = {};
 
   if (player.extraBomb) active.extraBomb = true;
   if (player.extraRange) active.extraRange = true;
@@ -117,7 +125,7 @@ export function spawnPowerup(io: TypedSocketServer, x: number, y: number) {
   // const type: PowerupItem["type"] = "extraRange";
   const type = randomPowerupType();
 
-  const id = crypto.randomUUID();
+  const id = generateUUID();
 
   const powerup = { id, type, x, y };
   powerupItems.set(id, powerup);

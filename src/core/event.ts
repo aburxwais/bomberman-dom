@@ -57,6 +57,9 @@ export function initEvents(root: HTMLElement | Document = document): void {
   Object.entries(events).forEach(([eventName, handlers]: [string, EventHandler[]]) => {
     if (initializedEvents.has(eventName)) return;
 
+    // Don't use passive for keyboard events that might need preventDefault
+    const isKeyboardEvent = eventName === 'keydown' || eventName === 'keyup' || eventName === 'keypress';
+    
     root.addEventListener(
       eventName,
       (e: Event) => {
@@ -73,7 +76,7 @@ export function initEvents(root: HTMLElement | Document = document): void {
           }
         }
       },
-      { passive: true } // Improves scroll/touch performance
+      { passive: !isKeyboardEvent } // Don't use passive for keyboard events
     );
 
     initializedEvents.add(eventName);

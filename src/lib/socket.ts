@@ -6,7 +6,8 @@ let s: Socket<ServerToClientEvents, ClientToServerEvents> | null = null;
 
 export function getSocket() {
   if (!s) {
-    s = io("http://localhost:8080", {
+    const HOSTING_IP = import.meta.env.VITE_HOSTING_IP || "localhost";
+    s = io(`http://${HOSTING_IP}:8080`, {
       autoConnect: false,
       transports: ["websocket"],
     });
@@ -16,4 +17,3 @@ export function getSocket() {
   } 
   return s;
 }
-
