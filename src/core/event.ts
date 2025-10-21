@@ -109,16 +109,88 @@ export function off(eventName?: string, selector?: string): void {
   initializedEvents.delete(eventName);
 }
 
+
 /**
  * Registers a window event listener using the framework's event system
- * @param eventName - The window event type (e.g., 'popstate', 'beforeunload')
- * @param callback - The event handler function
+ * Supports options (passive/capture/once). For keyboard events, passive defaults to false.
+ * Use offWindow to remove listeners.
  */
-export function onWindow(eventName: string, callback: (event: Event) => void): void {
+type WindowEventCallback = (event: Event) => void;
+
+// Keep a registry so we can remove listeners later with correct options
+const windowEventRegistry = new Map<string, Map<WindowEventCallback, AddEventListenerOptions>>();
+
+export function onWindow(
+  eventName: string,
+  callback: WindowEventCallback,
+  options?: AddEventListenerOptions
+): void {
   if (!eventName || typeof callback !== "function") {
     console.warn("Invalid window event listener parameters:", { eventName, callback });
     return;
   }
 
-  window.addEventListener(eventName, callback);
+  const isKeyboardEvent =
+    eventName === "keydown" || eventName === "keyup" || eventName === "keypress";
+
+  // Default passive=false for keyboard events so preventDefault() works
+  const finalOptions: AddEventListenerOptions = {
+    passive: options?.passive ?? !isKeyboardEvent,
+    capture: options?.capture ?? false,
+    once: options?.once ?? false,
+    signal: options?.signal,
+  };
+
+  // Avoid duplicate registrations of the same callback for the same event
+  if (!windowEventRegistry.has(eventName)) {
+    windowEventRegistry.set(eventName, new Map());
+  }
+  const cbMap = windowEventRegistry.get(eventName)!;
+  if (cbMap.has(callback)) {
+    // Already registered; first remove old one, then re-add with new options
+    const prev = cbMap.get(callback)!;
+    window.removeEventListener(eventName, callback as EventListener, prev);
+  }
+
+  window.addEventListener(eventName, callback as EventListener, finalOptions);
+  cbMap.set(callback, finalOptions);
+}
+
+/**
+ * Removes window event listeners registered via onWindow.
+ * - If no args: removes all window listeners registered through this module.
+ * - If only eventName: removes all listeners for that event.
+ * - If both: removes that specific listener.
+ */
+export function offWindow(eventName?: string, callback?: WindowEventCallback): void {
+  // Remove everything
+  if (!eventName) {
+    for (const [evt, cbMap] of windowEventRegistry) {
+      for (const [cb, opts] of cbMap) {
+        window.removeEventListener(evt, cb as EventListener, opts);
+      }
+    }
+    windowEventRegistry.clear();
+    return;
+  }
+
+  const cbMap = windowEventRegistry.get(eventName);
+  if (!cbMap) return;
+
+  // Remove all for this event
+  if (!callback) {
+    for (const [cb, opts] of cbMap) {
+      window.removeEventListener(eventName, cb as EventListener, opts);
+    }
+    windowEventRegistry.delete(eventName);
+    return;
+  }
+
+  // Remove specific listener
+  const opts = cbMap.get(callback);
+  if (opts) {
+    window.removeEventListener(eventName, callback as EventListener, opts);
+    cbMap.delete(callback);
+    if (cbMap.size === 0) windowEventRegistry.delete(eventName);
+  }
 }

@@ -12,7 +12,7 @@ import {
   powerupTextures,
   getPowerupTexture,
 } from "../../game/textures";
-import { createSignal, effect, on, onWindow } from "mini";
+import { createSignal, effect, on, onWindow, offWindow } from "mini";
 import { createPlayer } from "../../game/player";
 import { Game, patchPlayer } from "../../game/state";
 import { startLoop, fpsSignal } from "../../game/loop";
@@ -61,6 +61,31 @@ registerSounds({
 
 const GamePage = () => {
   const socket = getSocket();
+
+  const blockIfSpectator = (e: Event) => {
+    const g = Game.get?.();
+    const me =
+      g && typeof g.meId !== "undefined" && g.players
+        ? g.players[g.meId]
+        : undefined;
+    if (!me) return;
+    const lives = typeof me.lives === "number" ? me.lives : 1;
+    const eliminated = (me as Player).eliminated === true;
+    if (me.spectator || eliminated || lives <= 0) {
+      e.preventDefault();
+      (e as Event & { stopImmediatePropagation?: () => void }).stopImmediatePropagation?.();
+    }
+  };
+
+  // Register with capture and passive: false so preventDefault works
+  onWindow("keydown", blockIfSpectator, { capture: true, passive: false });
+  onWindow("keyup", blockIfSpectator, { capture: true, passive: false });
+
+  // Clean up on unload/navigation
+  onWindow("beforeunload", () => {
+    offWindow("keydown", blockIfSpectator);
+    offWindow("keyup", blockIfSpectator);
+  });
 
   const killFeed = createSignal<killFeedEntry[]>([]);
 

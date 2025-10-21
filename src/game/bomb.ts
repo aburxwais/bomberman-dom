@@ -144,26 +144,26 @@ export function explodeBomb(
             }`
           );
           io.to(GAME_ROOM).emit("chat", chatMessage);
+
+          // respawn after 3s
+          setTimeout(() => {
+            const spawn = player.spawn;
+            player.x = spawn.x;
+            player.y = spawn.y;
+            player.spectator = false;
+            player.facing = facingTowardCenter(spawn.x, spawn.y);
+
+            player.invulnerableUntil = Date.now() + INVULNERABLE_TIME;
+
+            io.to(GAME_ROOM).emit("player:respawn", {
+              id: playerID,
+              x: player.x,
+              y: player.y,
+              facing: facingTowardCenter(player.x, player.y),
+              lives: player.lives,
+            });
+          }, RESPAWN_TIME);
         }
-
-        // respawn after 3s
-        setTimeout(() => {
-          const spawn = player.spawn;
-          player.x = spawn.x;
-          player.y = spawn.y;
-          player.spectator = false;
-          player.facing = facingTowardCenter(spawn.x, spawn.y);
-
-          player.invulnerableUntil = INVULNERABLE_TIME;
-
-          io.to(GAME_ROOM).emit("player:respawn", {
-            id: playerID,
-            x: player.x,
-            y: player.y,
-            facing: facingTowardCenter(player.x, player.y),
-            lives: player.lives,
-          });
-        }, RESPAWN_TIME);
       }
     }
   }
@@ -255,7 +255,7 @@ export function explodeBomb(
               player.spectator = false;
               player.facing = facingTowardCenter(spawn.x, spawn.y);
 
-              player.invulnerableUntil = INVULNERABLE_TIME;
+              player.invulnerableUntil = Date.now() + INVULNERABLE_TIME;
 
               io.to(GAME_ROOM).emit("player:respawn", {
                 id: playerID,
