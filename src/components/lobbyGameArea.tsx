@@ -157,7 +157,7 @@ const LobbyGameArea = () => {
       const isMoving = Math.abs(me.velocity.x) + Math.abs(me.velocity.y) > 0;
       
       if (isMoving && !walkingSoundPlaying) {
-        playSound("walking", { volume: 0.2, loop: true }); // Lower volume for lobby
+        playSound("walking", { volume: 0.5, loop: true }); // Lower volume for lobby
         walkingSoundPlaying = true;
       } else if (!isMoving && walkingSoundPlaying) {
         stopSound("walking");

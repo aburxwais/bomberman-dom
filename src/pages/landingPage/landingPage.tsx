@@ -25,7 +25,7 @@ const LandingPage = () => {
   // Function to start music after user interaction
   const startMusic = () => {
     if (!musicStarted) {
-      playSound("music", { loop: true, volume: 0.4 });
+      playSound("music", { loop: true, volume: 0.5 });
       musicStarted = true;
     }
   };

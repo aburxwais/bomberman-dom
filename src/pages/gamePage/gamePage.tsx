@@ -532,7 +532,7 @@ RENDER END
 
       if (isMoving && !walkingSoundPlaying) {
         // Start walking sound
-        playSound("walking", { volume: 0.4, loop: true });
+        playSound("walking", { volume: 0.6, loop: true });
         walkingSoundPlaying = true;
       } else if (!isMoving && walkingSoundPlaying) {
         // Stop walking sound
@@ -802,7 +802,7 @@ RENDER END
 
   socket.on("game:timer", ({ timeLeft, isActive }) => {
     if (isActive && !gameStartTimerActive.get()) {
-      playSound("startingGame", { volume: 0.4 });
+      playSound("startingGame", { volume: 0.6 });
     }
 
     gameStartTimeLeft.set(timeLeft);
