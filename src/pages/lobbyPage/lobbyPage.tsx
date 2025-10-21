@@ -4,6 +4,14 @@ import ChatPanel from "../../components/chatPanel";
 import LobbyGameArea from "../../components/lobbyGameArea";
 import LobbyHowToPlay from "../../components/lobbyHowToPlay";
 import { SkinSelection } from "../../components/chooseSkin";
+import { registerSounds, playSound } from "../../utils/sounds"; // Add this import
+
+// Register sounds at the top
+registerSounds({
+  bombEx: "/sounds/bomb_explosion.mp3",
+  lobbyJoin: "/sounds/lobby_join.mp3",
+  walking: "/sounds/walking.mp3"
+});
 
 const LobbyPage = () => {
   const socket = getSocket();
@@ -109,7 +117,13 @@ const LobbyPage = () => {
   gameOngoing.subscribe(rerenderTimer);
 
   socket.on("lobby:counter", (p: { count: number; waitingCount: number }) => {
+    const previousCount = Count.get();
     Count.set(p.count);
+    
+    // Play sound when a new player joins (count increases)
+    if (p.count > previousCount) {
+      playSound("lobbyJoin", { volume: 0.5 });
+    }
   });
 
   socket.on("lobby:timer", (p: { timeLeft: number; isActive: boolean }) => {

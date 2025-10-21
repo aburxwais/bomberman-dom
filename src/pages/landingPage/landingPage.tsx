@@ -12,12 +12,30 @@ import {
   subscribeToUpdates,
   initializeUpdates,
 } from "../../game/landing";
+import { playSound, registerSounds, stopSound } from "../../utils/sounds";
+
+registerSounds({
+  music: "/sounds/lobby_music.mp3",
+});
 
 const LandingPage = () => {
   const Username = createSignal("");
+  let musicStarted = false;
+
+  // Function to start music after user interaction
+  const startMusic = () => {
+    if (!musicStarted) {
+      playSound("music", { loop: true, volume: 0.5 });
+      musicStarted = true;
+    }
+  };
 
   const handleSubmit = async (e: SubmitEvent) => {
     e.preventDefault();
+    
+    // Start music on first user interaction
+    startMusic();
+    
     const inputEl = document.getElementById(
       "username"
     ) as HTMLInputElement | null;
@@ -27,7 +45,7 @@ const LandingPage = () => {
     Username.set(username);
     errorMessage.set("");
     isConnecting.set(true);
-    isWaiting.set(false); // reset any stale waiting state
+    isWaiting.set(false);
 
     try {
       const HOSTING_IP = import.meta.env.VITE_HOSTING_IP || "localhost";
@@ -42,12 +60,12 @@ const LandingPage = () => {
       errorMessage.set(err instanceof Error ? err.message : "Failed to join");
       isConnecting.set(false);
       isWaiting.set(false);
+      
       return;
     }
 
     const socket = getSocket();
 
-    // If already connected from status view, reset
     if (socket.connected) socket.disconnect();
 
     socket.auth = { username };
@@ -70,6 +88,9 @@ const LandingPage = () => {
         if (authData.status === "active") {
           setUserWaiting(false);
           isWaiting.set(false);
+          
+          stopSound("music");
+          
           navigate("/lobby");
           socket.emit("chat", `${username} has joined the lobby`);
         } else {
@@ -82,6 +103,9 @@ const LandingPage = () => {
           socket.on("lobby:promoted", () => {
             setUserWaiting(false);
             isWaiting.set(false);
+            
+            stopSound("music");
+            
             navigate("/lobby");
             socket.emit("chat", `${username} has been promoted to the lobby`);
           });
@@ -93,6 +117,7 @@ const LandingPage = () => {
       isConnecting.set(false);
       isWaiting.set(false);
       errorMessage.set(message || "Unable to join");
+      
       socket.disconnect();
     });
 
@@ -100,6 +125,7 @@ const LandingPage = () => {
       isConnecting.set(false);
       isWaiting.set(false);
       errorMessage.set("Connection failed. Please try again.");
+      
       socket.disconnect();
     });
 
@@ -141,7 +167,12 @@ const LandingPage = () => {
             className="border disabled:cursor-not-allowed outline-none text-white border-gray-300 p-4 rounded-lg w-150"
             maxLength={15}
             disabled={isConnecting.get()}
-            onInput={(e) => Username.set((e.target as HTMLInputElement).value)}
+            onInput={(e) => {
+              Username.set((e.target as HTMLInputElement).value);
+              // Start music on input interaction too
+              startMusic();
+            }}
+            onFocus={startMusic} // Start music when input is focused
           />
 
           <button id="join-btn" type="submit" className="button">
@@ -197,7 +228,6 @@ const LandingPage = () => {
     </div>
   ) as HTMLElement;
 
-  // Setup game state management
   setupSocketListeners();
   subscribeToUpdates(view);
 
@@ -211,9 +241,9 @@ const LandingPage = () => {
   onWindow("beforeunload", () => {
     const s = getSocket();
     if (s.connected) s.disconnect();
+    stopSound("music");
   });
 
-  // Initialize all updates
   initializeUpdates(view);
 
   return view;

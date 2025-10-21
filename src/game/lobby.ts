@@ -9,6 +9,7 @@ import { renderSolidLayer } from "./lobby/lobbyRenderer";
 import type { LobbyPlayer, LobbyBomb } from "../types/lobby";
 import type { Skin } from "./sprites";
 import { chatService } from "../../server/services/chatService";
+import { playSound } from "../utils/sounds"; // Add this import
 
 // Lobby constants
 const LOBBY_PLAYER_SIZE = PLAYER_SIZE * 0.8;
@@ -134,6 +135,9 @@ export class LobbyManager {
       const currentBombs = this.lobbyBombs.get();
       const bomb = currentBombs[data.bombId];
       if (bomb) {
+        // Play explosion sound
+        playSound("bombEx", { volume: 0.3 }); // Lower volume for lobby
+        
         this.lobbyBombs.set({
           ...currentBombs,
           [data.bombId]: { ...bomb, state: bombState.Exploding }
@@ -255,6 +259,9 @@ export class LobbyManager {
       const currentBombs = this.lobbyBombs.get();
       const bomb = currentBombs[bombId];
       if (bomb && bomb.state === bombState.Planted) {
+        // Play explosion sound for local bomb
+        playSound("bombEx", { volume: 0.3 }); // Lower volume for lobby
+        
         this.lobbyBombs.set({
           ...currentBombs,
           [bombId]: { ...bomb, state: bombState.Exploding }

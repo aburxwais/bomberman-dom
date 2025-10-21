@@ -22,11 +22,11 @@ addRoute("/", () => {
 });
 
 addRoute("/lobby", () => {
-  // if (!canAccess()) {
-  //   navigate("/");
-  //   root.render(<LandingPage />);
-  //   return;
-  // }
+  if (!canAccess()) {
+    navigate("/");
+    root.render(<LandingPage />);
+    return;
+  }
   root.render(<LobbyPage />);
 });
 
