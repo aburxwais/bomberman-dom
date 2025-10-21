@@ -122,7 +122,7 @@ const LobbyPage = () => {
     
     // Play sound when a new player joins (count increases)
     if (p.count > previousCount) {
-      playSound("lobbyJoin", { volume: 0.5 });
+      playSound("lobbyJoin", { volume: 0.4 });
     }
   });
 

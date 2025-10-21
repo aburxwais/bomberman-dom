@@ -507,7 +507,7 @@ RENDER END
 
       if (isMoving && !walkingSoundPlaying) {
         // Start walking sound
-        playSound("walking", { volume: 0.3, loop: true });
+        playSound("walking", { volume: 0.4, loop: true });
         walkingSoundPlaying = true;
       } else if (!isMoving && walkingSoundPlaying) {
         // Stop walking sound
@@ -590,7 +590,7 @@ RENDER END
   });
 
   socket.on("bomb:explode", ({ bombId }) => {
-    playSound("bombEx", { volume: 0.5 });
+    playSound("bombEx", { volume: 0.4 });
 
     const g = Game.get();
     const bomb = g.bombs[bombId];
@@ -777,7 +777,7 @@ RENDER END
 
   socket.on("game:timer", ({ timeLeft, isActive }) => {
     if (isActive && !gameStartTimerActive.get()) {
-      playSound("startingGame", { volume: 0.7 });
+      playSound("startingGame", { volume: 0.4 });
     }
 
     gameStartTimeLeft.set(timeLeft);
@@ -785,7 +785,7 @@ RENDER END
   });
 
   socket.on("game:winner", ({ username, skin }) => {
-    playSound("win", { volume: 0.8 });
+    playSound("win", { volume: 0.6 });
 
     let timeLeft = 5;
     const winnerLayer = createWinnerOverlay(username, skin, timeLeft);
