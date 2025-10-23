@@ -29,7 +29,7 @@ export interface Player {
   extraRange?: boolean;
   detonator?: boolean;
   passBomb?: boolean;
-  
+  invulnerableUntil?: number;
   spectator: boolean; // true if player is a spectator
   eliminated: boolean; // true if player has been eliminated (no more lives)
 }

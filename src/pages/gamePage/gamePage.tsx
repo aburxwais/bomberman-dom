@@ -268,7 +268,7 @@ const GamePage = () => {
           {hasAnyPowerup(p) && !p.spectator && !isEliminated ? (
             <div className="flex items-center gap-1 ml-auto">
               {p.extraBomb && (
-                <span className="ml-2 text-gray-400"> Speed</span>
+                <img src=" " alt="" />
               )}
               {p.extraRange && (
                 <span className=" ml-2 text-gray-400"> Extra Range </span>
