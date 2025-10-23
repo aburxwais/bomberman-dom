@@ -265,26 +265,56 @@ const GamePage = () => {
               ))}
             </div>
           )}
-          {hasAnyPowerup(p) && !p.spectator && !isEliminated ? (
+         {hasAnyPowerup(p) && !p.spectator && !isEliminated ? (
             <div className="flex items-center gap-1 ml-auto">
               {p.extraBomb && (
-                <img src=" " alt="" />
+                <img
+                  src={getPowerupTexture("extraBomb")}
+                  alt="Extra Bomb"
+                  className="w-6 h-6"
+                />
               )}
               {p.extraRange && (
-                <span className=" ml-2 text-gray-400"> Extra Range </span>
+                <img
+                  src={getPowerupTexture("extraRange")}
+                  alt="Extra Range"
+                  className="w-6 h-6"
+                />
               )}
               {p.detonator && (
-                <span className="ml-2 text-gray-400"> Detonator</span>
+                <img
+                  src={getPowerupTexture("detonator")}
+                  alt="Detonator"
+                  className="w-6 h-6"
+                />
               )}
-              {p.passBomb && (
-                <span className="ml-2 text-gray-400"> Pass Bomb </span>
+              {p.passBomb && p.passBomb > Date.now() && (
+                <img
+                  src={getPowerupTexture("passBomb")}
+                  alt="Pass Bomb"
+                  className="w-6 h-6"
+                />
               )}
               {p.speedUntil && p.speedUntil > Date.now() && (
-                <span className="ml-2 text-gray-400"> Speed </span>
+                <img
+                  src={getPowerupTexture("speed")}
+                  alt="Speed"
+                  className="w-6 h-6"
+                />
               )}
+              {p.invulnerableUntil && p.invulnerableUntil > Date.now() && (
+                <img
+                  src={getPowerupTexture("invincible")}
+                  alt="Invincible"
+                  className="w-6 h-6"
+                />
+              )}
+              
             </div>
-          ) : (
-            <span className="ml-2 text-gray-400"> No Powerup </span>
+          ): (
+            <div className="ml-auto">
+              <span className="text-gray-400 italic text-sm">No Powerups</span>
+              </div>
           )}
         </div>
       ) as HTMLElement;
