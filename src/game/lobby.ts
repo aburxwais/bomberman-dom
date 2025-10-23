@@ -134,7 +134,7 @@ export class LobbyManager {
     this.socket.on("lobby:bomb:explode", (data: { bombId: string }) => {
       const currentBombs = this.lobbyBombs.get();
       const bomb = currentBombs[data.bombId];
-      if (bomb) {
+      if (bomb.state === bombState.Exploded) {
         // Play explosion sound
         playSound("bombEx", { volume: 0.3 }); // Lower volume for lobby
         
@@ -258,7 +258,7 @@ export class LobbyManager {
     setTimeout(() => {
       const currentBombs = this.lobbyBombs.get();
       const bomb = currentBombs[bombId];
-      if (bomb && bomb.state === bombState.Planted) {
+      if (bomb && bomb.state === bombState.Exploded) {
         // Play explosion sound for local bomb
         playSound("bombEx", { volume: 0.3 }); // Lower volume for lobby
         
