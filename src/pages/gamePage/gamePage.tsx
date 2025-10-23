@@ -619,14 +619,15 @@ RENDER END
   });
 
   socket.on("player:move", (data) => {
-    const { id, x, y, vx, vy, facing, skin } = data;
+    const { id } = data;
     if (id === Game.get().meId) return;
-    patchPlayer(id, {
-      position: { x, y },
-      velocity: { x: vx ?? 0, y: vy ?? 0 },
-      facing: toDir(facing ?? Direction.Down),
-      skin: (skin ?? "defaultRed") as Skin,
-    });
+    if (!eventBuffers[id]) eventBuffers[id] = {};
+    eventBuffers[id].move = data;
+  });
+  
+  socket.on("player:skinChange", ({ id, skin }) => {
+    if (!eventBuffers[id]) eventBuffers[id] = {};
+    eventBuffers[id].skinChange = skin;
   });
 
   socket.on("player:placeBomb", ({ id, bombId, x, y, range }) => {
