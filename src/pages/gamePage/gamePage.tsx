@@ -382,46 +382,52 @@ const GamePage = () => {
 
   on("click", "#game-shell", () => gameShell.focus());
   setTimeout(() => gameShell.focus(), 0);
+  const lastSpriteURL: Record<string, string> = {};
 
   function renderPlayers(players: Record<string, Player>) {
     for (const [id, el] of playerElements) {
       if (!players[id]) {
         el.remove();
         playerElements.delete(id);
+        delete lastSpriteURL[id];
       }
     }
-
+  
     for (const id in players) {
       const p = players[id];
       if (p.spectator) {
-        // Remove element if player is now a spectator
         const el = playerElements.get(id);
         if (el) {
           el.remove();
           playerElements.delete(id);
+          delete lastSpriteURL[id];
         }
-        continue; // Skip rendering
+        continue;
       }
-
+  
       const holder = playerElements.get(id) ?? createPlayerElement(p);
-
+  
       const offset = (TILE_SIZE - PLAYER_SIZE) / 2;
       const x = Math.round(p.position.x + offset);
       const y = Math.round(p.position.y + offset);
       holder.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-
+  
       const sprite = holder.firstElementChild as HTMLElement;
-
+  
+      // get the correct sprite url for the current skin + facing + movement
       const url = getSprite(p.skin as Skin, p.facing, {
         isRunning: Math.abs(p.velocity.x) + Math.abs(p.velocity.y) > 0,
         frame: p.animFrame,
       });
-      if (url && sprite.style.backgroundImage !== `url("${url}")`) {
+  
+      // only update background if the sprite actually changed
+      if (url && lastSpriteURL[id] !== url) {
         sprite.style.backgroundImage = `url("${url}")`;
+        lastSpriteURL[id] = url;
       }
     }
   }
-
+  
   function renderBombs(bombs: Record<string, Bomb>) {
     if (!bombLayer) return;
 
