@@ -221,8 +221,9 @@ const GamePage = () => {
         player.extraBomb ||
         player.extraRange ||
         player.detonator ||
-        player.passBomb ||
-        (player.speedUntil && player.speedUntil > Date.now())
+        (player.passBomb && player.passBomb > Date.now()) || // Check timestamp
+        (player.speedUntil && player.speedUntil > Date.now()) ||
+        (player.invulnerableUntil && player.invulnerableUntil > Date.now())
       );
     };
     // Sort so current player is first
@@ -556,11 +557,34 @@ RENDER END
 */
 
   let walkingSoundPlaying = false;
+  const eventBuffers: Record<string, { skinChange?: Skin; move?: any }> = {};
 
   effect(() => {
     const players = Game.get().players;
     const meId = Game.get().meId;
     const me = meId ? players[meId] : undefined;
+
+    for (const id in eventBuffers) {
+      const buffer = eventBuffers[id];
+      if (!buffer) continue;
+  
+      if (buffer.skinChange) {
+        patchPlayer(id, { skin: buffer.skinChange });
+        buffer.skinChange = undefined;
+      }
+  
+      if (buffer.move) {
+        const { x, y, vx, vy, facing } = buffer.move;
+        patchPlayer(id, {
+          position: { x, y },
+          velocity: { x: vx ?? 0, y: vy ?? 0 },
+          facing: toDir(facing ?? Direction.Down),
+        });
+        buffer.move = undefined;
+      }
+  
+      if (!buffer.skinChange && !buffer.move) delete eventBuffers[id];
+    }
 
     // Handle walking sound for current player
     if (me && !me.spectator) {
@@ -618,6 +642,8 @@ RENDER END
     root.prepend(floorLayer, solidLayer);
   });
 
+
+
   socket.on("player:move", (data) => {
     const { id } = data;
     if (id === Game.get().meId) return;
@@ -629,6 +655,7 @@ RENDER END
     if (!eventBuffers[id]) eventBuffers[id] = {};
     eventBuffers[id].skinChange = skin;
   });
+
 
   socket.on("player:placeBomb", ({ id, bombId, x, y, range }) => {
     const g = Game.get();
@@ -905,7 +932,7 @@ RENDER END
         patchPlayer(id, { speedUntil: now + 5000 });
         break;
       case "extraLife":
-        patchPlayer(id, { lives: player.lives + 1 });
+        patchPlayer(id, { lives: Math.min(player.lives + 1,3) });
         break;
       case "extraBomb":
         patchPlayer(id, { extraBomb: true });
@@ -917,7 +944,10 @@ RENDER END
         patchPlayer(id, { detonator: true });
         break;
       case "passBomb":
-        patchPlayer(id, { passBomb: true });
+        patchPlayer(id, { passBomb: now + 1000 });
+        break;
+      case "invincible": 
+        patchPlayer(id, { invulnerableUntil: now + 10000 });
         break;
     }
   });
@@ -947,12 +977,17 @@ RENDER END
         patchPlayer(id, { detonator: false });
         break;
 
-      case "passBomb":
-        patchPlayer(id, { passBomb: false });
+        case "passBomb":
+          if (!activeUntil || Date.now() >= activeUntil) {
+            patchPlayer(id, { passBomb: 0 }); 
+          }
+      case "invincible":
+        if (!activeUntil || Date.now() >= activeUntil) {
+          patchPlayer(id, { invulnerableUntil: 0 });
+        }
         break;
     }
   });
-
   socket.on("game:end", () => {
     const g = Game.get();
 
@@ -964,10 +999,11 @@ RENDER END
         extraBomb: false,
         extraRange: false,
         detonator: false,
-        passBomb: false,
+        passBomb: 0,
         spectator: false,
         eliminated: false,
         speedUntil: 0,
+        invulnerableUntil: 0,
       };
     }
     Game.set({ ...g, players: resetPlayers, bombs: {} });

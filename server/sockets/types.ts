@@ -115,7 +115,7 @@ export interface ServerToClientEvents {
     type: string;
     activeUntil?: number;
   }) => void;
-
+  "player:skinChange": (p: {id: string, skin: Skin }) => void;
   "bomb:explode": (p: { bombId: string }) => void;
   "bomb:remove": (p: { bombId: string }) => void;
   "bomb:update": (p: { bombId: string; allowedPassPlayers: string[] }) => void;
@@ -160,6 +160,7 @@ export interface ClientToServerEvents {
     facing: Direction;
     velocity: { x: number; y: number };
   }) => void;
+  "player:skinChange": (p: {id: string, skin: Skin }) => void;
   "lobby:bomb:place": (p: {
     id: string;
     bombId: string;
