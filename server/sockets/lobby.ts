@@ -89,7 +89,6 @@ export function registerLobby(io: TypedSocketServer) {
     Array.from(lobbyPlayers.values()).map((player) => player.skin)
   );
 
-  console.log(usedLobbySkins);
 
   // Spawn a lobby player at a random safe location (using lobby coordinates)
   function spawnLobbyPlayer(
@@ -336,7 +335,7 @@ export function registerLobby(io: TypedSocketServer) {
     if (playerCount >= 4) {
       if (!timerActive || timeLeft > 10) startTimer(10);
     } else if (playerCount >= 2) {
-      if (!timerActive) startTimer(20);
+      if (!timerActive) startTimer(2);
     } else {
       if (timerActive) stopTimer();
     }

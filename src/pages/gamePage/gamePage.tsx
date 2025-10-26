@@ -19,7 +19,7 @@ import { startLoop, fpsSignal } from "../../game/loop";
 import type { Player } from "../../game/player";
 import { getSprite, type Skin, preloadSprites } from "../../game/sprites";
 import { initInput } from "../../game/input";
-import { Direction, killFeedEntry } from "../../game/types";
+import { Direction, killFeedEntry, PlayerMoveData } from "../../game/types";
 import { getSocket } from "../../lib/socket";
 import ChatPanel from "../../components/chatPanel";
 import {
@@ -508,6 +508,28 @@ const GamePage = () => {
     Array<{ x: number; y: number; texture: string }>
   >();
 
+  function applyRemoteMovement(id: string, data: PlayerMoveData) {
+    const p = Game.get().players[id];
+    if (!p) return;
+  
+    const lastFacing = p.facing;
+    const newFacing = toDir(data.facing ?? Direction.Down);
+    const facingChanged = newFacing !== lastFacing;
+
+    patchPlayer(id, {
+      position: { x: data.x, y: data.y },
+      velocity: { x: data.vx ?? 0, y: data.vy ?? 0 },
+      ...(facingChanged || (data.vx === 0 && data.vy === 0) ? { facing: newFacing } : {})
+    });
+  
+    // prevent flash: update facing only if changed or player stopped
+    if (facingChanged || (p.velocity.x === 0 && p.velocity.y === 0)) {
+      p.facing = newFacing;
+    }
+  
+  }
+  
+
   function renderExplosions(bombs: Record<string, Bomb>) {
     if (!explosionLayer) return;
     explosionLayer.innerHTML = "";
@@ -557,7 +579,7 @@ RENDER END
 */
 
   let walkingSoundPlaying = false;
-  const eventBuffers: Record<string, { skinChange?: Skin; move?: any }> = {};
+  const eventBuffers: Record<string, { skinChange?: Skin; move?: PlayerMoveData }> = {};
 
   effect(() => {
     const players = Game.get().players;
@@ -565,26 +587,21 @@ RENDER END
     const me = meId ? players[meId] : undefined;
 
     for (const id in eventBuffers) {
-      const buffer = eventBuffers[id];
-      if (!buffer) continue;
-  
-      if (buffer.skinChange) {
-        patchPlayer(id, { skin: buffer.skinChange });
-        buffer.skinChange = undefined;
-      }
-  
-      if (buffer.move) {
-        const { x, y, vx, vy, facing } = buffer.move;
-        patchPlayer(id, {
-          position: { x, y },
-          velocity: { x: vx ?? 0, y: vy ?? 0 },
-          facing: toDir(facing ?? Direction.Down),
-        });
-        buffer.move = undefined;
-      }
-  
-      if (!buffer.skinChange && !buffer.move) delete eventBuffers[id];
+    const buffer = eventBuffers[id];
+    if (!buffer) continue;
+
+    if (buffer.skinChange) {
+      console.log(`[BUFFER] Applying skin change for ${id}:`, buffer.skinChange);
+      patchPlayer(id, { skin: buffer.skinChange });
+      buffer.skinChange = undefined;
     }
+
+    if (buffer.move) {
+      console.log(`[BUFFER] Applying move for ${id}:`, buffer.move);
+      applyRemoteMovement(id, buffer.move);
+      buffer.move = undefined;
+    }
+  }
 
     // Handle walking sound for current player
     if (me && !me.spectator) {
@@ -1026,3 +1043,6 @@ RENDER END
 };
 
 export default GamePage;
+
+
+
