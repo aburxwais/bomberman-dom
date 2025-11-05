@@ -21,10 +21,42 @@ function generateUUID(): string {
   });
 }
 
+function removePowerup(player: PlayerState, powerup: PowerupItem["type"]) {
+  switch (powerup) {
+    case "extraBomb":
+      player.extraBomb = false;
+      break;
+    case "extraRange":
+      player.extraRange = false;
+      break;
+    case "speed":
+      player.speedUntil = 0;
+      break;
+    case "extraLife":
+      // Don't remove extra life once granted
+      break;
+    case "detonator":
+      player.detonator = false;
+      break;
+    case "passBomb":
+      player.passBomb = 0;
+      break;
+    case "invincible":
+      player.invulnerableUntil = 0;
+      break;
+  }
+}
+
 export function applyPowerup(
   player: PlayerState,
   powerup: PowerupItem["type"]
 ) {
+  // Remove the previous powerup if one exists
+  if (player.currentPowerup) {
+    removePowerup(player, player.currentPowerup);
+  }
+
+  // Apply the new powerup
   switch (powerup) {
     case "extraBomb":
       player.extraBomb = true;
@@ -48,8 +80,11 @@ export function applyPowerup(
     case "invincible":
       player.invulnerableUntil = Date.now() + 10000; // 5 seconds of invincibility
       break;
-      
+
   }
+
+  // Update the current powerup tracker
+  player.currentPowerup = powerup;
 }
 
 export function checkPowerupPickup(
@@ -77,12 +112,13 @@ export function checkPowerupPickup(
 }
 
 export function resetPowerups(player: PlayerState) {
+  player.currentPowerup = null;
   player.extraBomb = false;
   player.extraRange = false;
   player.speedUntil = 0;
   player.extraLife = false;
   player.detonator = false;
-  player.passBomb = 0
+  player.passBomb = 0;
 }
 
 export function removeExpiredPowerups() {

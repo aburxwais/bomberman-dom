@@ -24,3 +24,12 @@ export type killFeedEntry = {
     at: number; // timestamp of the kill so we can auto-remove
 
 }
+
+export type PlayerMoveData = {
+    id: string;
+    x: number;
+    y: number;
+    vx?: number;
+    vy?: number;
+    facing?: Direction | number;
+  };

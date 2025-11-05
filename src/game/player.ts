@@ -24,12 +24,13 @@ export interface Player {
   animTime: number; // accumulator for timing
 
   // powerups (these are all server authoritative, but client needs to know for display)
+  currentPowerup?: "extraBomb" | "extraRange" | "speed" | "extraLife" | "detonator" | "passBomb" | "invincible" | null;
   speedUntil?: number;
   extraBomb?: boolean;
   extraRange?: boolean;
   detonator?: boolean;
-  passBomb?: boolean;
-  
+  passBomb?: number;
+  invulnerableUntil?: number;
   spectator: boolean; // true if player is a spectator
   eliminated: boolean; // true if player has been eliminated (no more lives)
 }

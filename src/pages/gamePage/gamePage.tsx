@@ -19,7 +19,7 @@ import { startLoop, fpsSignal } from "../../game/loop";
 import type { Player } from "../../game/player";
 import { getSprite, type Skin, preloadSprites } from "../../game/sprites";
 import { initInput } from "../../game/input";
-import { Direction, killFeedEntry } from "../../game/types";
+import { Direction, killFeedEntry, PlayerMoveData } from "../../game/types";
 import { getSocket } from "../../lib/socket";
 import ChatPanel from "../../components/chatPanel";
 import {
@@ -221,8 +221,9 @@ const GamePage = () => {
         player.extraBomb ||
         player.extraRange ||
         player.detonator ||
-        player.passBomb ||
-        (player.speedUntil && player.speedUntil > Date.now())
+        (player.passBomb && player.passBomb > Date.now()) || // Check timestamp
+        (player.speedUntil && player.speedUntil > Date.now()) ||
+        (player.invulnerableUntil && player.invulnerableUntil > Date.now())
       );
     };
     // Sort so current player is first
@@ -265,26 +266,56 @@ const GamePage = () => {
               ))}
             </div>
           )}
-          {hasAnyPowerup(p) && !p.spectator && !isEliminated ? (
+         {hasAnyPowerup(p) && !p.spectator && !isEliminated ? (
             <div className="flex items-center gap-1 ml-auto">
-              {p.extraBomb && (
-                <span className="ml-2 text-gray-400"> Speed</span>
-              )}
-              {p.extraRange && (
-                <span className=" ml-2 text-gray-400"> Extra Range </span>
-              )}
-              {p.detonator && (
-                <span className="ml-2 text-gray-400"> Detonator</span>
-              )}
-              {p.passBomb && (
-                <span className="ml-2 text-gray-400"> Pass Bomb </span>
-              )}
-              {p.speedUntil && p.speedUntil > Date.now() && (
-                <span className="ml-2 text-gray-400"> Speed </span>
-              )}
+              {p.extraBomb === true ? (
+                <img
+                  src={getPowerupTexture("extraBomb")}
+                  alt="Extra Bomb"
+                  className="w-6 h-6"
+                />
+              ) : null}
+              {p.extraRange === true ? (
+                <img
+                  src={getPowerupTexture("extraRange")}
+                  alt="Extra Range"
+                  className="w-6 h-6"
+                />
+              ) : null}
+              {p.detonator === true ? (
+                <img
+                  src={getPowerupTexture("detonator")}
+                  alt="Detonator"
+                  className="w-6 h-6"
+                />
+              ) : null}
+              {p.passBomb && p.passBomb > 0 && p.passBomb > Date.now() ? (
+                <img
+                  src={getPowerupTexture("passBomb")}
+                  alt="Pass Bomb"
+                  className="w-6 h-6"
+                />
+              ) : null}
+              {p.speedUntil && p.speedUntil > 0 && p.speedUntil > Date.now() ? (
+                <img
+                  src={getPowerupTexture("speed")}
+                  alt="Speed"
+                  className="w-6 h-6"
+                />
+              ) : null}
+              {p.invulnerableUntil && p.invulnerableUntil > 0 && p.invulnerableUntil > Date.now() ? (
+                <img
+                  src={getPowerupTexture("invincible")}
+                  alt="Invincible"
+                  className="w-6 h-6"
+                />
+              ) : null}
+
             </div>
-          ) : (
-            <span className="ml-2 text-gray-400"> No Powerup </span>
+          ): (
+            <div className="ml-auto">
+              <span className="text-gray-400 italic text-sm">No Powerups</span>
+              </div>
           )}
         </div>
       ) as HTMLElement;
@@ -310,12 +341,13 @@ const GamePage = () => {
   function createPlayerElement(p: Player): HTMLElement {
     const url = getSprite(p.skin as Skin, p.facing);
     const sprite = (
-      <div
+      <img
         className="w-full h-full"
+        src={url || ""}
+        alt="player"
         style={{
-          backgroundImage: url ? `url("${url}")` : "",
-          backgroundSize: "contain",
-          backgroundRepeat: "no-repeat",
+          objectFit: "contain",
+          imageRendering: "pixelated",
         }}
       />
     ) as HTMLElement;
@@ -352,46 +384,52 @@ const GamePage = () => {
 
   on("click", "#game-shell", () => gameShell.focus());
   setTimeout(() => gameShell.focus(), 0);
+  const lastSpriteURL: Record<string, string> = {};
 
   function renderPlayers(players: Record<string, Player>) {
     for (const [id, el] of playerElements) {
       if (!players[id]) {
         el.remove();
         playerElements.delete(id);
+        delete lastSpriteURL[id];
       }
     }
-
+  
     for (const id in players) {
       const p = players[id];
       if (p.spectator) {
-        // Remove element if player is now a spectator
         const el = playerElements.get(id);
         if (el) {
           el.remove();
           playerElements.delete(id);
+          delete lastSpriteURL[id];
         }
-        continue; // Skip rendering
+        continue;
       }
-
+  
       const holder = playerElements.get(id) ?? createPlayerElement(p);
-
+  
       const offset = (TILE_SIZE - PLAYER_SIZE) / 2;
       const x = Math.round(p.position.x + offset);
       const y = Math.round(p.position.y + offset);
       holder.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  
+      const sprite = holder.firstElementChild as HTMLImageElement;
 
-      const sprite = holder.firstElementChild as HTMLElement;
-
+      // get the correct sprite url for the current skin + facing + movement
       const url = getSprite(p.skin as Skin, p.facing, {
         isRunning: Math.abs(p.velocity.x) + Math.abs(p.velocity.y) > 0,
         frame: p.animFrame,
       });
-      if (url && sprite.style.backgroundImage !== `url("${url}")`) {
-        sprite.style.backgroundImage = `url("${url}")`;
+
+      // only update src if the sprite actually changed
+      if (url && lastSpriteURL[id] !== url) {
+        sprite.src = url;
+        lastSpriteURL[id] = url;
       }
     }
   }
-
+  
   function renderBombs(bombs: Record<string, Bomb>) {
     if (!bombLayer) return;
 
@@ -471,6 +509,28 @@ const GamePage = () => {
     Array<{ x: number; y: number; texture: string }>
   >();
 
+  function applyRemoteMovement(id: string, data: PlayerMoveData) {
+    const p = Game.get().players[id];
+    if (!p) return;
+  
+    const lastFacing = p.facing;
+    const newFacing = toDir(data.facing ?? Direction.Down);
+    const facingChanged = newFacing !== lastFacing;
+
+    patchPlayer(id, {
+      position: { x: data.x, y: data.y },
+      velocity: { x: data.vx ?? 0, y: data.vy ?? 0 },
+      ...(facingChanged || (data.vx === 0 && data.vy === 0) ? { facing: newFacing } : {})
+    });
+  
+    // prevent flash: update facing only if changed or player stopped
+    if (facingChanged || (p.velocity.x === 0 && p.velocity.y === 0)) {
+      p.facing = newFacing;
+    }
+  
+  }
+  
+
   function renderExplosions(bombs: Record<string, Bomb>) {
     if (!explosionLayer) return;
     explosionLayer.innerHTML = "";
@@ -520,11 +580,29 @@ RENDER END
 */
 
   let walkingSoundPlaying = false;
+  const eventBuffers: Record<string, { skinChange?: Skin; move?: PlayerMoveData }> = {};
 
   effect(() => {
     const players = Game.get().players;
     const meId = Game.get().meId;
     const me = meId ? players[meId] : undefined;
+
+    for (const id in eventBuffers) {
+    const buffer = eventBuffers[id];
+    if (!buffer) continue;
+
+    if (buffer.skinChange) {
+      console.log(`[BUFFER] Applying skin change for ${id}:`, buffer.skinChange);
+      patchPlayer(id, { skin: buffer.skinChange });
+      buffer.skinChange = undefined;
+    }
+
+    if (buffer.move) {
+      console.log(`[BUFFER] Applying move for ${id}:`, buffer.move);
+      applyRemoteMovement(id, buffer.move);
+      buffer.move = undefined;
+    }
+  }
 
     // Handle walking sound for current player
     if (me && !me.spectator) {
@@ -582,16 +660,20 @@ RENDER END
     root.prepend(floorLayer, solidLayer);
   });
 
+
+
   socket.on("player:move", (data) => {
-    const { id, x, y, vx, vy, facing, skin } = data;
+    const { id } = data;
     if (id === Game.get().meId) return;
-    patchPlayer(id, {
-      position: { x, y },
-      velocity: { x: vx ?? 0, y: vy ?? 0 },
-      facing: toDir(facing ?? Direction.Down),
-      skin: (skin ?? "defaultRed") as Skin,
-    });
+    if (!eventBuffers[id]) eventBuffers[id] = {};
+    eventBuffers[id].move = data;
   });
+  
+  socket.on("player:skinChange", ({ id, skin }) => {
+    if (!eventBuffers[id]) eventBuffers[id] = {};
+    eventBuffers[id].skinChange = skin;
+  });
+
 
   socket.on("player:placeBomb", ({ id, bombId, x, y, range }) => {
     const g = Game.get();
@@ -863,26 +945,46 @@ RENDER END
     }
 
     const now = Date.now();
+
+    // Build the patch object that will clear old powerup and apply new one atomically
+    const patch: Partial<Player> = {
+      currentPowerup: type as Player["currentPowerup"],
+      // Clear all powerup effects first
+      extraBomb: false,
+      extraRange: false,
+      detonator: false,
+      speedUntil: 0,
+      passBomb: 0,
+      invulnerableUntil: 0,
+    };
+
+    // Apply the new powerup
     switch (type) {
       case "speed":
-        patchPlayer(id, { speedUntil: now + 5000 });
+        patch.speedUntil = now + 5000;
         break;
       case "extraLife":
-        patchPlayer(id, { lives: player.lives + 1 });
+        patch.lives = Math.min(player.lives + 1, 3);
         break;
       case "extraBomb":
-        patchPlayer(id, { extraBomb: true });
+        patch.extraBomb = true;
         break;
       case "extraRange":
-        patchPlayer(id, { extraRange: true });
+        patch.extraRange = true;
         break;
       case "detonator":
-        patchPlayer(id, { detonator: true });
+        patch.detonator = true;
         break;
       case "passBomb":
-        patchPlayer(id, { passBomb: true });
+        patch.passBomb = now + 10000;
+        break;
+      case "invincible":
+        patch.invulnerableUntil = now + 10000;
         break;
     }
+
+    // Apply all changes in a single atomic update
+    patchPlayer(id, patch);
   });
 
   socket.on("player:powerupConsume", ({ id, type, activeUntil }) => {
@@ -910,12 +1012,17 @@ RENDER END
         patchPlayer(id, { detonator: false });
         break;
 
-      case "passBomb":
-        patchPlayer(id, { passBomb: false });
+        case "passBomb":
+          if (!activeUntil || Date.now() >= activeUntil) {
+            patchPlayer(id, { passBomb: 0 }); 
+          }
+      case "invincible":
+        if (!activeUntil || Date.now() >= activeUntil) {
+          patchPlayer(id, { invulnerableUntil: 0 });
+        }
         break;
     }
   });
-
   socket.on("game:end", () => {
     const g = Game.get();
 
@@ -924,13 +1031,15 @@ RENDER END
       resetPlayers[id] = {
         ...player,
         lives: 3,
+        currentPowerup: null,
         extraBomb: false,
         extraRange: false,
         detonator: false,
-        passBomb: false,
+        passBomb: 0,
         spectator: false,
         eliminated: false,
         speedUntil: 0,
+        invulnerableUntil: 0,
       };
     }
     Game.set({ ...g, players: resetPlayers, bombs: {} });
@@ -953,3 +1062,6 @@ RENDER END
 };
 
 export default GamePage;
+
+
+

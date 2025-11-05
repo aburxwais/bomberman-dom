@@ -66,12 +66,13 @@ const LobbyGameArea = () => {
           imageRendering: "pixelated",
         }}
       >
-        <div
+        <img
           className="w-full h-full"
+          src={url || ""}
+          alt="player"
           style={{
-            backgroundImage: url ? `url("${url}")` : "",
-            backgroundSize: "contain",
-            backgroundRepeat: "no-repeat",
+            objectFit: "contain",
+            imageRendering: "pixelated",
           }}
         />
         <div
@@ -115,7 +116,7 @@ const LobbyGameArea = () => {
       element.style.transform = `translate3d(${x}px, ${y}px, 0)`;
 
       // Update sprite with conditional update to avoid unnecessary DOM changes
-      const sprite = element.firstElementChild as HTMLElement;
+      const sprite = element.firstElementChild as HTMLImageElement;
       const isMoving =
         Math.abs(player.velocity.x) + Math.abs(player.velocity.y) > 0;
       const url = getSprite(player.skin, player.facing, {
@@ -123,8 +124,8 @@ const LobbyGameArea = () => {
         frame: player.animFrame,
         // hasBomb: false, // Always false to prevent skin disappearing
       });
-      if (url && sprite.style.backgroundImage !== `url("${url}")`) {
-        sprite.style.backgroundImage = `url("${url}")`;
+      if (url && sprite.src !== url) {
+        sprite.src = url;
       }
     }
   }

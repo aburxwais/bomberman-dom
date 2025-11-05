@@ -14,6 +14,7 @@ export type PlayerState = {
   invulnerableUntil?: number; // ms timestamp
 
   // Powerups
+  currentPowerup: "extraBomb" | "extraRange" | "speed" | "extraLife" | "detonator" | "passBomb" | "invincible" | null; // Track the current active powerup
 
   extraBomb: boolean;   // place one more bomb
   extraRange: boolean;  // bombs +2 range

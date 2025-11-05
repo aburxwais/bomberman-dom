@@ -89,7 +89,6 @@ export function registerLobby(io: TypedSocketServer) {
     Array.from(lobbyPlayers.values()).map((player) => player.skin)
   );
 
-  console.log(usedLobbySkins);
 
   // Spawn a lobby player at a random safe location (using lobby coordinates)
   function spawnLobbyPlayer(
@@ -246,6 +245,7 @@ export function registerLobby(io: TypedSocketServer) {
             spectator: false,
             facing: facingTowardCenter(pos.x, pos.y),
             spawn: { x: pos.x, y: pos.y },
+            currentPowerup: null,
             extraBomb: false,
             extraRange: false,
             speedUntil: 0,
@@ -255,7 +255,6 @@ export function registerLobby(io: TypedSocketServer) {
           };
           gamePlayers.set(s.id, ps);
 
-          // TESTING: gonna give first player a specific powerup to see if they work
 
           const snap: PlayerSnapshot = {
             id: s.id,
@@ -337,7 +336,7 @@ export function registerLobby(io: TypedSocketServer) {
     if (playerCount >= 4) {
       if (!timerActive || timeLeft > 10) startTimer(10);
     } else if (playerCount >= 2) {
-      if (!timerActive) startTimer(20);
+      if (!timerActive) startTimer(2);
     } else {
       if (timerActive) stopTimer();
     }
@@ -496,11 +495,10 @@ export function registerLobby(io: TypedSocketServer) {
       // notify all clients
       io.emit("lobby:skinChange", { id, skin });
     });
-
     socket.on("player:move", (data) => {
-      const serverSkin = gamePlayers.get(socket.id)?.skin;
+      // const serverSkin = gamePlayers.get(socket.id)?.skin;
 
-      const payload = { id: socket.id, ...data, skin: serverSkin };
+      const payload = { id: socket.id, ...data, };
       socket.to(GAME_ROOM).emit("player:move", payload);
 
       updatePoseFromSocket(socket.id, data.x, data.y, data.facing);
@@ -545,16 +543,21 @@ export function registerLobby(io: TypedSocketServer) {
 
         // Check for powerup pickup
 
-        const pickup = checkPowerupPickup(socket.id, tileX, tileY, io);
-        if (pickup) {
-          io.to(GAME_ROOM).emit("player:powerup", {
-            id: pickup.id,
-            type: pickup.type,
-          });
-        }
+        checkPowerupPickup(socket.id, tileX, tileY, io);
+   
       }
     });
 
+    socket.on("player:skinChange", ({ id, skin }) => {
+      const player = gamePlayers.get(id);
+      if (!player) return;
+      
+      if (socket.id !== id) return;
+      
+      player.skin = skin;
+      
+      io.to(GAME_ROOM).emit("player:skinChange", { id, skin });
+    });
 
     function countActiveBombsServer(playerId: string): number {
       return Array.from(bombs.values()).filter(

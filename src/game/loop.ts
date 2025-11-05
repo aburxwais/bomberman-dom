@@ -26,7 +26,7 @@ let netAccumulator = 0;
 const NET_SEND_HZ = 60;
 
 // NEW: run animation timing
-const RUN_FRAME_DURATION = 200; // ms per frame
+const RUN_FRAME_DURATION = 350; // ms per frame
 
 export function startLoop() {
   if (Game.get().isRunning) return;
@@ -152,7 +152,6 @@ function step(dt: number) {
       vx: mine.velocity.x,
       vy: mine.velocity.y,
       facing: DIR_TO_NUM[mine.facing],
-      skin: mine.skin,
     });
   }
 }
@@ -189,13 +188,17 @@ function updateAnimations(dt: number) {
         : RUN_FRAME_DURATION; // more time on stride frames
 
       if (player.animTime >= frameDuration) {
+        const oldFrame = player.animFrame || 0;
         player.animTime = 0;
         player.animFrame = ((player.animFrame || 0) + 1) % 4; // two-frame walk cycle
+        console.log(`[ANIM] ${player.id}: frame ${oldFrame} -> ${player.animFrame}`);
       }
     } else {
       player.animTime = 0;
-      player.animFrame = 1;
+      player.animFrame = 0;
     }
   });
 }
+
+
 
