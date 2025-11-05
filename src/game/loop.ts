@@ -4,6 +4,7 @@ import { getSocket } from "../lib/socket";
 import { Direction } from "./types";
 import { createSignal } from "mini";
 import { isActionPressed } from "./input";
+import { updateBombPassPermissions } from "./state";
 import { bombState } from "./bomb";
 
 export const fpsSignal = createSignal(0);
@@ -32,6 +33,7 @@ export function startLoop() {
   if (Game.get().isRunning) return;
 
   const now = performance.now();
+  updateBombPassPermissions();
   setLastTime(now);
   accumulator = 0;
   Game.set({ ...Game.get(), isRunning: true });
@@ -48,7 +50,7 @@ export function stopLoop() {
 }
 
 function loop(nowMs: number) {
-  const game = Game.get();
+const game = Game.get();
   if (!game.isRunning) return;
 
   const last = game.lastTime;

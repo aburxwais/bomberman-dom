@@ -693,6 +693,20 @@ RENDER END
       allowedPassPlayers: new Set<string>(), // only owner can pass through their own bombs for a short time
     };
 
+    const initialOverlapPlayers = new Set<string>();
+
+    for (const [pid, player] of Object.entries(g.players)) {
+      if (player.spectator) continue;
+
+        const pTileX = Math.floor((player.position.x + TILE_SIZE / 2) / TILE_SIZE);
+        const pTileY = Math.floor((player.position.y + TILE_SIZE / 2) / TILE_SIZE);
+
+        if (pTileX === x && pTileY === y) {
+          initialOverlapPlayers.add(pid);
+        }
+    }
+    bomb.allowedPassPlayers = initialOverlapPlayers;
+
     Game.set({ ...g, bombs: { ...g.bombs, [bombId]: bomb } });
   });
 

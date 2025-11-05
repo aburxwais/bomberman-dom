@@ -175,3 +175,42 @@ if (me.extraRange) {
     });
 }
 
+export function updateBombPassPermissions() {
+  const game = Game.get();
+  let needsUpdate = false;
+
+  for (const bombId in game.bombs) {
+    const bomb = game.bombs[bombId];
+    if (!bomb.allowedPassPlayers || bomb.allowedPassPlayers.size === 0) continue;
+
+    const playersToRemove: string[] = [];
+
+    // Check each player in the allowed list
+    for (const playerId of bomb.allowedPassPlayers) {
+      const player = game.players[playerId];
+      if (!player || player.spectator) {
+        playersToRemove.push(playerId);
+        continue;
+      }
+
+      // Calculate player's current tile
+      const pTileX = Math.floor((player.position.x + TILE_SIZE / 2) / TILE_SIZE);
+      const pTileY = Math.floor((player.position.y + TILE_SIZE / 2) / TILE_SIZE);
+
+      // If player has left the bomb tile, remove from allowed list
+      if (pTileX !== bomb.x || pTileY !== bomb.y) {
+        playersToRemove.push(playerId);
+      }
+    }
+
+    // Remove players who have left the bomb
+    if (playersToRemove.length > 0) {
+      needsUpdate = true;
+      playersToRemove.forEach(pid => bomb.allowedPassPlayers?.delete(pid));
+    }
+  }
+
+  if (needsUpdate) {
+    Game.set({ ...game, bombs: { ...game.bombs } });
+  }
+}
