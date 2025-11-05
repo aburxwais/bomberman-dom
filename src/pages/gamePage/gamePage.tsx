@@ -268,49 +268,49 @@ const GamePage = () => {
           )}
          {hasAnyPowerup(p) && !p.spectator && !isEliminated ? (
             <div className="flex items-center gap-1 ml-auto">
-              {p.extraBomb && (
+              {p.extraBomb === true ? (
                 <img
                   src={getPowerupTexture("extraBomb")}
                   alt="Extra Bomb"
                   className="w-6 h-6"
                 />
-              )}
-              {p.extraRange && (
+              ) : null}
+              {p.extraRange === true ? (
                 <img
                   src={getPowerupTexture("extraRange")}
                   alt="Extra Range"
                   className="w-6 h-6"
                 />
-              )}
-              {p.detonator && (
+              ) : null}
+              {p.detonator === true ? (
                 <img
                   src={getPowerupTexture("detonator")}
                   alt="Detonator"
                   className="w-6 h-6"
                 />
-              )}
-              {p.passBomb && p.passBomb > Date.now() && (
+              ) : null}
+              {p.passBomb && p.passBomb > 0 && p.passBomb > Date.now() ? (
                 <img
                   src={getPowerupTexture("passBomb")}
                   alt="Pass Bomb"
                   className="w-6 h-6"
                 />
-              )}
-              {p.speedUntil && p.speedUntil > Date.now() && (
+              ) : null}
+              {p.speedUntil && p.speedUntil > 0 && p.speedUntil > Date.now() ? (
                 <img
                   src={getPowerupTexture("speed")}
                   alt="Speed"
                   className="w-6 h-6"
                 />
-              )}
-              {p.invulnerableUntil && p.invulnerableUntil > Date.now() && (
+              ) : null}
+              {p.invulnerableUntil && p.invulnerableUntil > 0 && p.invulnerableUntil > Date.now() ? (
                 <img
                   src={getPowerupTexture("invincible")}
                   alt="Invincible"
                   className="w-6 h-6"
                 />
-              )}
-              
+              ) : null}
+
             </div>
           ): (
             <div className="ml-auto">
@@ -945,29 +945,46 @@ RENDER END
     }
 
     const now = Date.now();
+
+    // Build the patch object that will clear old powerup and apply new one atomically
+    const patch: Partial<Player> = {
+      currentPowerup: type as Player["currentPowerup"],
+      // Clear all powerup effects first
+      extraBomb: false,
+      extraRange: false,
+      detonator: false,
+      speedUntil: 0,
+      passBomb: 0,
+      invulnerableUntil: 0,
+    };
+
+    // Apply the new powerup
     switch (type) {
       case "speed":
-        patchPlayer(id, { speedUntil: now + 5000 });
+        patch.speedUntil = now + 5000;
         break;
       case "extraLife":
-        patchPlayer(id, { lives: Math.min(player.lives + 1,3) });
+        patch.lives = Math.min(player.lives + 1, 3);
         break;
       case "extraBomb":
-        patchPlayer(id, { extraBomb: true });
+        patch.extraBomb = true;
         break;
       case "extraRange":
-        patchPlayer(id, { extraRange: true });
+        patch.extraRange = true;
         break;
       case "detonator":
-        patchPlayer(id, { detonator: true });
+        patch.detonator = true;
         break;
       case "passBomb":
-        patchPlayer(id, { passBomb: now + 1000 });
+        patch.passBomb = now + 10000;
         break;
-      case "invincible": 
-        patchPlayer(id, { invulnerableUntil: now + 10000 });
+      case "invincible":
+        patch.invulnerableUntil = now + 10000;
         break;
     }
+
+    // Apply all changes in a single atomic update
+    patchPlayer(id, patch);
   });
 
   socket.on("player:powerupConsume", ({ id, type, activeUntil }) => {
@@ -1014,6 +1031,7 @@ RENDER END
       resetPlayers[id] = {
         ...player,
         lives: 3,
+        currentPowerup: null,
         extraBomb: false,
         extraRange: false,
         detonator: false,

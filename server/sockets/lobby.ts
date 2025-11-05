@@ -245,6 +245,7 @@ export function registerLobby(io: TypedSocketServer) {
             spectator: false,
             facing: facingTowardCenter(pos.x, pos.y),
             spawn: { x: pos.x, y: pos.y },
+            currentPowerup: null,
             extraBomb: false,
             extraRange: false,
             speedUntil: 0,
