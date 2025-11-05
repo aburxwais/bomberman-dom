@@ -341,12 +341,13 @@ const GamePage = () => {
   function createPlayerElement(p: Player): HTMLElement {
     const url = getSprite(p.skin as Skin, p.facing);
     const sprite = (
-      <div
+      <img
         className="w-full h-full"
+        src={url || ""}
+        alt="player"
         style={{
-          backgroundImage: url ? `url("${url}")` : "",
-          backgroundSize: "contain",
-          backgroundRepeat: "no-repeat",
+          objectFit: "contain",
+          imageRendering: "pixelated",
         }}
       />
     ) as HTMLElement;
@@ -413,17 +414,17 @@ const GamePage = () => {
       const y = Math.round(p.position.y + offset);
       holder.style.transform = `translate3d(${x}px, ${y}px, 0)`;
   
-      const sprite = holder.firstElementChild as HTMLElement;
-  
+      const sprite = holder.firstElementChild as HTMLImageElement;
+
       // get the correct sprite url for the current skin + facing + movement
       const url = getSprite(p.skin as Skin, p.facing, {
         isRunning: Math.abs(p.velocity.x) + Math.abs(p.velocity.y) > 0,
         frame: p.animFrame,
       });
-  
-      // only update background if the sprite actually changed
+
+      // only update src if the sprite actually changed
       if (url && lastSpriteURL[id] !== url) {
-        sprite.style.backgroundImage = `url("${url}")`;
+        sprite.src = url;
         lastSpriteURL[id] = url;
       }
     }

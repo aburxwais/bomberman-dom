@@ -152,7 +152,6 @@ function step(dt: number) {
       vx: mine.velocity.x,
       vy: mine.velocity.y,
       facing: DIR_TO_NUM[mine.facing],
-      skin: mine.skin,
     });
   }
 }
@@ -196,7 +195,7 @@ function updateAnimations(dt: number) {
       }
     } else {
       player.animTime = 0;
-      player.animFrame = 1;
+      player.animFrame = 0;
     }
   });
 }
