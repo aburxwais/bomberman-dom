@@ -150,9 +150,17 @@ export function isBlocked(tx: number, ty: number, playerId: string): boolean {
     const bomb = game.bombs[bombId];
 
     if (bomb.x === tx && bomb.y === ty) {
-      if (bomb.allowedPassPlayers?.has(playerId)) {
-        // Player can pass through
-        continue;
+      // Check if player is allowed to pass through this bomb
+      const isAllowed = bomb.allowedPassPlayers?.has(playerId);
+
+      if (bomb.ownerId === playerId) {
+        console.log(`[COLLISION] Player ${playerId} checking bomb at (${tx}, ${ty}):`, {
+          isAllowed,
+          allowedPassPlayers: Array.from(bomb.allowedPassPlayers || [])
+        });
+      }
+      if (isAllowed) {
+        continue
       }
 
       // Player cannot pass through this bomb

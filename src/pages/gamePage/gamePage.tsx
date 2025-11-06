@@ -39,6 +39,7 @@ import { focusGame } from "./focus";
 import { Bomb } from "../../game/bomb";
 import { bombState } from "../../game/bomb";
 import { playSound, registerSounds, stopSound } from "../../utils/sounds";
+import { playerOverlapsBomb } from "../../game/collision";
 
 type PowerupState = {
   id: string;
@@ -698,12 +699,13 @@ RENDER END
     for (const [pid, player] of Object.entries(g.players)) {
       if (player.spectator) continue;
 
-        const pTileX = Math.floor((player.position.x + TILE_SIZE / 2) / TILE_SIZE);
-        const pTileY = Math.floor((player.position.y + TILE_SIZE / 2) / TILE_SIZE);
+      const overlaps = playerOverlapsBomb(player.position.x, player.position.y, x, y);
 
-        if (pTileX === x && pTileY === y) {
-          initialOverlapPlayers.add(pid);
-        }
+      if (overlaps) {
+        initialOverlapPlayers.add(pid);
+        console.log(`Player ${pid} is overlapping bomb ${bombId} on placement`);
+
+      }
     }
     bomb.allowedPassPlayers = initialOverlapPlayers;
 

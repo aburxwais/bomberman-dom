@@ -140,7 +140,7 @@ export function placeBomb(playerId: string) {
 
   }
 
-  // Checking to see if there is a bomb already at this location, so u dont spam bombs in the same spot (when u have a powerup)
+  // checking to see if there is a bomb already at this location, so u dont spam bombs in the same spot (when u have a powerup)
   const playerTileX = Math.floor((me.position.x + TILE_SIZE / 2) / TILE_SIZE);
   const playerTileY = Math.floor((me.position.y + TILE_SIZE / 2) / TILE_SIZE);
 
@@ -159,6 +159,8 @@ if (me.extraRange) {
   const bomb = createBomb(playerId, playerTileX, playerTileY, range); // default range 1 for now, can be modified later with powerups
   // add short delay before owner can walk through their own bomb
   bomb.allowOwnerPass = true;
+  bomb.allowedPassPlayers = new Set([playerId]);
+
     // insert locally (so you see it immediately)
     Game.set({
       ...game,
