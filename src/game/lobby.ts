@@ -137,6 +137,8 @@ export class LobbyManager {
       if (bomb) {
         // Play explosion sound
         playSound("bombEx", { volume: 0.3 }); // Lower volume for lobby
+        console.log("lobby bomb exploded");
+        
         
         this.lobbyBombs.set({
           ...currentBombs,
@@ -261,6 +263,7 @@ export class LobbyManager {
       if (bomb && bomb.state === bombState.Planted) {
         // Play explosion sound for local bomb
         playSound("bombEx", { volume: 0.3 }); // Lower volume for lobby
+        console.log("lobby bomb exploded 2");
         
         this.lobbyBombs.set({
           ...currentBombs,
@@ -460,5 +463,21 @@ export class LobbyManager {
 
   public getLobbyPlayerSize() {
     return LOBBY_PLAYER_SIZE;
+  }
+
+  public cleanup() {
+    // Remove all lobby-specific socket listeners to prevent conflicts with game
+    this.socket.off("lobby:player:join");
+    this.socket.off("lobby:player:leave");
+    this.socket.off("lobby:player:move");
+    this.socket.off("lobby:bomb:place");
+    this.socket.off("lobby:bomb:explode");
+    this.socket.off("lobby:bomb:remove");
+    
+    // Clear state
+    this.lobbyPlayers.set({});
+    this.lobbyBombs.set({});
+    this.pressed.clear();
+    this.actionPressed.clear();
   }
 }
