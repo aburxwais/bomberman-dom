@@ -149,17 +149,21 @@ export function isBlocked(tx: number, ty: number, playerId: string): boolean {
   for (const bombId in game.bombs) {
     const bomb = game.bombs[bombId];
 
-    // correct player pixel position (tile → pixel top-left)
-    const tilePx = tx * TILE_SIZE;
-    const tilePy = ty * TILE_SIZE;
+    if (bomb.x === tx && bomb.y === ty) {
+      // Check if player is allowed to pass through this bomb
+      const isAllowed = bomb.allowedPassPlayers?.has(playerId);
 
-    const hit = overlapsBomb(tilePx, tilePy, bomb.x, bomb.y);
-    if (hit) {
-      // Check if player is in the allowed pass list
-      if (bomb.allowedPassPlayers?.has(playerId)) {
-        continue;
+      if (bomb.ownerId === playerId) {
+        console.log(`[COLLISION] Player ${playerId} checking bomb at (${tx}, ${ty}):`, {
+          isAllowed,
+          allowedPassPlayers: Array.from(bomb.allowedPassPlayers || [])
+        });
+      }
+      if (isAllowed) {
+        continue
       }
 
+      // Player cannot pass through this bomb
       return true;
     }
   }

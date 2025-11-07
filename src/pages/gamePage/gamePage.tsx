@@ -39,6 +39,7 @@ import { focusGame } from "./focus";
 import { Bomb } from "../../game/bomb";
 import { bombState } from "../../game/bomb";
 import { playSound, registerSounds, stopSound } from "../../utils/sounds";
+import { playerOverlapsBomb } from "../../game/collision";
 
 type PowerupState = {
   id: string;
@@ -692,6 +693,21 @@ RENDER END
       state: bombState.Planted,
       allowedPassPlayers: new Set<string>(), // only owner can pass through their own bombs for a short time
     };
+
+    const initialOverlapPlayers = new Set<string>();
+
+    for (const [pid, player] of Object.entries(g.players)) {
+      if (player.spectator) continue;
+
+      const overlaps = playerOverlapsBomb(player.position.x, player.position.y, x, y);
+
+      if (overlaps) {
+        initialOverlapPlayers.add(pid);
+        console.log(`Player ${pid} is overlapping bomb ${bombId} on placement`);
+
+      }
+    }
+    bomb.allowedPassPlayers = initialOverlapPlayers;
 
     Game.set({ ...g, bombs: { ...g.bombs, [bombId]: bomb } });
   });

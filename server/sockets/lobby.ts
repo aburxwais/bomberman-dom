@@ -571,13 +571,10 @@ export function registerLobby(io: TypedSocketServer) {
       }
 
       const player = gamePlayers.get(id);
-      if (!player || player.spectator || player.lives <= 0) {
-        console.log(player?.spectator);
-        
+      if (!player || player.spectator || player.lives <= 0) {        
         return;
       }
       
-      console.log(player?.spectator);
       
       // DETONATOR HANDLING
       if (player.detonator) {
@@ -633,6 +630,7 @@ export function registerLobby(io: TypedSocketServer) {
       if (!canPlace) {
         return;
       }
+
       let range = 1;
       if (player.extraRange) {
         range = 3;
@@ -649,14 +647,21 @@ export function registerLobby(io: TypedSocketServer) {
 
       gamePlayers.forEach((gamePlayer, playerId) => {
 
-        const playerCenterX = gamePlayer.x + TILE_SIZE / 2;
-        const playerCenterY = gamePlayer.y + TILE_SIZE / 2;
-        const playerTileX = Math.floor(playerCenterX / TILE_SIZE);
-        const playerTileY = Math.floor(playerCenterY / TILE_SIZE);
+        const overlaps = playerOverlapsBomb(gamePlayer.x, gamePlayer.y, x, y);
 
-        if (playerTileX === x && playerTileY === y) {
-          initialOverlapPlayers.add(playerId); // if player is in same tile as bomb when it was placed, allow them to pass through until they leave
+        if (overlaps) {
+          initialOverlapPlayers.add(playerId);
+
         }
+
+        // const playerCenterX = gamePlayer.x + TILE_SIZE / 2;
+        // const playerCenterY = gamePlayer.y + TILE_SIZE / 2;
+        // const playerTileX = Math.floor(playerCenterX / TILE_SIZE);
+        // const playerTileY = Math.floor(playerCenterY / TILE_SIZE);
+
+        // if (playerTileX === x && playerTileY === y) {
+        //   initialOverlapPlayers.add(playerId); // if player is in same tile as bomb when it was placed, allow them to pass through until they leave
+        // }
       });
 
       bomb.allowedPassPlayers = initialOverlapPlayers;
@@ -664,10 +669,10 @@ export function registerLobby(io: TypedSocketServer) {
       bombs.set(bombId, bomb);
 
       io.to(GAME_ROOM).emit("player:placeBomb", { id, bombId, x, y, range });
-       io.to(GAME_ROOM).emit("bomb:update", {
-    bombId,
-    allowedPassPlayers: Array.from(initialOverlapPlayers),
-  });
+      io.to(GAME_ROOM).emit("bomb:update", {
+        bombId,
+        allowedPassPlayers: Array.from(initialOverlapPlayers),
+      });
 
       // update cooldown timestamp
       lastBombTimes[id] = now;

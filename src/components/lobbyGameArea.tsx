@@ -207,6 +207,8 @@ const LobbyGameArea = () => {
       stopSound("walking");
       walkingSoundPlaying = false;
     }
+    // Clean up lobby manager socket listeners to prevent conflicts with game
+    lobbyManager.cleanup();
     // Event listeners are automatically cleaned up by mini framework
   };
 
