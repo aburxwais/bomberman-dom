@@ -315,9 +315,7 @@ const GamePage = () => {
 
             </div>
           ): (
-            <div className="ml-auto">
-              <span className="text-gray-400 italic text-sm">No Powerups</span>
-              </div>
+           <div></div>
           )}
         </div>
       ) as HTMLElement;
@@ -1055,6 +1053,7 @@ RENDER END
           if (!activeUntil || Date.now() >= activeUntil) {
             patchPlayer(id, { passBomb: 0 }); 
           }
+          break;
       case "invincible":
         if (!activeUntil || Date.now() >= activeUntil) {
           patchPlayer(id, { invulnerableUntil: 0 });

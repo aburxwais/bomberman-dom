@@ -54,9 +54,10 @@ export function registerLobby(io: TypedSocketServer) {
   const cornerTiles = [
     { x: 1, y: 1 }, // top-left
     { x: COLS - 2, y: 1 }, // top-right
-    { x: 1, y: ROWS - 2 }, // bottom-left
-    { x: COLS - 2, y: ROWS - 2 }, // bottom-right
+    { x: 1, y: ROWS - 1 }, // bottom-left
+    { x: COLS - 2, y: ROWS - 1 }, // bottom-right 
   ];
+  
 
   
   const lastBombTimes: Record<string, number> = {};
@@ -643,7 +644,7 @@ export function registerLobby(io: TypedSocketServer) {
 
       let range = 1;
       if (player.extraRange) {
-        range = 3;
+        range = 6;
         io.to(GAME_ROOM).emit("player:powerupConsume", {
           id,
           type: "extraRange",
