@@ -141,7 +141,6 @@ function debugPlayerPowerups(playerId: string) {
     active.speed = `${((player.speedUntil - now) / 1000).toFixed(1)}s left`;
   }
 
-  console.log(`[debug] Powerups for ${playerId}:`, active);
 }
 
 function randomPowerupType(): PowerupItem["type"] {

@@ -591,13 +591,11 @@ RENDER END
     if (!buffer) continue;
 
     if (buffer.skinChange) {
-      console.log(`[BUFFER] Applying skin change for ${id}:`, buffer.skinChange);
       patchPlayer(id, { skin: buffer.skinChange });
       buffer.skinChange = undefined;
     }
 
     if (buffer.move) {
-      console.log(`[BUFFER] Applying move for ${id}:`, buffer.move);
       applyRemoteMovement(id, buffer.move);
       buffer.move = undefined;
     }
@@ -651,7 +649,6 @@ RENDER END
     // Update local map state
     for (let i = 0; i < cells.length; i++) cells[i] = newCells[i] as Tile;
 
-    console.log("[client] received game:map", { cells });
 
     solidLayer = createSolidLayer();
     floorLayer = createFloorLayer();
@@ -701,7 +698,6 @@ RENDER END
 
       if (overlaps) {
         initialOverlapPlayers.add(pid);
-        console.log(`Player ${pid} is overlapping bomb ${bombId} on placement`);
 
       }
     }

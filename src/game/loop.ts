@@ -193,7 +193,6 @@ function updateAnimations(dt: number) {
         const oldFrame = player.animFrame || 0;
         player.animTime = 0;
         player.animFrame = ((player.animFrame || 0) + 1) % 4; // two-frame walk cycle
-        console.log(`[ANIM] ${player.id}: frame ${oldFrame} -> ${player.animFrame}`);
       }
     } else {
       player.animTime = 0;

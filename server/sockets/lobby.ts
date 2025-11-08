@@ -337,7 +337,7 @@ export function registerLobby(io: TypedSocketServer) {
     if (playerCount >= 4) {
       if (!timerActive || timeLeft > 10) startTimer(10);
     } else if (playerCount >= 2) {
-      if (!timerActive) startTimer(2);
+      if (!timerActive) startTimer(20);
     } else {
       if (timerActive) stopTimer();
     }
@@ -634,7 +634,7 @@ export function registerLobby(io: TypedSocketServer) {
 
       let range = 1;
       if (player.extraRange) {
-        range = 6;
+        range = 11;
         io.to(GAME_ROOM).emit("player:powerupConsume", {
           id,
           type: "extraRange",
