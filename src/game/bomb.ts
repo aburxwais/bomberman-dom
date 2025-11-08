@@ -59,6 +59,7 @@ export function createBomb(
 /**
  * Handles a bomb explosion: tile destruction, player damage, cleanup, winner check
  * cause all these happen because of a bomb explosion in one way or another.
+ * Returns winner info if there's a winner, null otherwise
  */
 export function explodeBomb(
   io: TypedSocketServer,
@@ -79,9 +80,9 @@ export function explodeBomb(
   >,
   bombId: string,
   GAME_ROOM: string
-) {
+): { winnerId: string; winner: any } | null {
   const bomb = bombs.get(bombId);
-  if (!bomb) return;
+  if (!bomb) return null;
 
   bomb.state = bombState.Exploding; // mark as exploding so the damage only occurs for the explosion part of the animation
   io.to(GAME_ROOM).emit("bomb:explode", { bombId });
@@ -285,9 +286,12 @@ export function explodeBomb(
       username: winner.username, // TODO: pass real username
       skin: winner.skin as "defaultRed" | "rick" | "bat" | "viking",
     });
+    return { winnerId, winner };
   } else if (gamePlayers.size === 0) {
     io.to(GAME_ROOM).emit("game:end");
   }
+
+  return null;
 }
 
 // --- helper: check if player sprite overlaps a tile ---
