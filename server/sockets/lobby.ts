@@ -336,7 +336,7 @@ export function registerLobby(io: TypedSocketServer) {
     if (playerCount >= 4) {
       if (!timerActive || timeLeft > 10) startTimer(10);
     } else if (playerCount >= 2) {
-      if (!timerActive) startTimer(2);
+      if (!timerActive) startTimer(30);
     } else {
       if (timerActive) stopTimer();
     }
@@ -542,8 +542,17 @@ export function registerLobby(io: TypedSocketServer) {
 
 
         // Check for powerup pickup
+        const powerupResult = checkPowerupPickup(socket.id, tileX, tileY, io);
 
-        checkPowerupPickup(socket.id, tileX, tileY, io);
+        // If player picked up a different powerup while having a detonator bomb, auto-detonate it
+        if (powerupResult?.shouldDetonate) {
+          const detonatorBomb = Array.from(bombs.values()).find(
+            (b) => b.ownerId === socket.id && b.state === "planted" && b.isDetonator
+          );
+          if (detonatorBomb) {
+            explodeBomb(io, bombs, gamePlayers, detonatorBomb.id, GAME_ROOM);
+          }
+        }
    
       }
     });
@@ -571,11 +580,11 @@ export function registerLobby(io: TypedSocketServer) {
       }
 
       const player = gamePlayers.get(id);
-      if (!player || player.spectator || player.lives <= 0) {        
+      if (!player || player.spectator || player.lives <= 0) {
         return;
       }
-      
-      
+
+
       // DETONATOR HANDLING
       if (player.detonator) {
         // if player has detonator, check if they have an active bomb to detonate
@@ -599,7 +608,7 @@ export function registerLobby(io: TypedSocketServer) {
           return;
         }
 
-        // if no existing bomb, allow placing a new one below
+        // if no existing bomb, allow placing a new one
         const range = player.extraRange ? 3 : 1; // fallback
         const bomb = createBomb(id, x, y, range, { id: bombId });
         bomb.allowOwnerPass = true;
@@ -614,6 +623,7 @@ export function registerLobby(io: TypedSocketServer) {
           detonator: true,
           range,
         });
+
         return;
       }
 

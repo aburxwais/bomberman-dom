@@ -92,7 +92,7 @@ export function checkPowerupPickup(
   tilex: number,
   tiley: number,
   io: TypedSocketServer
-): { id: string; type: PowerupItem["type"] } | null {
+): { id: string; type: PowerupItem["type"]; shouldDetonate?: boolean } | null {
   const powerup = Array.from(powerupItems.values()).find(
     (p) => p.x === tilex && p.y === tiley
   ); // check which powerup is on this tile if there is one
@@ -101,6 +101,13 @@ export function checkPowerupPickup(
   const player = gamePlayers.get(playerId);
   if (!player) return null; // should never happen but just in case
 
+  // Check if picking up a different powerup while having an active detonator bomb
+  let shouldDetonate = false;
+  if (player.currentPowerup === "detonator" && powerup.type !== "detonator") {
+    // Player is picking up a different powerup while having detonator
+    shouldDetonate = true;
+  }
+
   applyPowerup(player, powerup.type);
   debugPlayerPowerups(playerId);
   powerupItems.delete(powerup.id); // remove the powerup from the game state
@@ -108,7 +115,7 @@ export function checkPowerupPickup(
   io.to("game").emit("powerup:despawn", { id: powerup.id });
   io.to("game").emit("player:powerup", { id: playerId, type: powerup.type });
 
-  return { id: playerId, type: powerup.type };
+  return { id: playerId, type: powerup.type, shouldDetonate };
 }
 
 export function resetPowerups(player: PlayerState) {

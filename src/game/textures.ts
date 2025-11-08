@@ -4,6 +4,7 @@ export const textures: Record<Tile, string> = {
   0: "/assets/floor.svg",
   1: "/assets/block.svg",
   2: "/assets/wall.svg",
+  3: "/assets/floor.svg",
 };
 export const bombTextures = {
   frame1: "/assets/bomb/bomb-f1.svg",

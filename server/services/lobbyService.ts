@@ -18,7 +18,7 @@ export class LobbyService {
             this.socketToUsername.set(socketId, username);
             this.usernameToSocket.set(username, socketId);
         }
-        if (this.members.size < this.MAX_ACTIVE_PLAYERS && !this.gameActive) {
+        if (this.members.size < this.MAX_ACTIVE_PLAYERS) {
             this.members.add(socketId);
             return { status: 'active', position: null };
         } else {

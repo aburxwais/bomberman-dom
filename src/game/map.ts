@@ -1,7 +1,7 @@
 // this is just the actual map layout
 import { COLS, ROWS } from "./constants";
 
-export type Tile = 0 | 1 | 2 | 3; // 0 = empty, 1 = destructible wall, 2 = wall
+export type Tile = 0 | 1 | 2 | 3; // 0 = empty, 1 = destructible wall, 2 = wall, 3 = safe spawn zone
 
 const map: Tile[][] = [
   [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
@@ -56,6 +56,63 @@ export function resetMap() {
     for (let x = 0; x < COLS; x++) {
       cells[idx(x, y)] = map[y][x];
     }
+  }
+}
+
+// Count current destructible tiles on the map
+export function countDestructibleTiles(): number {
+  let count = 0;
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (getTile(x, y) === 1) {
+        count++;
+      }
+    }
+  }
+  return count;
+}
+
+// Track destroyed tile locations so they can respawn
+const destroyedTiles = new Set<string>();
+
+function tileToKey(x: number, y: number): string {
+  return `${x},${y}`;
+}
+
+function keyToTile(key: string): { x: number; y: number } {
+  const [x, y] = key.split(",").map(Number);
+  return { x, y };
+}
+
+// Record that a tile was destroyed at this location
+export function recordDestroyedTile(x: number, y: number) {
+  destroyedTiles.add(tileToKey(x, y));
+}
+
+// Spawn a single destructible tile at a location where a tile was previously destroyed
+export function spawnRandomDestructibleTile(): { x: number; y: number } | null {
+  if (destroyedTiles.size === 0) {
+    return null; // No destroyed tiles to respawn
+  }
+
+  // Pick a random destroyed tile location
+  const tiles = Array.from(destroyedTiles);
+  const randomIndex = Math.floor(Math.random() * tiles.length);
+  const tileKey = tiles[randomIndex];
+  const { x, y } = keyToTile(tileKey);
+
+  // Check if the tile is still empty (hasn't been filled by something else)
+  if (getTile(x, y) === 0) {
+    // Place the destructible wall
+    setTile(x, y, 1);
+    // Remove from destroyed tiles set since it's been respawned
+    destroyedTiles.delete(tileKey);
+    return { x, y };
+  } else {
+    // If the tile is no longer empty, remove it from the destroyed set and try another
+    destroyedTiles.delete(tileKey);
+    // Recursively try again with remaining destroyed tiles
+    return spawnRandomDestructibleTile();
   }
 }
 
