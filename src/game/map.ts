@@ -83,3 +83,21 @@ export function randomizeDestructibleWalls(count: number) {
     setTile(x, y, 1);
   }
 }
+
+export function getRandomSafeTiles(count: number): Array<{x:number, y:number}> {
+  const safeTiles: Array<{ x: number; y: number }> = [];
+  
+
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (getTile(x, y) === 0) { // empty tile = safe for nuke
+        safeTiles.push({ x, y });
+      }
+    }
+  }
+  for (let i = safeTiles.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [safeTiles[i], safeTiles[j]] = [safeTiles[j], safeTiles[i]];
+  }
+  return safeTiles.slice(0, Math.min(count, safeTiles.length));
+}

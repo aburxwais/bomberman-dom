@@ -1,16 +1,19 @@
-import { gamePlayers, powerupItems } from "../../server/gameState";
+import { bombs, gamePlayers, powerupItems } from "../../server/gameState";
 import type { PlayerState, PowerupItem } from "../../server/gameState";
 import { TypedSocketServer } from "server/sockets/types";
+import { getRandomSafeTiles } from "./map";
+import { createBomb, explodeBomb } from "./bomb";
+import { playerOverlapsBomb } from "./collision";
 
 const POWERUP_CHANCES: Record<PowerupItem["type"], number> = {
-  extraBomb: 0.25, // 25% chance
-  extraRange: 0.2, // 20% chance
-  speed: 0.15, // 15% chance
-  extraLife: 0.15, // 15% chance
-  detonator: 0.15, // 15% chance
-  passBomb: 0.05, // 5% chance
-  invincible: 0.05 // 5% chance
-  // MAKE SURE IT SUMS TO 1.0 LOL
+  extraBomb: 0.25,      // 25% 
+  extraRange: 0.25,     // 25% 
+  speed: 0.14,          // 14% 
+  detonator: 0.13,      // 13% 
+  passBomb: 0.10,       // 10%
+  invincible: 0.07,     // 7%
+  extraLife: 0.05,      // 5% 
+  nuke: 0.01,            // 1%
 };
 
 function generateUUID(): string {
@@ -44,6 +47,8 @@ function removePowerup(player: PlayerState, powerup: PowerupItem["type"]) {
     case "invincible":
       player.invulnerableUntil = 0;
       break;
+    case "nuke":
+      break; // nuke has no ongoing effect to remove
   }
 }
 
@@ -80,7 +85,8 @@ export function applyPowerup(
     case "invincible":
       player.invulnerableUntil = Date.now() + 10000; // 5 seconds of invincibility
       break;
-
+    case "nuke":
+      break; // nuke is handled separately
   }
 
   // Update the current powerup tracker
@@ -100,6 +106,63 @@ export function checkPowerupPickup(
 
   const player = gamePlayers.get(playerId);
   if (!player) return null; // should never happen but just in case
+
+  if (powerup.type == "nuke") {
+    powerupItems.delete(powerup.id); // remove the powerup from the game state
+    io.to("game").emit("powerup:despawn", { id: powerup.id });
+
+    io.to("game").emit("nuke:countdown", { 
+      triggeredBy: playerId,
+      username: player.username,
+      countdown: 8 
+    });
+
+    setTimeout(() => {
+      const numBombs = 35 + Math.floor(Math.random() * 5); // 35–39 bombs
+      const tiles = getRandomSafeTiles(numBombs);
+    
+      tiles.forEach((tile) => {
+        const nukeBombId = generateUUID();
+        const range = 1;
+        const nukeBomb = createBomb(playerId, tile.x, tile.y, range, { id: nukeBombId });
+        
+        const initialOverlapPlayers = new Set<string>();
+        gamePlayers.forEach((gp, pid) => {
+          const overlaps = playerOverlapsBomb(gp.x, gp.y, tile.x, tile.y);
+          if (overlaps) {
+            initialOverlapPlayers.add(pid);
+          }
+        })
+        nukeBomb.allowedPassPlayers = initialOverlapPlayers;
+        nukeBomb.allowOwnerPass = true; 
+        bombs.set(nukeBombId, nukeBomb);
+    
+        io.to("game").emit("player:placeBomb", {
+          id: playerId,
+          bombId: nukeBombId,
+          x: tile.x,
+          y: tile.y,
+          range,
+        });
+
+        io.to("game").emit("bomb:update", {
+          bombId: nukeBombId,
+          allowedPassPlayers: Array.from(initialOverlapPlayers),
+        });
+    
+        setTimeout(() => {
+          const b = bombs.get(nukeBombId);
+          if (b && b.state === "planted") {
+            explodeBomb(io, bombs, gamePlayers, nukeBombId, "game");
+          }
+        }, 3000);
+      });
+    
+      io.to("game").emit("nuke:activated", {});
+      
+    }, 5000); // 5 second countdown
+    return { id: playerId, type: powerup.type };
+  }
 
   applyPowerup(player, powerup.type);
   debugPlayerPowerups(playerId);
@@ -157,7 +220,7 @@ function randomPowerupType(): PowerupItem["type"] {
 export function spawnPowerup(io: TypedSocketServer, x: number, y: number) {
   if (Math.random() > 0.8) return; // 80% chance to spawn a powerup
   // testing individual powerups below:
-  // const type: PowerupItem["type"] = "extraRange";
+  // const type: PowerupItem["type"] = "nuke";
   const type = randomPowerupType();
 
   const id = generateUUID();
