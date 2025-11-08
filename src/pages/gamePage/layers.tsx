@@ -124,7 +124,7 @@ export function createRespawnOverlay(): HTMLElement {
     >
       <div>Respawning in..</div>
       <div id="respawn-timer" className="font-light">
-        3s
+        3
       </div>
     </div>
   ) as HTMLElement;
@@ -155,7 +155,7 @@ export function createGameStartOverlay(
       }}
     >
       <div>Game starts in</div>
-      <div>{gameStartTimeLeft.get()}s</div>
+      <div>{gameStartTimeLeft.get()}</div>
     </div>
   ) as HTMLElement;
 }
@@ -193,7 +193,7 @@ export function createWinnerOverlay(
       <div className="text-[1em] m-[1em]">
         Returning to lobby in{" "}
         <span id="winner-timer" className="font-light">
-          {time}s
+          {time}
         </span>
       </div>
     </div>
