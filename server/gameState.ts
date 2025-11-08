@@ -22,6 +22,7 @@ export type PlayerState = {
   extraLife: boolean;   // up to 3 lives
   detonator: boolean;   // manual detonation
   passBomb: number;    // walk through bombs
+  // nuke?: boolean;      // next bomb kills all players
 
   spawn: { x: number; y: number }; // respawn location
   spectator: boolean;
@@ -33,8 +34,8 @@ export type PlayerState = {
 // Powerups lying on the map
 export type PowerupItem = {
   id: string;
-  type: "extraBomb" | "extraRange" | "speed" | "extraLife" | "detonator" | "passBomb" | "invincible";
-  x: number;
+  type: "extraBomb" | "extraRange" | "speed" | "extraLife" | "detonator" | "passBomb" | "invincible" | "nuke";
+  x: number; 
   y: number;
 };
 

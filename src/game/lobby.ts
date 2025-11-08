@@ -137,7 +137,6 @@ export class LobbyManager {
       if (bomb) {
         // Play explosion sound
         playSound("bombEx", { volume: 0.3 }); // Lower volume for lobby
-        console.log("lobby bomb exploded");
         
         
         this.lobbyBombs.set({
@@ -263,7 +262,7 @@ export class LobbyManager {
       if (bomb && bomb.state === bombState.Planted) {
         // Play explosion sound for local bomb
         playSound("bombEx", { volume: 0.3 }); // Lower volume for lobby
-        console.log("lobby bomb exploded 2");
+        ("lobby bomb exploded 2");
         
         this.lobbyBombs.set({
           ...currentBombs,

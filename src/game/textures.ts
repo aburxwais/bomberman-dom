@@ -30,6 +30,7 @@ export const powerupTextures = {
   detonator: "/assets/powerups/detonator.svg",
   passBomb: "/assets/powerups/passBomb.svg",
   invincible: "/assets/powerups/invincible.svg",
+  nuke: "/assets/powerups/nuke.svg",
 } as const;
 
 export function getPowerupTexture(type: keyof typeof powerupTextures): string {

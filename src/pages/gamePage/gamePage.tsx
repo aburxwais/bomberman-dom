@@ -35,6 +35,7 @@ import {
   createRespawnOverlay,
   createWinnerOverlay,
   createGameStartOverlay,
+  createNukeCountdownOverlay,
 } from "./layers";
 import { focusGame } from "./focus";
 import { Bomb } from "../../game/bomb";
@@ -59,6 +60,7 @@ registerSounds({
   kill: "/sounds/killed.mp3",
   startingGame: "/sounds/starting_game.mp3",
   win: "/sounds/win.mp3",
+  nuke: "/sounds/nuke.mp3",
 });
 
 const GamePage = () => {
@@ -93,6 +95,10 @@ const GamePage = () => {
 
   const gameStartTimerActive = createSignal(false);
   const gameStartTimeLeft = createSignal(0);
+
+  const nukeCountdownActive = createSignal(false);
+  const nukeTimeLeft = createSignal(0);
+  const nukeTriggeredBy = createSignal("");
 
   preloadSprites();
 
@@ -592,13 +598,11 @@ RENDER END
     if (!buffer) continue;
 
     if (buffer.skinChange) {
-      console.log(`[BUFFER] Applying skin change for ${id}:`, buffer.skinChange);
       patchPlayer(id, { skin: buffer.skinChange });
       buffer.skinChange = undefined;
     }
 
     if (buffer.move) {
-      console.log(`[BUFFER] Applying move for ${id}:`, buffer.move);
       applyRemoteMovement(id, buffer.move);
       buffer.move = undefined;
     }
@@ -652,7 +656,6 @@ RENDER END
     // Update local map state
     for (let i = 0; i < cells.length; i++) cells[i] = newCells[i] as Tile;
 
-    console.log("[client] received game:map", { cells });
 
     solidLayer = createSolidLayer();
     floorLayer = createFloorLayer();
@@ -678,7 +681,7 @@ RENDER END
   socket.on("player:placeBomb", ({ id, bombId, x, y, range }) => {
     const g = Game.get();
 
-    if (id === g.meId) return; // this is our own bomb already placed locally so dont add again
+    // if (id === g.meId) return; // this is our own bomb already placed locally so dont add again
     if (g.bombs[bombId]) return; // bomb already exists
 
     const bomb: Bomb = {
@@ -702,7 +705,6 @@ RENDER END
 
       if (overlaps) {
         initialOverlapPlayers.add(pid);
-        console.log(`Player ${pid} is overlapping bomb ${bombId} on placement`);
 
       }
     }
@@ -1045,6 +1047,8 @@ RENDER END
       case "invincible":
         patch.invulnerableUntil = now + 10000;
         break;
+      case "nuke":
+        break;
     }
 
     // Apply all changes in a single atomic update
@@ -1086,8 +1090,41 @@ RENDER END
           patchPlayer(id, { invulnerableUntil: 0 });
         }
         break;
+      case "nuke":
+        break;
     }
   });
+
+  socket.on("nuke:countdown", ({ triggeredBy, username, countdown }) => {
+    playSound("nuke", { volume: 0.6 });
+
+    nukeTriggeredBy.set(triggeredBy);
+    nukeTimeLeft.set(countdown);
+    nukeCountdownActive.set(true);
+
+    const overlay = createNukeCountdownOverlay(username, countdown);
+    container.appendChild(overlay);
+
+    let timeLeft = countdown;
+    const timerEl = overlay.querySelector("#nuke-timer") as HTMLElement;
+
+    const interval = setInterval(() => {
+      timeLeft--;
+      if (timerEl) timerEl.textContent = `${timeLeft}s`;
+      
+      if (timeLeft <= 0) {
+        clearInterval(interval);
+        overlay.remove();
+        nukeCountdownActive.set(false);
+      }
+    }, 1000);
+
+  })
+
+  socket.on("nuke:activated", () => {
+    // TODO
+  })
+
   socket.on("game:end", () => {
     const g = Game.get();
 

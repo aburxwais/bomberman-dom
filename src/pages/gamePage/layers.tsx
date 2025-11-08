@@ -124,7 +124,7 @@ export function createRespawnOverlay(): HTMLElement {
     >
       <div>Respawning in..</div>
       <div id="respawn-timer" className="font-light">
-        3s
+        3
       </div>
     </div>
   ) as HTMLElement;
@@ -155,7 +155,7 @@ export function createGameStartOverlay(
       }}
     >
       <div>Game starts in</div>
-      <div>{gameStartTimeLeft.get()}s</div>
+      <div>{gameStartTimeLeft.get()}</div>
     </div>
   ) as HTMLElement;
 }
@@ -193,9 +193,46 @@ export function createWinnerOverlay(
       <div className="text-[1em] m-[1em]">
         Returning to lobby in{" "}
         <span id="winner-timer" className="font-light">
-          {time}s
+          {time}
         </span>
       </div>
     </div>
   ) as HTMLElement;
 }
+
+export function createNukeCountdownOverlay(
+  username: string,
+  timeLeft: number
+): HTMLElement {
+  return (
+    <div
+      id="nuke-countdown-overlay"
+      style={{
+        position: "absolute",
+        inset: "0",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        zIndex: 1002,
+        background:
+          "radial-gradient(circle, rgba(255,0,0,0.3) 0%, rgba(0,0,0,0.7) 100%)",
+        pointerEvents: "none",
+        flexDirection: "column",
+      }}
+    >
+      <div className="text-6xl font-bold text-red-500 mb-4 animate-pulse">
+        ☢️ NUKE INCOMING ☢️
+      </div>
+      <div className="text-3xl text-white mb-2">
+        Triggered by: {username}
+      </div>
+      <div id="nuke-timer" className="text-8xl font-bold text-red-400">
+        {timeLeft}
+      </div>
+      <div className="text-2xl text-yellow-300 mt-4 animate-bounce">
+        GET TO COVER!
+      </div>
+    </div>
+  ) as HTMLElement;
+}
+
