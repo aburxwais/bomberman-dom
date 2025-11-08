@@ -117,12 +117,33 @@ export function spawnRandomDestructibleTile(): { x: number; y: number } | null {
 }
 
 // Randomly place destructible walls on the map
-export function randomizeDestructibleWalls(count: number) {
-  // Find all empty tile positions
+// playerPositions: array of {x, y} in TILE coordinates to avoid spawning on
+// powerupPositions: array of {x, y} in TILE coordinates to avoid spawning on
+export function randomizeDestructibleWalls(
+  count: number,
+  playerPositions?: { x: number; y: number }[],
+  powerupPositions?: { x: number; y: number }[]
+) {
+  // Create a set of occupied tile positions for quick lookup
+  const occupiedTiles = new Set<string>();
+
+  if (playerPositions) {
+    playerPositions.forEach(({ x, y }) => {
+      occupiedTiles.add(tileToKey(x, y));
+    });
+  }
+
+  if (powerupPositions) {
+    powerupPositions.forEach(({ x, y }) => {
+      occupiedTiles.add(tileToKey(x, y));
+    });
+  }
+
+  // Find all empty tile positions that are not occupied by players or powerups
   const emptyTiles: { x: number; y: number }[] = [];
   for (let y = 0; y < ROWS; y++) {
     for (let x = 0; x < COLS; x++) {
-      if (getTile(x, y) === 0) {
+      if (getTile(x, y) === 0 && !occupiedTiles.has(tileToKey(x, y))) {
         emptyTiles.push({ x, y });
       }
     }
@@ -135,8 +156,12 @@ export function randomizeDestructibleWalls(count: number) {
   }
 
   // Place destructible walls in the first `count` empty tiles
+  const spawned: { x: number; y: number }[] = [];
   for (let i = 0; i < Math.min(count, emptyTiles.length); i++) {
     const { x, y } = emptyTiles[i];
     setTile(x, y, 1);
+    spawned.push({ x, y });
   }
+
+  return spawned;
 }

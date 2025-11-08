@@ -122,6 +122,7 @@ export interface ServerToClientEvents {
 
   "tile:destroy": (p: { x: number; y: number }) => void;
   "tile:spawn": (p: { x: number; y: number }) => void;
+  "walls:spawn": (p: { tiles: { x: number; y: number }[] }) => void;
 
   "powerup:spawn": (p: {
     id: string;

@@ -5,7 +5,7 @@ import {
   ROWS,
   TILE_SIZE,
 } from "../../game/constants";
-import { cells, destroyTile, getTile, Tile } from "../../game/map";
+import { cells, destroyTile, getTile, setTile, Tile } from "../../game/map";
 import {
   bombTextures,
   explosionTextures,
@@ -813,7 +813,7 @@ RENDER END
 
   socket.on("tile:spawn", ({ x, y }) => {
     // Spawn a new destructible tile on the client
-    const tileSize = 40; // TILE_SIZE
+    const tileSize = TILE_SIZE;
     const el = (
       <div
         className="absolute"
@@ -831,6 +831,33 @@ RENDER END
     ) as HTMLElement;
 
     solidLayer?.appendChild(el);
+  });
+
+  socket.on("walls:spawn", ({ tiles }) => {
+    // Spawn multiple destructible walls at once
+    tiles.forEach(({ x, y }) => {
+      // Update the game state
+      setTile(x, y, 1);
+
+      // Render the tile on the client
+      const el = (
+        <div
+          className="absolute"
+          style={{
+            left: `${x * TILE_SIZE}px`,
+            top: `${y * TILE_SIZE}px`,
+            width: `${TILE_SIZE}px`,
+            height: `${TILE_SIZE}px`,
+            backgroundImage: `url(${textures[1]})`, // texture for destructible tile
+            backgroundSize: "100% 100%",
+            imageRendering: "pixelated",
+          }}
+          data-tile={`${x},${y}`}
+        />
+      ) as HTMLElement;
+
+      solidLayer?.appendChild(el);
+    });
   });
 
   socket.on("player:leave", ({ id }) => {

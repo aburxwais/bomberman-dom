@@ -153,7 +153,7 @@ export function placeBomb(playerId: string) {
 let range = 1;
 
 if (me.extraRange) {
-  range = 10; // extraRange powerup gives +2 range (total 3)
+  range = 15; // extraRange powerup gives +2 range (total 3)
 }
 
   const bomb = createBomb(playerId, playerTileX, playerTileY, range); // default range 1 for now, can be modified later with powerups

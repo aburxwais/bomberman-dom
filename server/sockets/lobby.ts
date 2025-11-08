@@ -712,7 +712,7 @@ export function registerLobby(io: TypedSocketServer) {
         }
 
         // if no existing bomb, allow placing a new one
-        const range = player.extraRange ? 10 : 1; // fallback
+        const range = player.extraRange ? 15 : 1; // fallback
         const bomb = createBomb(id, x, y, range, { id: bombId });
         bomb.allowOwnerPass = true;
         bomb.isDetonator = true;
@@ -746,7 +746,7 @@ export function registerLobby(io: TypedSocketServer) {
 
       let range = 1;
       if (player.extraRange) {
-        range = 10;
+        range = 15;
         io.to(GAME_ROOM).emit("player:powerupConsume", {
           id,
           type: "extraRange",
