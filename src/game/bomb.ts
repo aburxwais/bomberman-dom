@@ -1,5 +1,5 @@
 // src/game/bomb.ts
-import { getTile, setTile } from "./map";
+import { getTile, setTile, countDestructibleTiles, randomizeDestructibleWalls } from "./map";
 import {
   PLAYER_HITBOX_H,
   PLAYER_HITBOX_W,
@@ -20,6 +20,7 @@ import type { TypedSocketServer } from "../../server/sockets/types";
 import { Direction } from "./types";
 import { facingTowardCenter } from "./constants";
 import { chatService } from "../../server/services/chatService";
+import { powerupItems } from "../../server/gameState";
 
 export interface Bomb {
   id: string;
@@ -59,6 +60,7 @@ export function createBomb(
 /**
  * Handles a bomb explosion: tile destruction, player damage, cleanup, winner check
  * cause all these happen because of a bomb explosion in one way or another.
+ * Returns winner info if there's a winner, null otherwise
  */
 export function explodeBomb(
   io: TypedSocketServer,
@@ -79,9 +81,9 @@ export function explodeBomb(
   >,
   bombId: string,
   GAME_ROOM: string
-) {
+): { winnerId: string; winner: any } | null {
   const bomb = bombs.get(bombId);
-  if (!bomb) return;
+  if (!bomb) return null;
 
   bomb.state = bombState.Exploding; // mark as exploding so the damage only occurs for the explosion part of the animation
   io.to(GAME_ROOM).emit("bomb:explode", { bombId });
@@ -277,6 +279,41 @@ export function explodeBomb(
     io.to(GAME_ROOM).emit("bomb:remove", { bombId });
   }, 500);
 
+  // --- check if we need to respawn walls ---
+  const currentWallCount = countDestructibleTiles();
+  const MIN_WALLS = 10;
+  const RESPAWN_COUNT = 20;
+
+  if (currentWallCount <= MIN_WALLS) {
+    // Get player tile positions to avoid spawning walls on them
+    const playerTilePositions: { x: number; y: number }[] = [];
+    gamePlayers.forEach((player) => {
+      const centerX = player.x + PLAYER_SIZE / 2;
+      const centerY = player.y + PLAYER_SIZE / 2;
+      const tileX = Math.floor(centerX / TILE_SIZE);
+      const tileY = Math.floor(centerY / TILE_SIZE);
+      playerTilePositions.push({ x: tileX, y: tileY });
+    });
+
+    // Get powerup tile positions to avoid spawning walls on them
+    const powerupTilePositions: { x: number; y: number }[] = [];
+    powerupItems.forEach((powerup) => {
+      powerupTilePositions.push({ x: powerup.x, y: powerup.y });
+    });
+
+    // Spawn new walls, avoiding player and powerup positions
+    const spawnedWalls = randomizeDestructibleWalls(
+      RESPAWN_COUNT,
+      playerTilePositions,
+      powerupTilePositions
+    );
+
+    // Notify clients about the new walls
+    if (spawnedWalls && spawnedWalls.length > 0) {
+      io.to(GAME_ROOM).emit("walls:spawn", { tiles: spawnedWalls });
+    }
+  }
+
   // --- winner check ---
   if (gamePlayers.size === 1) {
     const [winnerId, winner] = [...gamePlayers.entries()][0];
@@ -285,9 +322,12 @@ export function explodeBomb(
       username: winner.username, // TODO: pass real username
       skin: winner.skin as "defaultRed" | "rick" | "bat" | "viking",
     });
+    return { winnerId, winner };
   } else if (gamePlayers.size === 0) {
     io.to(GAME_ROOM).emit("game:end");
   }
+
+  return null;
 }
 
 // --- helper: check if player sprite overlaps a tile ---

@@ -121,6 +121,8 @@ export interface ServerToClientEvents {
   "bomb:update": (p: { bombId: string; allowedPassPlayers: string[] }) => void;
 
   "tile:destroy": (p: { x: number; y: number }) => void;
+  "tile:spawn": (p: { x: number; y: number }) => void;
+  "walls:spawn": (p: { tiles: { x: number; y: number }[] }) => void;
 
   "powerup:spawn": (p: {
     id: string;

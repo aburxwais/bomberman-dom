@@ -5,12 +5,13 @@ import {
   ROWS,
   TILE_SIZE,
 } from "../../game/constants";
-import { cells, destroyTile, getTile, Tile } from "../../game/map";
+import { cells, destroyTile, getTile, setTile, Tile } from "../../game/map";
 import {
   bombTextures,
   explosionTextures,
   powerupTextures,
   getPowerupTexture,
+  textures,
 } from "../../game/textures";
 import { createSignal, effect, on, onWindow, offWindow } from "mini";
 import { createPlayer } from "../../game/player";
@@ -810,6 +811,55 @@ RENDER END
 
     const el = solidLayer?.querySelector(`[data-tile="${x},${y}"]`); // this is the tile that should be removed, when creating the layer we added a tag to each tile for this reason
     if (el) el.remove();
+  });
+
+  socket.on("tile:spawn", ({ x, y }) => {
+    // Spawn a new destructible tile on the client
+    const tileSize = TILE_SIZE;
+    const el = (
+      <div
+        className="absolute"
+        style={{
+          left: `${x * tileSize}px`,
+          top: `${y * tileSize}px`,
+          width: `${tileSize}px`,
+          height: `${tileSize}px`,
+          backgroundImage: `url(${textures[1]})`, // texture for destructible tile
+          backgroundSize: "100% 100%",
+          imageRendering: "pixelated",
+        }}
+        data-tile={`${x},${y}`}
+      />
+    ) as HTMLElement;
+
+    solidLayer?.appendChild(el);
+  });
+
+  socket.on("walls:spawn", ({ tiles }) => {
+    // Spawn multiple destructible walls at once
+    tiles.forEach(({ x, y }) => {
+      // Update the game state
+      setTile(x, y, 1);
+
+      // Render the tile on the client
+      const el = (
+        <div
+          className="absolute"
+          style={{
+            left: `${x * TILE_SIZE}px`,
+            top: `${y * TILE_SIZE}px`,
+            width: `${TILE_SIZE}px`,
+            height: `${TILE_SIZE}px`,
+            backgroundImage: `url(${textures[1]})`, // texture for destructible tile
+            backgroundSize: "100% 100%",
+            imageRendering: "pixelated",
+          }}
+          data-tile={`${x},${y}`}
+        />
+      ) as HTMLElement;
+
+      solidLayer?.appendChild(el);
+    });
   });
 
   socket.on("player:leave", ({ id }) => {

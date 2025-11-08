@@ -27,6 +27,20 @@ export class LobbyService {
         }
     }
 
+    // Promote a player from waiting list to active members (used when someone disconnects)
+    promoteWaitingPlayer(): string | null {
+        if (this.members.size >= this.MAX_ACTIVE_PLAYERS || this.waitingList.size === 0) {
+            return null;
+        }
+        const nextPlayer = this.waitingList.values().next().value;
+        if (typeof nextPlayer === "string") {
+            this.waitingList.delete(nextPlayer);
+            this.members.add(nextPlayer);
+            return nextPlayer;
+        }
+        return null;
+    }
+
     remove(socketId: string) {
         const wasActive = this.members.delete(socketId);
         this.waitingList.delete(socketId);
@@ -39,16 +53,8 @@ export class LobbyService {
         if (this.members.size <= 0) {
             chatService.clear(); // clear chat if no lobby players remain
         }
-        
-        if (wasActive && this.waitingList.size > 0 && !this.gameActive) {
-            const nextPlayer = this.waitingList.values().next().value;
-            if (typeof nextPlayer === "string") {
-                this.waitingList.delete(nextPlayer);
-                this.members.add(nextPlayer);
-                return { promotedPlayer: nextPlayer };
-            }
-            return { promotedPlayer: null };
-        }
+
+        // Don't promote waiting players if game is active - wait until endGame() is called
         return { promotedPlayer: null };
     }
 

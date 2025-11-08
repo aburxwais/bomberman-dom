@@ -66,20 +66,114 @@ export function registerLobby(io: TypedSocketServer) {
   function cleanupGameState() {
   // clear all bombs
   bombs.clear();
-  
+
   // clear all game players
   gamePlayers.clear();
-  
+
   // clear last bomb times
   Object.keys(lastBombTimes).forEach(key => delete lastBombTimes[key]);
-  
+
   // reset map
   resetMap();
-  
+
   console.log("[Game] State cleaned up");
 }
 
-  
+  function handleGameEnd(winnerId?: string) {
+    // If there's a winner, remove them from lobby service FIRST
+    // This prevents them from being counted in the player count
+    if (winnerId) {
+      const winnerSocket = io.sockets.sockets.get(winnerId);
+      if (winnerSocket) {
+        // Remove winner from game players
+        gamePlayers.delete(winnerId);
+        // Remove winner from lobby players
+        lobbyPlayers.delete(winnerId);
+        // Remove winner from lobby service so they're not counted
+        lobbyService.remove(winnerId);
+        // Winner will reload page after seeing winner overlay
+      }
+    }
+
+    // End the game in lobby service
+    const endResult = lobbyService.endGame();
+
+    // Cleanup game state
+    cleanupGameState();
+
+    // Emit game end to all rooms
+    io.to(LOBBY_ROOM).emit("game:end");
+    io.to(PUBLIC_ROOM).emit("game:end");
+
+    // Update active players display
+    broadcastActivePlayers();
+
+    // Handle promoted players from waiting list
+    if (endResult.promotedPlayers?.length) {
+      endResult.promotedPlayers.forEach((playerId) => {
+        io.to(playerId).emit("lobby:promoted");
+
+        // Spawn the promoted player in lobby game area
+        const promotedSocket = Array.from(io.sockets.sockets.values()).find(
+          (s) => s.id === playerId
+        );
+        if (
+          promotedSocket &&
+          promotedSocket.data.username &&
+          !lobbyPlayers.has(playerId)
+        ) {
+          // Ensure promoted socket is in LOBBY_ROOM
+          promotedSocket.join(LOBBY_ROOM);
+
+          const spawnData = spawnLobbyPlayer(
+            playerId,
+            promotedSocket.data.username
+          );
+
+          // Send existing lobby players to the promoted player
+          for (const [existingPlayerId, player] of lobbyPlayers) {
+            if (existingPlayerId !== playerId) {
+              promotedSocket.emit("lobby:player:join", {
+                id: player.id,
+                username: player.username,
+                skin: player.skin,
+                x: player.x,
+                y: player.y,
+                facing: player.facing,
+              });
+            }
+          }
+
+          // Send the promoted player's data to themselves
+          promotedSocket.emit("lobby:player:join", {
+            id: playerId,
+            username: promotedSocket.data.username,
+            skin: spawnData.skin,
+            x: spawnData.x,
+            y: spawnData.y,
+            facing: Direction.Down,
+          });
+
+          // Notify all other lobby players about the promoted player
+          promotedSocket.to(LOBBY_ROOM).emit("lobby:player:join", {
+            id: playerId,
+            username: promotedSocket.data.username,
+            skin: spawnData.skin,
+            x: spawnData.x,
+            y: spawnData.y,
+            facing: Direction.Down,
+          });
+        }
+      });
+    }
+
+    // Broadcast updated counters and check timer conditions
+    broadcastCounter();
+    broadcastWaitingList();
+    checkTimerConditions();
+  }
+
+
 
   function tilesToPixels(tx: number, ty: number) {
     return { x: tx * TILE_SIZE, y: ty * TILE_SIZE };
@@ -543,8 +637,21 @@ export function registerLobby(io: TypedSocketServer) {
 
 
         // Check for powerup pickup
+        const powerupResult = checkPowerupPickup(socket.id, tileX, tileY, io);
 
-        checkPowerupPickup(socket.id, tileX, tileY, io);
+        // If player picked up a different powerup while having a detonator bomb, auto-detonate it
+        if (powerupResult?.shouldDetonate) {
+          const detonatorBomb = Array.from(bombs.values()).find(
+            (b) => b.ownerId === socket.id && b.state === "planted" && b.isDetonator
+          );
+          if (detonatorBomb) {
+            const result = explodeBomb(io, bombs, gamePlayers, detonatorBomb.id, GAME_ROOM);
+            // If there's a winner, handle game end
+            if (result && result.winnerId) {
+              handleGameEnd(result.winnerId);
+            }
+          }
+        }
    
       }
     });
@@ -572,11 +679,11 @@ export function registerLobby(io: TypedSocketServer) {
       }
 
       const player = gamePlayers.get(id);
-      if (!player || player.spectator || player.lives <= 0) {        
+      if (!player || player.spectator || player.lives <= 0) {
         return;
       }
-      
-      
+
+
       // DETONATOR HANDLING
       if (player.detonator) {
         // if player has detonator, check if they have an active bomb to detonate
@@ -589,19 +696,23 @@ export function registerLobby(io: TypedSocketServer) {
           const now = Date.now();
 
           if (now >= existing.explodeAt) {
-            explodeBomb(io, bombs, gamePlayers, existing.id, GAME_ROOM);
+            const result = explodeBomb(io, bombs, gamePlayers, existing.id, GAME_ROOM);
             player.detonator = false;
             io.to(GAME_ROOM).emit("player:powerupConsume", {
               id,
               type: "detonator",
             });
+            // If there's a winner, handle game end
+            if (result && result.winnerId) {
+              handleGameEnd(result.winnerId);
+            }
           }
 
           return;
         }
 
-        // if no existing bomb, allow placing a new one below
-        const range = player.extraRange ? 3 : 1; // fallback
+        // if no existing bomb, allow placing a new one
+        const range = player.extraRange ? 15 : 1; // fallback
         const bomb = createBomb(id, x, y, range, { id: bombId });
         bomb.allowOwnerPass = true;
         bomb.isDetonator = true;
@@ -615,6 +726,7 @@ export function registerLobby(io: TypedSocketServer) {
           detonator: true,
           range,
         });
+
         return;
       }
 
@@ -634,7 +746,7 @@ export function registerLobby(io: TypedSocketServer) {
 
       let range = 1;
       if (player.extraRange) {
-        range = 11;
+        range = 15;
         io.to(GAME_ROOM).emit("player:powerupConsume", {
           id,
           type: "extraRange",
@@ -691,7 +803,11 @@ export function registerLobby(io: TypedSocketServer) {
         const b = bombs.get(bombId);
         // only explode if still planted and not detonator
         if (b && b.state === "planted" && !b.isDetonator) {
-          explodeBomb(io, bombs, gamePlayers, bombId, GAME_ROOM);
+          const result = explodeBomb(io, bombs, gamePlayers, bombId, GAME_ROOM);
+          // If there's a winner, handle game end
+          if (result && result.winnerId) {
+            handleGameEnd(result.winnerId);
+          }
         }
       }, 3000);
     });
@@ -807,78 +923,13 @@ export function registerLobby(io: TypedSocketServer) {
           skin: winner.skin,
         });
 
-        lobbyService.endGame();
-        io.to(LOBBY_ROOM).emit("game:end");
-        io.to(PUBLIC_ROOM).emit("game:end");
-
-        cleanupGameState();
-
         socket.leave(GAME_ROOM);
         socket.leave(LOBBY_ROOM);
-        gamePlayers.delete(winnerId);
+
+        handleGameEnd(winnerId);
       } else {
         if (gameActive && playerCount === 0) {
-          const endResult = lobbyService.endGame();
-
-          cleanupGameState();
-
-          io.to(LOBBY_ROOM).emit("game:end");
-          io.to(PUBLIC_ROOM).emit("game:end");
-          broadcastActivePlayers(); // Update active players display after game ends
-          if (endResult.promotedPlayers?.length) {
-            endResult.promotedPlayers.forEach((playerId) => {
-              io.to(playerId).emit("lobby:promoted");
-
-              // Spawn the promoted player in lobby game area
-              const promotedSocket = Array.from(
-                io.sockets.sockets.values()
-              ).find((s) => s.id === playerId);
-              if (
-                promotedSocket &&
-                promotedSocket.data.username &&
-                !lobbyPlayers.has(playerId)
-              ) {
-                const spawnData = spawnLobbyPlayer(
-                  playerId,
-                  promotedSocket.data.username
-                );
-
-                // Send existing lobby players to the promoted player
-                for (const [existingPlayerId, player] of lobbyPlayers) {
-                  if (existingPlayerId !== playerId) {
-                    promotedSocket.emit("lobby:player:join", {
-                      id: player.id,
-                      username: player.username,
-                      skin: player.skin,
-                      x: player.x,
-                      y: player.y,
-                      facing: player.facing,
-                    });
-                  }
-                }
-
-                // Send the promoted player's data to themselves
-                promotedSocket.emit("lobby:player:join", {
-                  id: playerId,
-                  username: promotedSocket.data.username,
-                  skin: spawnData.skin,
-                  x: spawnData.x,
-                  y: spawnData.y,
-                  facing: Direction.Down,
-                });
-
-                // Notify all other lobby players about the promoted player
-                promotedSocket.to(LOBBY_ROOM).emit("lobby:player:join", {
-                  id: playerId,
-                  username: promotedSocket.data.username,
-                  skin: spawnData.skin,
-                  x: spawnData.x,
-                  y: spawnData.y,
-                  facing: Direction.Down,
-                });
-              }
-            });
-          }
+          handleGameEnd();
         }
       }
 
@@ -894,6 +945,9 @@ export function registerLobby(io: TypedSocketServer) {
           promotedSocket.data.username &&
           !lobbyPlayers.has(removeResult.promotedPlayer)
         ) {
+          // Ensure promoted socket is in LOBBY_ROOM
+          promotedSocket.join(LOBBY_ROOM);
+
           const spawnData = spawnLobbyPlayer(
             removeResult.promotedPlayer,
             promotedSocket.data.username
