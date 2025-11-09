@@ -262,7 +262,13 @@ export class LobbyManager {
       if (bomb && bomb.state === bombState.Planted) {
         // Play explosion sound for local bomb
         playSound("bombEx", { volume: 0.3 }); // Lower volume for lobby
-        ("lobby bomb exploded 2");
+        // 
+        // 
+        // 
+        // ("lobby bomb exploded 2"); // tf is this?????? - Ahmed
+        // 
+        // 
+        // 
         
         this.lobbyBombs.set({
           ...currentBombs,

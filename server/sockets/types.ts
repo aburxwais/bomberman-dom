@@ -132,7 +132,7 @@ export interface ServerToClientEvents {
   }) => void;
   "powerup:despawn": (p: { id: string }) => void;
   "nuke:countdown": (p: { triggeredBy: string; username: string; countdown: number }) => void;
-  "nuke:activated": (p: {}) => void;
+  "nuke:activated": (p: object) => void;
 }
 
 export interface ClientToServerEvents {

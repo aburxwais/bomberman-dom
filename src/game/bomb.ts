@@ -81,7 +81,7 @@ export function explodeBomb(
   >,
   bombId: string,
   GAME_ROOM: string
-): { winnerId: string; winner: any } | null {
+): { winnerId: string; winner: { username: string; skin: string } } | null {
   const bomb = bombs.get(bombId);
   if (!bomb) return null;
 

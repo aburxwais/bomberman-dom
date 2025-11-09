@@ -181,7 +181,7 @@ const bomb = createBomb(playerId, playerTileX, playerTileY, range); // default r
     setTimeout(() => {
       const currentGame = Game.get();
       if (currentGame.pendingBombs.has(bombId) && !currentGame.bombs[bombId]) {
-        console.warn(`Bomb ${bombId} was never confirmed by server, removing pending marker`);
+        console.log(`Bomb ${bombId} was never confirmed by server, removing pending marker`);
         const newPending = new Set(currentGame.pendingBombs);
         newPending.delete(bombId);
         Game.set({ ...currentGame, pendingBombs: newPending });
@@ -254,8 +254,8 @@ export function cleanupPendingBombs() {
     }
     
     // if bomb has been pending for too long and still in planted state, remove it
-    if (now - bomb.placedAt > timeout && bomb.state === "planted") {
-      console.warn(`Removing orphaned bomb ${bombId} - server never confirmed`);
+    if (now - bomb.placedAt > timeout && (bomb.state === "planted" || bomb.state === "exploding")) {
+      console.log(`Removing orphaned bomb ${bombId} - server never confirmed`);
       const newBombs = { ...game.bombs };
       delete newBombs[bombId];
       newPendingBombs.delete(bombId);

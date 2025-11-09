@@ -190,7 +190,7 @@ function updateAnimations(dt: number) {
         : RUN_FRAME_DURATION; // more time on stride frames
 
       if (player.animTime >= frameDuration) {
-        const oldFrame = player.animFrame || 0;
+        // const oldFrame = player.animFrame || 0;
         player.animTime = 0;
         player.animFrame = ((player.animFrame || 0) + 1) % 4; // two-frame walk cycle
       }
