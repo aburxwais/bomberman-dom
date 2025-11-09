@@ -6,14 +6,14 @@ import { createBomb, explodeBomb } from "./bomb";
 import { playerOverlapsBomb } from "./collision";
 
 const POWERUP_CHANCES: Record<PowerupItem["type"], number> = {
-  extraBomb: 0.25,      // 25% 
   extraRange: 0.25,     // 25% 
+  extraBomb: 0.23,      // 23% 
   speed: 0.14,          // 14% 
   detonator: 0.13,      // 13% 
   passBomb: 0.10,       // 10%
   invincible: 0.07,     // 7%
-  extraLife: 0.05,      // 5% 
-  nuke: 0.01,            // 1%
+  nuke: 0.07,            // 7%
+  extraLife: 0.01,      // 1% 
 };
 
 function generateUUID(): string {
