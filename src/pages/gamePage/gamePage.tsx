@@ -681,7 +681,7 @@ RENDER END
   socket.on("player:placeBomb", ({ id, bombId, x, y, range }) => {
     const g = Game.get();
 
-    // if (id === g.meId) return; // this is our own bomb already placed locally so dont add again
+    if (id === g.meId) return; // this is our own bomb already placed locally so dont add again
     if (g.bombs[bombId]) return; // bomb already exists
 
     const bomb: Bomb = {
@@ -945,6 +945,14 @@ RENDER END
           newPlayers[victimId].spectator = true;
         }
         Game.set({ ...g, players: newPlayers });
+
+        // Remove player element immediately when eliminated
+        const el = playerElements.get(victimId);
+        if (el) {
+          el.remove();
+          playerElements.delete(victimId);
+          delete lastSpriteURL[victimId];
+        }
       }
 
       // Removal of kill feed entry is now handled by timestamp-based filtering in the effect above.
