@@ -135,3 +135,8 @@ export function initInput(
 export function isDown(key: string) {
   return pressed.has(key);
 }
+
+export function clearInput() {
+  pressed.clear();
+  actionPressed.clear();
+}

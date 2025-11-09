@@ -154,10 +154,10 @@ export function isBlocked(tx: number, ty: number, playerId: string): boolean {
       const isAllowed = bomb.allowedPassPlayers?.has(playerId);
 
       if (bomb.ownerId === playerId) {
-        console.log(`[COLLISION] Player ${playerId} checking bomb at (${tx}, ${ty}):`, {
-          isAllowed,
-          allowedPassPlayers: Array.from(bomb.allowedPassPlayers || [])
-        });
+        // console.log(`[COLLISION] Player ${playerId} checking bomb at (${tx}, ${ty}):`, {
+        //   isAllowed,
+        //   allowedPassPlayers: Array.from(bomb.allowedPassPlayers || [])
+        // });
       }
       if (isAllowed) {
         continue

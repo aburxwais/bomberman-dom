@@ -95,6 +95,11 @@ function step(dt: number) {
   const me = g.players[meId];
   if (!me) return;
 
+  // Don't process input/movement for spectators or dead players
+  if (me.spectator || me.eliminated || (me.lives !== undefined && me.lives <= 0)) {
+    return;
+  }
+
   // integrate only local player
   const updated = updatePlayer(me, dt);
   patchPlayer(me.id, updated);

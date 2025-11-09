@@ -19,7 +19,7 @@ import { Game, patchPlayer, confirmBombPlacement } from "../../game/state";
 import { startLoop, fpsSignal } from "../../game/loop";
 import type { Player } from "../../game/player";
 import { getSprite, type Skin, preloadSprites } from "../../game/sprites";
-import { initInput } from "../../game/input";
+import { initInput, clearInput } from "../../game/input";
 import { Direction, killFeedEntry, PlayerMoveData } from "../../game/types";
 import { getSocket } from "../../lib/socket";
 import ChatPanel from "../../components/chatPanel";
@@ -898,6 +898,7 @@ RENDER END
       if (victimId === Game.get().meId) {
         stopSound("walking");
         walkingSoundPlaying = false;
+        clearInput(); // Clear all pressed keys when player dies
       }
 
       const entry: killFeedEntry = {

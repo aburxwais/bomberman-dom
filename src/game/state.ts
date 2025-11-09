@@ -186,7 +186,7 @@ const bomb = createBomb(playerId, playerTileX, playerTileY, range); // default r
         newPending.delete(bombId);
         Game.set({ ...currentGame, pendingBombs: newPending });
       }
-    }, 2000); // 2 second timeout for server response
+    }, 100); // 2 second timeout for server response
 }
 
 export function confirmBombPlacement(bombId: string) {
@@ -239,7 +239,7 @@ export function updateBombPassPermissions() {
 export function cleanupPendingBombs() {
   const game = Game.get();
   const now = Date.now();
-  const timeout = 3500; // 3.5 second timeout
+  const timeout = 1500; // 1.5 second timeout
   
   let needsUpdate = false;
   const newPendingBombs = new Set(game.pendingBombs);

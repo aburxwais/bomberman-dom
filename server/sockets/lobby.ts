@@ -861,7 +861,7 @@ export function registerLobby(io: TypedSocketServer) {
           ownerId: socket.id,
         });
 
-        // Schedule explosion after 3 seconds
+        // schedule explosion after 3 seconds
         setTimeout(() => {
           io.to(LOBBY_ROOM).emit("lobby:bomb:explode", { bombId: data.bombId });
 
