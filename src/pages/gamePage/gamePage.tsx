@@ -869,6 +869,24 @@ RENDER END
     Game.set({ ...g, players: newPlayers });
   });
 
+  socket.on("player:eliminated", ({ id }) => {
+    const g = Game.get();
+    const newPlayers = { ...g.players };
+    if (newPlayers[id]) {
+      newPlayers[id].eliminated = true;
+      newPlayers[id].spectator = true;
+    }
+    Game.set({ ...g, players: newPlayers });
+
+    // Remove player element immediately
+    const el = playerElements.get(id);
+    if (el) {
+      el.remove();
+      playerElements.delete(id);
+      delete lastSpriteURL[id];
+    }
+  });
+
   socket.on(
     "game:kill",
     ({ killerId, killerSkin, victimId, victimSkin, isElimination }) => {
@@ -938,7 +956,7 @@ RENDER END
       velocity: { x: 0, y: 0 },
       facing: toDir(facing ?? Direction.Down),
       lives,
-      spectator: false,
+      spectator: lives <= 0,
     });
 
     setTimeout(() => playerElements.get(id)?.classList.add("pulse"), 0);
