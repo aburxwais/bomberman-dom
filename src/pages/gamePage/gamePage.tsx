@@ -67,6 +67,12 @@ const GamePage = () => {
   const socket = getSocket();
 
   const blockIfSpectator = (e: Event) => {
+    // Don't block if chat input is focused
+    const chatInput = document.querySelector("#chat-input") as HTMLInputElement;
+    if (chatInput && document.activeElement === chatInput) {
+      return; // Allow typing in chat
+    }
+
     const g = Game.get?.();
     const me =
       g && typeof g.meId !== "undefined" && g.players
@@ -1158,23 +1164,10 @@ RENDER END
   socket.on("game:end", () => {
     const g = Game.get();
 
-    const resetPlayers: Record<string, Player> = {};
-    for (const [id, player] of Object.entries(g.players)) {
-      resetPlayers[id] = {
-        ...player,
-        lives: 3,
-        currentPowerup: null,
-        extraBomb: false,
-        extraRange: false,
-        detonator: false,
-        passBomb: 0,
-        spectator: false,
-        eliminated: false,
-        speedUntil: 0,
-        invulnerableUntil: 0,
-      };
-    }
-    Game.set({ ...g, players: resetPlayers, bombs: {} });
+    // Don't reset players to non-spectator at game end
+    // Just clean up bombs and explosions
+    // Players will be reset properly on next game start
+    Game.set({ ...g, bombs: {} });
 
     explosionPatterns.clear();
   });
