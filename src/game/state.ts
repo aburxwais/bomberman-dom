@@ -17,6 +17,7 @@ export interface Gamestate {
   meId?: string;
   bombs: Record<string, Bomb>; // 
   _frameId?: number; // for requestAnimationFrame
+  pendingBombs: Set<string>; // bomb IDs that are pending explosion
 }
 
 
@@ -26,6 +27,7 @@ export const Game = createSignal<Gamestate>({
   lastTime: 0,
   bombs: {},
   _frameId: 0, 
+  pendingBombs: new Set(),
 });
 
 // helpers …
@@ -135,8 +137,6 @@ export function placeBomb(playerId: string) {
       });
       return; // detonator ignores cooldown and active bomb limits 
     }
- 
-
   }
 
   // checking to see if there is a bomb already at this location, so u dont spam bombs in the same spot (when u have a powerup)
@@ -155,16 +155,20 @@ if (me.extraRange) {
   range = 15; // extraRange powerup gives +2 range (total 3)
 }
 
-  const bomb = createBomb(playerId, playerTileX, playerTileY, range); // default range 1 for now, can be modified later with powerups
+const bombId = `bomb-${playerId}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+
+const bomb = createBomb(playerId, playerTileX, playerTileY, range); // default range 1 for now, can be modified later with powerups
   // add short delay before owner can walk through their own bomb
   bomb.allowOwnerPass = true;
   bomb.allowedPassPlayers = new Set([playerId]);
 
-    // insert locally (so you see it immediately)
-    Game.set({
-      ...game,
-      bombs: { ...game.bombs, [bomb.id]: bomb },
-    });
+  const newPendingBombs = new Set(game.pendingBombs);
+  newPendingBombs.add(bombId);
+  
+  Game.set({
+    ...game,
+    pendingBombs: newPendingBombs,
+  });
   
     // tell server
     getSocket().emit("player:placeBomb", {
@@ -174,6 +178,22 @@ if (me.extraRange) {
       y: playerTileY,
       range: range,
     });
+    setTimeout(() => {
+      const currentGame = Game.get();
+      if (currentGame.pendingBombs.has(bombId) && !currentGame.bombs[bombId]) {
+        console.warn(`Bomb ${bombId} was never confirmed by server, removing pending marker`);
+        const newPending = new Set(currentGame.pendingBombs);
+        newPending.delete(bombId);
+        Game.set({ ...currentGame, pendingBombs: newPending });
+      }
+    }, 2000); // 2 second timeout for server response
+}
+
+export function confirmBombPlacement(bombId: string) {
+  const game = Game.get();
+  const newPendingBombs = new Set(game.pendingBombs);
+  newPendingBombs.delete(bombId);
+  Game.set({ ...game, pendingBombs: newPendingBombs });
 }
 
 export function updateBombPassPermissions() {
@@ -213,5 +233,38 @@ export function updateBombPassPermissions() {
 
   if (needsUpdate) {
     Game.set({ ...game, bombs: { ...game.bombs } });
+  }
+}
+
+export function cleanupPendingBombs() {
+  const game = Game.get();
+  const now = Date.now();
+  const timeout = 3500; // 3.5 second timeout
+  
+  let needsUpdate = false;
+  const newPendingBombs = new Set(game.pendingBombs);
+  
+  for (const bombId of newPendingBombs) {
+    const bomb = game.bombs[bombId];
+    if (!bomb) {
+      // bomb was never added, remove from pending
+      newPendingBombs.delete(bombId);
+      needsUpdate = true;
+      continue;
+    }
+    
+    // if bomb has been pending for too long and still in planted state, remove it
+    if (now - bomb.placedAt > timeout && bomb.state === "planted") {
+      console.warn(`Removing orphaned bomb ${bombId} - server never confirmed`);
+      const newBombs = { ...game.bombs };
+      delete newBombs[bombId];
+      newPendingBombs.delete(bombId);
+      Game.set({ ...game, bombs: newBombs, pendingBombs: newPendingBombs });
+      return;
+    }
+  }
+  
+  if (needsUpdate) {
+    Game.set({ ...game, pendingBombs: newPendingBombs });
   }
 }

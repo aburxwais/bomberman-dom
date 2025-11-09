@@ -15,7 +15,7 @@ import {
 } from "../../game/textures";
 import { createSignal, effect, on, onWindow, offWindow } from "mini";
 import { createPlayer } from "../../game/player";
-import { Game, patchPlayer } from "../../game/state";
+import { Game, patchPlayer, confirmBombPlacement } from "../../game/state";
 import { startLoop, fpsSignal } from "../../game/loop";
 import type { Player } from "../../game/player";
 import { getSprite, type Skin, preloadSprites } from "../../game/sprites";
@@ -681,7 +681,10 @@ RENDER END
   socket.on("player:placeBomb", ({ id, bombId, x, y, range }) => {
     const g = Game.get();
 
-    if (id === g.meId) return; // this is our own bomb already placed locally so dont add again
+    if (id === g.meId) {
+      confirmBombPlacement(bombId);
+    }
+  
     if (g.bombs[bombId]) return; // bomb already exists
 
     const bomb: Bomb = {
